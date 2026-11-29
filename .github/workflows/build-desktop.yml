@@ -252,3 +252,8 @@ jobs:
             gh release delete-asset "$tag" "$old" --repo "$GITHUB_REPOSITORY" --yes
           done
           gh release upload "$tag" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          v="$(ls dist/*.AppImage | head -1 | sed -E 's/.*Amber-([0-9.]+)-linux.*/\1/')"
+          gh release view "desktop-v$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "desktop-v$v" --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "Amber desktop $v" --notes "Desktop build $v, kept as is."
+          gh release upload "desktop-v$v" dist/* --repo "$GITHUB_REPOSITORY" --clobber
