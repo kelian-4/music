@@ -23,6 +23,20 @@
         };
       });
 
+      packages.x86_64-linux.default =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          version = "1.0.7";
+          src = pkgs.fetchurl {
+            url = "https://github.com/kelian-4/music/releases/download/desktop-v${version}/Amber-${version}-linux-x86_64.AppImage";
+            hash = "sha256-kLojfMDUDBxKym6MEcNar+M1g/WkujZG0IdINdZmCKQ=";
+          };
+        in pkgs.appimageTools.wrapType2 {
+          pname = "amber";
+          inherit version src;
+          extraPkgs = pkgs: libsFor pkgs;
+        };
+
       apps = forAll (pkgs: {
         default = {
           type = "app";

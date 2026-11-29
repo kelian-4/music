@@ -125,4 +125,4 @@ nix run .
 nix develop
 ```
 
-`nix run .` starts the desktop app through Gradle with the native libraries it needs on the library path. `nix develop` opens a shell with Java 21, CMake, FFmpeg and the packaging tools. The packaged AppImage from the releases page runs with `nix run nixpkgs#appimage-run -- Amber-*.AppImage`.
+`nix run .` starts the desktop app through Gradle with the native libraries it needs on the library path. `nix develop` opens a shell with Java 21, CMake, FFmpeg and the packaging tools. As an input of another flake: `amber.url = "github:kelian-4/music/feat/desktop";`, then use `inputs.amber.packages.x86_64-linux.default`. The package wraps a pinned AppImage from a `desktop-v<version>` release; bump `version` and `hash` in `flake.nix` to move to a newer build. The AppImage from the releases page also runs with `nix run nixpkgs#appimage-run -- Amber-*.AppImage`.
