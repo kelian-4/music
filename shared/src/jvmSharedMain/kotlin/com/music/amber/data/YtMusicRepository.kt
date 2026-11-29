@@ -742,7 +742,10 @@ object YtMusicRepository {
      * first response. The rest arrives behind a page that is by then already
      * being read — see [moreSongs].
      */
-    suspend fun browseSongs(browseId: String): Result<SongPage> = call("browse:$browseId") {
+    suspend fun browseSongs(browseId: String): Result<SongPage> =
+        memoised(songPageMemo, browseId, fresh = !browseId.startsWith("VL")) { browseSongsUncached(browseId) }
+
+    private suspend fun browseSongsUncached(browseId: String): Result<SongPage> = call("browse:$browseId") {
         val response = Innertube.browse(browseId)
         val page = if (browseId.startsWith("MPREb")) {
             albumPageOf(response)
@@ -1136,7 +1139,10 @@ object YtMusicRepository {
      * full release shelves (Albums, Singles & EPs) are fetched to populate
      * their complete discography.
      */
-    suspend fun artistPage(browseId: String): Result<ArtistPage> = call("artist:$browseId") {
+    suspend fun artistPage(browseId: String): Result<ArtistPage> =
+        memoised(artistPageMemo, browseId, fresh = true) { artistPageUncached(browseId) }
+
+    private suspend fun artistPageUncached(browseId: String): Result<ArtistPage> = call("artist:$browseId") {
         val page = InnertubeParser.parseArtistPage(Innertube.browse(browseId))
         coroutineScope {
             val fullSongsDeferred = async {
@@ -1240,6 +1246,29 @@ object YtMusicRepository {
     private var historyMemo: HistoryMemo? = null
 
     private const val HISTORY_MEMO_MS = 120_000L
+
+    private class Memo<T>(val at: Long, val value: T)
+
+    private val songPageMemo = java.util.concurrent.ConcurrentHashMap<String, Memo<SongPage>>()
+    private val artistPageMemo = java.util.concurrent.ConcurrentHashMap<String, Memo<ArtistPage>>()
+
+    private const val PAGE_FRESH_MS = 120_000L
+    private const val PAGE_STALE_MS = 3_600_000L
+
+    private suspend fun <T : Any> memoised(
+        store: java.util.concurrent.ConcurrentHashMap<String, Memo<T>>,
+        key: String,
+        fresh: Boolean,
+        load: suspend () -> Result<T>,
+    ): Result<T> {
+        val now = System.currentTimeMillis()
+        val held = store[key]
+        if (fresh && held != null && now - held.at < PAGE_FRESH_MS) return Result.success(held.value)
+        val result = load()
+        result.getOrNull()?.let { store[key] = Memo(now, it) }
+        if (result.isFailure && held != null && now - held.at < PAGE_STALE_MS) return Result.success(held.value)
+        return result
+    }
 
     private suspend fun <T> call(label: String, block: suspend () -> T): Result<T> =
         withContext(Dispatchers.IO) {
