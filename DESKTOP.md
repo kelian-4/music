@@ -115,3 +115,14 @@ gradlew.bat :desktopApp:createDistributable
 
 Pass `-Pamber.version=1.2.3` to stamp a version other than the one in
 `desktopApp/build.gradle.kts`; a release build takes it from the tag.
+
+## NixOS
+
+The repository carries a flake. From the repository root:
+
+```bash
+nix run .
+nix develop
+```
+
+`nix run .` starts the desktop app through Gradle with the native libraries it needs on the library path. `nix develop` opens a shell with Java 21, CMake, FFmpeg and the packaging tools. The packaged AppImage from the releases page runs with `nix run nixpkgs#appimage-run -- Amber-*.AppImage`.
