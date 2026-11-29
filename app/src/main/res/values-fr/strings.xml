@@ -1494,4 +1494,7 @@
     <string name="use_this_session">Utiliser cette session</string>
     <string name="confirm_your_profile">Confirmer votre profil</string>
     <string name="connect_profile_to_amber">Connectez votre profil YouTube Music à Amber.</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="podcasts_sign_in">Connecte-toi pour voir les podcasts que tu suis</string>
+    <string name="podcasts_empty">Les podcasts que tu suis apparaissent ici</string>
 </resources>
