@@ -43,6 +43,7 @@ enum PageRequests {
             return hit
         }
         let started = Date()
+        CrashDiagnostics.shared.note("page \(name)")
         do {
             let value: T = try await PageRequestCoordinator.shared.fetch(name, context: context,
                 currentGeneration: { PageSession.generation() }, network: network)

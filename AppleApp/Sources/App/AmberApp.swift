@@ -37,6 +37,7 @@ struct AmberApp: App {
     #endif
 
     init() {
+        CrashDiagnostics.shared.start()
         // Music videos are a per-session choice: the owner wants every session
         // to start with the artwork, and the pill's toggle to turn the picture
         // on for this session only.
@@ -195,6 +196,7 @@ struct AmberApp: App {
                 }
                 .onChange(of: scenePhase) { _, phase in
                     appModel.scenePhase = phase
+                    CrashDiagnostics.shared.setForeground(phase == .active)
                     LoadingMonitor.shared.setActive(phase == .active)
                     if phase == .active { LocalLibrary.shared.refreshIfChanged() }
                     if phase == .background {

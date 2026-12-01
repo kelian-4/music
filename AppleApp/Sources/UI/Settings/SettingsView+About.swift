@@ -62,6 +62,9 @@ extension SettingsView {
             }
             .buttonStyle(.plain)
         }
+        rows.row("Crash Report", "crash", "diagnostics", "log", "bug", "closes", "report") {
+            DiagnosticsShareRow()
+        }
     }
 
     // MARK: - Miscellaneous

@@ -22769,6 +22769,36 @@
           }
         }
       }
+    },
+    "Crash Report": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapport de plantage"
+          }
+        }
+      }
+    },
+    "Share the log of the last unexpected closes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager le journal des dernières fermetures inattendues"
+          }
+        }
+      }
+    },
+    "Preparing": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
