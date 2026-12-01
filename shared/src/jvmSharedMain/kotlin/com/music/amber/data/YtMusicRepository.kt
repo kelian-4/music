@@ -1254,6 +1254,7 @@ object YtMusicRepository {
 
     private const val PAGE_FRESH_MS = 120_000L
     private const val PAGE_STALE_MS = 3_600_000L
+    private const val PAGE_MEMO_LIMIT = 24
 
     private suspend fun <T : Any> memoised(
         store: java.util.concurrent.ConcurrentHashMap<String, Memo<T>>,
@@ -1265,7 +1266,12 @@ object YtMusicRepository {
         val held = store[key]
         if (fresh && held != null && now - held.at < PAGE_FRESH_MS) return Result.success(held.value)
         val result = load()
-        result.getOrNull()?.let { store[key] = Memo(now, it) }
+        result.getOrNull()?.let {
+            store[key] = Memo(now, it)
+            if (store.size > PAGE_MEMO_LIMIT) {
+                store.entries.minByOrNull { entry -> entry.value.at }?.key?.let(store::remove)
+            }
+        }
         if (result.isFailure && held != null && now - held.at < PAGE_STALE_MS) return Result.success(held.value)
         return result
     }
