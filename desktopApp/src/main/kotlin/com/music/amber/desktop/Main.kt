@@ -127,9 +127,11 @@ private fun desktopMain() = application {
             // AWT measures this in device pixels while Compose's window state is in dp. Keeping
             // the scale in the conversion makes the usable minimum consistent on every display.
             val transform = composeWindow.graphicsConfiguration.defaultTransform
+            val scaleX = if (DesktopPlatform.isMac) 1.0 else transform.scaleX
+            val scaleY = if (DesktopPlatform.isMac) 1.0 else transform.scaleY
             composeWindow.minimumSize = Dimension(
-                (MIN_WINDOW_WIDTH_DP * transform.scaleX).roundToInt(),
-                (MIN_WINDOW_HEIGHT_DP * transform.scaleY).roundToInt(),
+                (MIN_WINDOW_WIDTH_DP * scaleX).roundToInt(),
+                (MIN_WINDOW_HEIGHT_DP * scaleY).roundToInt(),
             )
             // Setting AWT's minimum during the first composition can resize the native peer to
             // that minimum without updating Compose's state. Compose would then keep laying out a
@@ -137,8 +139,8 @@ private fun desktopMain() = application {
             // boundary off-screen until a maximize/restore cycle synchronised the two. Re-assert
             // the requested opening size on the native peer so both layers start in agreement.
             composeWindow.size = Dimension(
-                (openingSize.width.value * transform.scaleX).roundToInt(),
-                (openingSize.height.value * transform.scaleY).roundToInt(),
+                (openingSize.width.value * scaleX).roundToInt(),
+                (openingSize.height.value * scaleY).roundToInt(),
             )
             if (DesktopPlatform.isWindows && DesktopWindowsFrame.install("Amber")) {
                 DesktopWindowBackdrop.apply()
@@ -185,5 +187,5 @@ private fun desktopMain() = application {
     }
 }
 
-private const val MIN_WINDOW_WIDTH_DP = 900.0
-private const val MIN_WINDOW_HEIGHT_DP = 600.0
+private const val MIN_WINDOW_WIDTH_DP = 760.0
+private const val MIN_WINDOW_HEIGHT_DP = 520.0

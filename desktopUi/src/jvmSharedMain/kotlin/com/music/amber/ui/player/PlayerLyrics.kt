@@ -390,7 +390,7 @@ private fun falloffAlpha(values: FloatArray, x: Float): Float {
  * middle, which is where the eye settles on a centred block of words. The top of
  * the line sits here, so a single-line row reads as centred.
  */
-private fun lyricAnchor(height: Dp): Dp = height * LINE_ANCHOR_FRACTION
+private fun lyricAnchor(height: Dp, fraction: Float = LINE_ANCHOR_FRACTION): Dp = height * fraction
 
 private const val LINE_ANCHOR_FRACTION = 0.4f
 
@@ -1822,6 +1822,7 @@ internal fun LyricsPanel(
     onPickLine: (Int) -> Unit = {},
     /** Tap while picking: add or drop that line. */
     onTogglePick: (Int) -> Unit = {},
+    anchorFraction: Float = LINE_ANCHOR_FRACTION,
     modifier: Modifier = Modifier,
 ) {
     val panelPlaying = isPlaying && active
@@ -2040,7 +2041,7 @@ internal fun LyricsPanel(
     // inset *is* that anchor, so an item scrolled to offset 0 sits on it and the
     // opening line can reach it too. Unsynced lyrics are read, not followed, and
     // keep the old top-anchored inset.
-    val anchor = if (isSynced) lyricAnchor(maxHeight) else 40.dp
+    val anchor = if (isSynced) lyricAnchor(maxHeight, anchorFraction) else 40.dp
     LazyColumn(
         state = listState,
         modifier = Modifier

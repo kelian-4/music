@@ -37,8 +37,29 @@ internal object DesktopSecretStore {
         null
     }
 
+    private const val MAC_SERVICE = "Amber"
+
+    private fun macAccount(attributes: Map<String, String>) = attributes["account"].orEmpty().ifBlank { "default" }
+
+    private fun security(vararg args: String): Pair<Int, String>? = runCatching {
+        val process = ProcessBuilder(listOf("/usr/bin/security") + args)
+            .redirectErrorStream(false)
+            .start()
+        val out = process.inputStream.readBytes().toString(Charsets.UTF_8)
+        process.errorStream.readBytes()
+        process.waitFor() to out.trimEnd('\n', '\r')
+    }.onFailure { DesktopTrackLog.log("keychain unavailable: ${it.message}") }.getOrNull()
+
     /** The first secret stored under [attributes], as bytes. */
-    fun lookup(attributes: Map<String, String>): ByteArray? = withService { _, service, session ->
+    fun lookup(attributes: Map<String, String>): ByteArray? {
+        if (DesktopPlatform.isMac) {
+            val (code, out) = security("find-generic-password", "-a", macAccount(attributes), "-s", MAC_SERVICE, "-w") ?: return null
+            return if (code == 0 && out.isNotBlank()) out.toByteArray(Charsets.UTF_8) else null
+        }
+        return lookupLinux(attributes)
+    }
+
+    private fun lookupLinux(attributes: Map<String, String>): ByteArray? = withService { _, service, session ->
         val found = service.SearchItems(attributes)
         val items = buildList {
             addAll(found.unlocked)
@@ -51,7 +72,20 @@ internal object DesktopSecretStore {
     }
 
     /** Stores [secret] under [attributes], replacing whatever was there. */
-    fun store(label: String, attributes: Map<String, String>, secret: ByteArray): Boolean =
+    fun store(label: String, attributes: Map<String, String>, secret: ByteArray): Boolean {
+        if (DesktopPlatform.isMac) {
+            val result = security(
+                "add-generic-password", "-U", "-a", macAccount(attributes), "-s", MAC_SERVICE,
+                "-l", label, "-w", secret.toString(Charsets.UTF_8),
+            )
+            val saved = result?.first == 0
+            if (!saved) DesktopTrackLog.log("keychain refused the session (status ${result?.first})")
+            return saved
+        }
+        return storeLinux(label, attributes, secret)
+    }
+
+    private fun storeLinux(label: String, attributes: Map<String, String>, secret: ByteArray): Boolean =
         withService { connection, service, session ->
             val collection = runCatching { service.ReadAlias("default")?.path }
                 .getOrNull()
@@ -75,7 +109,14 @@ internal object DesktopSecretStore {
         } ?: false
 
     /** Forgets everything stored under [attributes]. */
-    fun remove(attributes: Map<String, String>): Boolean = withService { connection, service, _ ->
+    fun remove(attributes: Map<String, String>): Boolean {
+        if (DesktopPlatform.isMac) {
+            return security("delete-generic-password", "-a", macAccount(attributes), "-s", MAC_SERVICE)?.first == 0
+        }
+        return removeLinux(attributes)
+    }
+
+    private fun removeLinux(attributes: Map<String, String>): Boolean = withService { connection, service, _ ->
         val found = service.SearchItems(attributes)
         (found.unlocked + found.locked).forEach { path ->
             runCatching {
@@ -90,5 +131,5 @@ internal object DesktopSecretStore {
     } ?: false
 
     /** Whether a store is actually reachable, for the settings screen to say so. */
-    fun isAvailable(): Boolean = withService { _, _, _ -> true } == true
+    fun isAvailable(): Boolean = if (DesktopPlatform.isMac) java.io.File("/usr/bin/security").canExecute() else withService { _, _, _ -> true } == true
 }

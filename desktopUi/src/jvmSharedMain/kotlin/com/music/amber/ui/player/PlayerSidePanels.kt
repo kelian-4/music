@@ -120,6 +120,7 @@ fun LyricsSidePanel(
                         onRevealControls = {},
                         onHideControls = {},
                         translationProgress = particleProgress,
+                        anchorFraction = 0.12f,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

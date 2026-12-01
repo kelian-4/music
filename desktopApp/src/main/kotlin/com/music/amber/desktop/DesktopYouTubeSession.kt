@@ -55,7 +55,12 @@ internal object DesktopYouTubeSession {
      * Reads who the stored cookie actually acts as out of the signed-in music.youtube.com shell,
      * and adopts its visitor id.
      */
+    @Volatile
+    var lastCheckUnreachable: Boolean = false
+        private set
+
     suspend fun adoptSessionScope(cookie: String): DesktopYouTubeAuth.Session? {
+        lastCheckUnreachable = false
         val html = runCatching {
             client.get("https://music.youtube.com/") {
                 header("User-Agent", WEB_USER_AGENT)
@@ -66,6 +71,7 @@ internal object DesktopYouTubeSession {
             }.bodyAsText()
         }.getOrElse {
             DesktopTrackLog.log("could not read the session scope: ${it.message}")
+            lastCheckUnreachable = true
             return null
         }
 

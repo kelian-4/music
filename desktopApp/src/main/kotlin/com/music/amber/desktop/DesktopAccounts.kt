@@ -98,6 +98,11 @@ internal object DesktopAccounts {
             return session
         }
 
+        if (DesktopYouTubeSession.lastCheckUnreachable) {
+            DesktopTrackLog.log("YouTube Music could not be reached; keeping the stored session for now")
+            DesktopYouTubeAuth.adopt(stored)
+            return stored
+        }
         DesktopTrackLog.log("the stored session has expired; looking for a fresh one in the browser it came from")
         val renewed = renewFromBrowser(account)
         if (renewed == null) {
