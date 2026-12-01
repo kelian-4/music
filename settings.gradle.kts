@@ -16,8 +16,10 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Amber"
+val desktopOnly = providers.gradleProperty("amber.desktopOnly").orNull == "true"
+
 include(":shared")
-include(":sharedUi")
+if (!desktopOnly) include(":sharedUi")
 include(":desktopUi")
 include(":desktopApp")
 
@@ -35,7 +37,7 @@ val androidSdk: String? = file("local.properties")
     ?: System.getenv("ANDROID_HOME")
     ?: System.getenv("ANDROID_SDK_ROOT")
 
-if (androidSdk != null && file(androidSdk).isDirectory) {
+if (!desktopOnly && androidSdk != null && file(androidSdk).isDirectory) {
     include(":app")
     include(":tv")
     include(":wearos")

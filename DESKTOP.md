@@ -118,11 +118,26 @@ Pass `-Pamber.version=1.2.3` to stamp a version other than the one in
 
 ## NixOS
 
-The repository carries a flake. From the repository root:
+The flake builds the app from source. Nothing is downloaded as a finished binary.
 
 ```bash
+nix build .#amber
 nix run .
+nix run .#gradle-run
 nix develop
 ```
 
-`nix run .` starts the desktop app through Gradle with the native libraries it needs on the library path. `nix develop` opens a shell with Java 21, CMake, FFmpeg and the packaging tools. As an input of another flake: `amber.url = "github:kelian-4/music/feat/desktop";`, then use `inputs.amber.packages.x86_64-linux.default`. The package wraps a pinned AppImage from a `desktop-v<version>` release; bump `version` and `hash` in `flake.nix` to move to a newer build. The AppImage from the releases page also runs with `nix run nixpkgs#appimage-run -- Amber-*.AppImage`.
+`nix build .#amber` compiles the desktop app in Nix's sandbox. Gradle's dependencies are pinned in `nix/deps.json`, which is regenerated with:
+
+```bash
+nix build .#amber.mitmCache.updateScript
+./result
+```
+
+Run it once after cloning and again whenever a dependency changes, then commit the new `nix/deps.json`. Until it has been generated, the build fails at the dependency step.
+
+As an input of another flake: `amber.url = "github:kelian-4/music/feat/desktop";`, then `inputs.amber.packages.x86_64-linux.default`.
+
+`nix run .#gradle-run` and `nix develop` use Gradle directly with Java 21, CMake, FFmpeg and the graphics libraries on the library path.
+
+The build passes `-Pamber.desktopOnly=true`, which leaves the Android modules out so no Android SDK is needed.

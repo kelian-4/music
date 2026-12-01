@@ -60,6 +60,11 @@ jobs:
           ./gradlew :desktopApp:packageDeb :desktopApp:packageRpm :desktopApp:createDistributable \
             -Pamber.version=${{ steps.version.outputs.value }}
 
+      - name: Desktop-only configuration needs no Android SDK
+        run: |
+          env -u ANDROID_HOME -u ANDROID_SDK_ROOT ./gradlew -Pamber.desktopOnly=true :desktopApp:compileKotlin \
+            -Pamber.version=${{ steps.version.outputs.value }}
+
       - name: The analyser and models are in the jar
         run: |
           jar=$(ls desktopApp/build/compose/binaries/main/app/Amber/lib/app/desktopApp*.jar)
