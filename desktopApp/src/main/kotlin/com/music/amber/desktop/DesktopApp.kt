@@ -1165,6 +1165,18 @@ fun AmberDesktopApp() {
     fun openAlbum(browseId: String) = openCollection(browseId)
 
     /** Copies the track's YouTube Music link. */
+    fun watchClip(song: Song) {
+        scope.launch {
+            val clip = withContext(Dispatchers.IO) { runCatching { YtMusicRepository.resolveVideo(song) }.getOrNull() }
+            if (clip == null) {
+                DesktopTrackLog.log("no music video found for '${song.title}'")
+                return@launch
+            }
+            DesktopTrackLog.log("opening the music video for '${song.title}'")
+            DesktopExternalLinks.open("https://music.youtube.com/watch?v=${clip.videoId}")
+        }
+    }
+
     fun shareSong(song: Song) {
         DesktopExternalLinks.copy("https://music.youtube.com/watch?v=${song.videoId}")
         DesktopTrackLog.log("copied a link to '${song.title}'")
@@ -2106,6 +2118,7 @@ fun AmberDesktopApp() {
         },
         onSleepAfterTrack = { DesktopSleepTimer.startAfterTrack() },
         onShare = ::shareSong,
+        onWatchClip = ::watchClip,
     )
 
     /** The "…" a song row hangs off, built the same way on every page that offers one. */
@@ -3009,6 +3022,7 @@ fun AmberDesktopApp() {
         },
         onSleepAfterTrack = { DesktopSleepTimer.startAfterTrack() },
         onShare = ::shareSong,
+        onWatchClip = ::watchClip,
     )
 
     // What the shared player reads as settings, kept in step with the window's own.
