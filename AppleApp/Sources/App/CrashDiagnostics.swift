@@ -91,6 +91,13 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
         installHandlers()
         startWatchdog()
         MXMetricManager.shared.add(self)
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.note("MEMORY WARNING, memory \(Self.footprintMB()) MB, available \(Self.availableMB()) MB")
+        }
         note("launch \(appVersion())")
     }
 
@@ -102,7 +109,7 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
         heartbeat?.invalidate()
         heartbeat = nil
         if active {
-            heartbeat = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+            heartbeat = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
                 self?.note("alive, memory \(Self.footprintMB()) MB, available \(Self.availableMB()) MB")
             }
         }
