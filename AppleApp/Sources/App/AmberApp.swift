@@ -396,7 +396,10 @@ final class AppModel {
     var nowPlayingPresented = false {
         // Pages pushed over the player leave with it; reopening the player
         // shows the player, not the last page someone browsed from it.
-        didSet { if !nowPlayingPresented, !playerPath.isEmpty { playerPath = [] } }
+        didSet {
+            CrashDiagnostics.shared.note("player \(nowPlayingPresented ? "opens" : "closes")")
+            if !nowPlayingPresented, !playerPath.isEmpty { playerPath = [] }
+        }
     }
     /// Presented by the account control in each iPhone tab's own toolbar.
     var settingsPresented = false

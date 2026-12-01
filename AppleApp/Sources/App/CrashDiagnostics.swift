@@ -14,6 +14,20 @@ private func writeLiteral(_ fd: Int32, _ text: StaticString) {
     _ = write(fd, text.utf8Start, text.utf8CodeUnitCount)
 }
 
+nonisolated(unsafe) private var stallFileDescriptor: Int32 = -1
+nonisolated(unsafe) private var stallFrames = UnsafeMutablePointer<UnsafeMutableRawPointer?>.allocate(capacity: 96)
+nonisolated(unsafe) private var mainThreadHandle: pthread_t?
+nonisolated(unsafe) private var lastMainTick: CFAbsoluteTime = CFAbsoluteTimeGetCurrent()
+nonisolated(unsafe) private var appInForeground = false
+
+private func handleStallSignal(_ signalNumber: Int32) {
+    let fd = stallFileDescriptor
+    guard fd >= 0 else { return }
+    writeLiteral(fd, "\n--- main thread stack while stalled ---\n")
+    let count = backtrace(stallFrames, 96)
+    backtrace_symbols_fd(stallFrames, count, fd)
+}
+
 private func handleFatalSignal(_ signalNumber: Int32) {
     let fd = crashFileDescriptor
     if fd >= 0 {
@@ -55,6 +69,7 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
 
     private var breadcrumbURL: URL { directory.appendingPathComponent("breadcrumbs.log") }
     private var crashURL: URL { directory.appendingPathComponent("crash-current.txt") }
+    private var stallURL: URL { directory.appendingPathComponent("stall-current.txt") }
     private var historyURL: URL { directory.appendingPathComponent("history.txt") }
 
     func start() {
@@ -69,13 +84,19 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
             defaults.set(Date(), forKey: launchKey)
             FileManager.default.createFile(atPath: crashURL.path, contents: nil)
             crashFileDescriptor = open(crashURL.path, O_WRONLY | O_APPEND)
+            FileManager.default.createFile(atPath: stallURL.path, contents: nil)
+            stallFileDescriptor = open(stallURL.path, O_WRONLY | O_APPEND)
         }
+        mainThreadHandle = pthread_self()
         installHandlers()
+        startWatchdog()
         MXMetricManager.shared.add(self)
         note("launch \(appVersion())")
     }
 
     func setForeground(_ active: Bool) {
+        appInForeground = active
+        lastMainTick = CFAbsoluteTimeGetCurrent()
         defaults.set(active, forKey: foregroundKey)
         note(active ? "foreground" : "background")
         heartbeat?.invalidate()
@@ -109,7 +130,46 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
         }
     }
 
+    private var watchdog: DispatchSourceTimer?
+
+    private func startWatchdog() {
+        let tick = Timer(timeInterval: 0.5, repeats: true) { _ in lastMainTick = CFAbsoluteTimeGetCurrent() }
+        RunLoop.main.add(tick, forMode: .common)
+        let source = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "amber.watchdog", qos: .userInteractive))
+        var stalledSince: CFAbsoluteTime?
+        var samples = 0
+        source.schedule(deadline: .now() + 2, repeating: 1)
+        source.setEventHandler { [weak self] in
+            let now = CFAbsoluteTimeGetCurrent()
+            guard appInForeground else { stalledSince = nil; samples = 0; return }
+            let idle = now - lastMainTick
+            if idle > 2 {
+                if stalledSince == nil {
+                    stalledSince = now - idle
+                    self?.note("main thread stalled for \(Int(idle)) s")
+                }
+                if samples < 4, let handle = mainThreadHandle {
+                    samples += 1
+                    pthread_kill(handle, SIGUSR1)
+                }
+            } else if let began = stalledSince {
+                self?.note("main thread recovered after \(Int(now - began)) s")
+                stalledSince = nil
+                samples = 0
+            }
+        }
+        source.resume()
+        watchdog = source
+    }
+
     private func installHandlers() {
+        let altSize = 128 * 1024
+        var altStack = stack_t()
+        altStack.ss_sp = UnsafeMutableRawPointer.allocate(byteCount: altSize, alignment: 16)
+        altStack.ss_size = altSize
+        altStack.ss_flags = 0
+        sigaltstack(&altStack, nil)
+        signal(SIGUSR1, handleStallSignal)
         NSSetUncaughtExceptionHandler { exception in
             let text = "\n--- uncaught exception ---\n\(exception.name.rawValue): \(exception.reason ?? "")\n\(exception.callStackSymbols.joined(separator: "\n"))\n"
             let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -121,11 +181,18 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
             }
         }
         for number in [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE] {
-            signal(number, handleFatalSignal)
+            var action = sigaction()
+            action.__sigaction_u.__sa_handler = handleFatalSignal
+            action.sa_flags = SA_ONSTACK
+            sigemptyset(&action.sa_mask)
+            sigaction(number, &action, nil)
         }
     }
 
     private func archivePreviousCrash() {
+        if let stall = try? String(contentsOf: stallURL, encoding: .utf8), stall.contains("main thread stack") {
+            append("\(stamp(Date())) main thread stalls recorded by the previous run:\n\(stall)\n", to: historyURL)
+        }
         guard let data = try? Data(contentsOf: crashURL), !data.isEmpty,
               let text = String(data: data, encoding: .utf8) else { return }
         append("\(stamp(Date())) crash recorded by the previous run:\n\(text)\n", to: historyURL)
@@ -158,6 +225,9 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
             out += "\n== \(name) ==\n"
             out += String((try? String(contentsOf: directory.appendingPathComponent(name), encoding: .utf8))?.prefix(60_000) ?? "")
             out += "\n"
+        }
+        if let stall = try? String(contentsOf: stallURL, encoding: .utf8), stall.contains("main thread stack") {
+            out += "\n== Main thread stalls in this run ==\n\(stall)\n"
         }
         out += "\n== Last breadcrumbs ==\n"
         let crumbs = ((try? String(contentsOf: breadcrumbURL, encoding: .utf8)) ?? "").split(separator: "\n").suffix(250)
