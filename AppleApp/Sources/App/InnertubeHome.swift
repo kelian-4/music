@@ -170,7 +170,7 @@ final class InnertubeFeed: Sendable {
     /// One category's playlist shelves.
     @MainActor
     func moodGenreShelves(browseId: String, params: String?, force: Bool = false) async throws -> [FeedShelf] {
-        try await PageRequests.load("mood:\(browseId):\(params ?? "")", force: force) {
+        try await PageRequests.load("mood:\(browseId):\(params ?? "")", force: force, remember: false) {
             try await self.fetch {
                 HomeBridge.shared.moodGenreShelves(browseId: browseId, params: params, callback: $0)
             }.shelves
@@ -181,8 +181,14 @@ final class InnertubeFeed: Sendable {
     /// opens, fetched after the grid has painted.
     @MainActor
     func moodGenreArtwork(browseId: String, params: String?) async -> String? {
-        guard let shelves = try? await moodGenreShelves(browseId: browseId, params: params) else { return nil }
-        return shelves.lazy.flatMap(\.items).compactMap(\.thumbnailUrl).first
+        let key = "\(browseId):\(params ?? "")"
+        if let known = MoodArtworkStore.shared.url(for: key) { return known }
+        let shelves = try? await fetch {
+            HomeBridge.shared.moodGenreShelves(browseId: browseId, params: params, callback: $0)
+        }.shelves
+        guard let cover = shelves?.lazy.flatMap(\.items).compactMap(\.thumbnailUrl).first else { return nil }
+        MoodArtworkStore.shared.set(cover, for: key)
+        return cover
     }
 
     @MainActor
@@ -308,4 +314,29 @@ private final class ProgressiveFeedAdapter: HomeBridgeProgressiveCallback {
     let result: (String?, Bool, String?) -> Void
     init(_ result: @escaping (String?, Bool, String?) -> Void) { self.result = result }
     func onResult(json: String?, complete: Bool, message: String?) { result(json, complete, message) }
+}
+
+
+final class MoodArtworkStore: @unchecked Sendable {
+    static let shared = MoodArtworkStore()
+    private let key = "mood.artwork.v1"
+    private let lock = NSLock()
+    private var values: [String: String]
+
+    private init() {
+        values = (UserDefaults.standard.dictionary(forKey: "mood.artwork.v1") as? [String: String]) ?? [:]
+    }
+
+    func url(for id: String) -> String? {
+        lock.lock(); defer { lock.unlock() }
+        return values[id]
+    }
+
+    func set(_ url: String, for id: String) {
+        lock.lock()
+        values[id] = url
+        let snapshot = values
+        lock.unlock()
+        UserDefaults.standard.set(snapshot, forKey: key)
+    }
 }

@@ -1,11 +1,25 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 final class PageCache: @unchecked Sendable {
     static let shared = PageCache()
+
+    private init() {
+        #if canImport(UIKit)
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in self?.clear() }
+        #endif
+    }
+
     private struct Entry { let value: any Sendable; let saved: Date }
     private let lock = NSLock()
     private var entries: [String: Entry] = [:]
-    private let capacity = 80
+    private let capacity = 30
 
     func get(_ key: String, maxAge: TimeInterval) -> (any Sendable)? {
         lock.lock(); defer { lock.unlock() }
@@ -33,7 +47,7 @@ enum PageRequests {
     static let staleSeconds: TimeInterval = 6 * 3600
 
     static func load<T: Sendable>(
-        _ name: String, force: Bool = false,
+        _ name: String, force: Bool = false, remember: Bool = true,
         network: @escaping @Sendable () async throws -> T
     ) async throws -> T {
         let context = PageSession.capture()
@@ -48,7 +62,7 @@ enum PageRequests {
             let value: T = try await PageRequestCoordinator.shared.fetch(name, context: context,
                 currentGeneration: { PageSession.generation() }, network: network)
             guard PageSession.generation() == context.generation else { throw CancellationError() }
-            PageCache.shared.put(key, value)
+            if remember { PageCache.shared.put(key, value) }
             NetworkQuality.shared.noteLatency(Date().timeIntervalSince(started), failed: false)
             Task { await LaunchReadiness.shared.contentAppeared() }
             return value

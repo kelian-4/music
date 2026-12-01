@@ -157,7 +157,7 @@ final class MoodGenreLoader {
                     return (job.0, job.1, cover)
                 }
             }
-            for _ in 0..<min(4, jobs.count) { enqueue() }
+            for _ in 0..<min(2, jobs.count) { enqueue() }
             while let (section, item, cover) = await group.next() {
                 guard generation == PageSession.generation(), requestID == id, !Task.isCancelled else {
                     group.cancelAll(); return
