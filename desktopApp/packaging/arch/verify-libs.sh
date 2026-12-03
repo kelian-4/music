@@ -22,7 +22,10 @@ done < <(find "$root" -name '*.jar')
 
 find "$libs" -type d \( -iname '*musl*' -o -iname '*android*' -o -iname '*bsd*' -o -iname '*sunos*' \) -prune -exec rm -rf {} +
 
-mapfile -t candidates < <(find "$libs" "$runtime" -type f \( -name '*.so' -o -name '*.so.*' \))
+mapfile -t candidates < <(
+  find "$libs" "$runtime" -type f \( -name '*.so' -o -name '*.so.*' \)
+  find "$root/bin" "$root/lib" -maxdepth 1 -type f
+)
 
 for f in "${candidates[@]}"; do
   is_x86_64 "$f" || continue

@@ -153,7 +153,7 @@ jobs:
           pacman -U --noconfirm dist/*.pkg.tar.zst
           bash desktopApp/packaging/arch/verify-libs.sh /opt/amber
           test -x /usr/bin/amber
-          /opt/amber/lib/runtime/bin/java -version
+          test -x /opt/amber/bin/Amber
 
   windows:
     name: Windows · installer, msi, portable
