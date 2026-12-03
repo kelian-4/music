@@ -151,13 +151,7 @@ jobs:
       - name: Install the package and look for missing libraries
         run: |
           pacman -U --noconfirm dist/*.pkg.tar.zst
-          mkdir -p /tmp/jarlibs
-          find /opt/amber -name '*.jar' -exec unzip -o -j -q {} '*.so' -d /tmp/jarlibs \;
-          missing=$( { find /opt/amber -type f -name '*.so*'; find /tmp/jarlibs -type f; } | xargs ldd 2>/dev/null | grep 'not found' | sort -u || true)
-          if [ -n "$missing" ]; then
-            echo "$missing"
-            exit 1
-          fi
+          bash desktopApp/packaging/arch/verify-libs.sh /opt/amber
           test -x /usr/bin/amber
           /opt/amber/lib/runtime/bin/java -version
 

@@ -22,6 +22,7 @@ run() {
 
 run "PKGBUILD parses" bash -n "$dir/PKGBUILD"
 run "PKGBUILD shellcheck" shellcheck -s bash -e SC2034,SC2154,SC2148 "$dir/PKGBUILD"
+run "verify-libs shellcheck" shellcheck -s bash "$dir/verify-libs.sh"
 run "desktop entry" desktop-file-validate "$dir/amber.desktop"
 run "workflow" actionlint -ignore SC2012 "$root/.github/workflows/build-desktop.yml"
 
