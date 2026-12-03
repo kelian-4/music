@@ -8,7 +8,8 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/gh" <<'GH'
 #!/usr/bin/env bash
-case "$2" in
+path=${*: -1}
+case "$path" in
   repos/*/actions/runs/*/jobs*)
     cat <<'JSON'
 {"jobs":[
@@ -21,7 +22,14 @@ case "$2" in
 JSON
     ;;
   repos/*/actions/jobs/2/logs)
-    printf '2026-12-03T09:50:00.1234567Z line one\n2026-12-03T09:50:01.1234567Z libfoo.so.1 => not found\n'
+    case " $* " in
+      *" --allow-escape-sequences "*) ;;
+      *)
+        echo "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway"
+        exit 1
+        ;;
+    esac
+    printf '2026-12-03T09:50:00.1234567Z line one\n2026-12-03T09:50:01.1234567Z \033[31mlibfoo.so.1 => not found\033[0m\r\n'
     ;;
   *)
     echo "unexpected gh call: $*" >&2
@@ -55,6 +63,9 @@ grep -q 'failed step: Look for missing libraries' "$file"
 grep -q '^line one$' "$file"
 grep -q 'libfoo.so.1 => not found' "$file"
 if grep -q '^| Report |' "$file"; then echo 'the report job lists itself' >&2; exit 1; fi
+if grep -q $'\x1b' "$file"; then echo 'escape sequences were not stripped' >&2; exit 1; fi
+if grep -q $'\r' "$file"; then echo 'carriage returns were not stripped' >&2; exit 1; fi
+if grep -q 'terminal escape sequences' "$file"; then echo 'the log fetch was refused' >&2; exit 1; fi
 if grep -q '09:50:0' "$file"; then echo 'log timestamps were not stripped' >&2; exit 1; fi
 test "$(git -C "$tmp/check" rev-list --count HEAD)" = 2
 git -C "$tmp/check" log -1 --format=%s | grep -q '\[skip ci\]'

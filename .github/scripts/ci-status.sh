@@ -39,8 +39,8 @@ jobs_json=$(gh api "repos/$repo/actions/runs/$run_id/jobs?per_page=100")
     jq -r --argjson id "$id" '.jobs[] | select(.id == $id) | .steps[] | select(.conclusion == "failure") | "- failed step: \(.name)"' <<<"$jobs_json"
     echo
     echo '```'
-    logs=$(gh api "repos/$repo/actions/jobs/$id/logs" 2>&1 || true)
-    printf '%s\n' "$logs" | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' | tail -n "$tail_lines"
+    logs=$(gh api --allow-escape-sequences "repos/$repo/actions/jobs/$id/logs" 2>&1 || true)
+    printf '%s\n' "$logs" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r$//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' | tail -n "$tail_lines"
     echo '```'
   done < <(jq -r --arg self "$self" '.jobs[] | select(.name != $self and .conclusion == "failure") | "\(.id)\t\(.name)"' <<<"$jobs_json")
 } > "$report"
