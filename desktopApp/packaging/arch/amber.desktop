@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Amber
+GenericName=Music Player
+Comment=Aesthetic YouTube Music client
+Exec=amber
+Icon=amber
+Categories=AudioVideo;Audio;Player;
+Terminal=false
+StartupWMClass=com-music-amber-desktop-MainKt

@@ -1,0 +1,20 @@
+pkgname=amber-desktop
+pkgver=${AMBER_VERSION:?AMBER_VERSION is not set}
+pkgrel=1
+pkgdesc="Aesthetic YouTube Music client"
+arch=('x86_64')
+url="https://github.com/kelian-4/music"
+license=('GPL3')
+depends=('alsa-lib' 'fontconfig' 'freetype2' 'libx11' 'libxext' 'libxi' 'libxrandr' 'libxrender' 'libxtst' 'mesa' 'xdg-utils' 'zlib')
+options=('!strip' '!debug' '!emptydirs')
+source=("amber-bundle.tar.gz" "amber.desktop" "amber.png")
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -d "$pkgdir/opt/amber"
+  cp -a "$srcdir/Amber/." "$pkgdir/opt/amber/"
+  install -d "$pkgdir/usr/bin"
+  ln -s /opt/amber/bin/Amber "$pkgdir/usr/bin/amber"
+  install -Dm644 "$srcdir/amber.desktop" "$pkgdir/usr/share/applications/amber.desktop"
+  install -Dm644 "$srcdir/amber.png" "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/amber.png"
+}

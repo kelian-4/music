@@ -91,6 +91,75 @@ jobs:
           name: linux-artifacts
           path: dist/*
 
+      - name: Archive the app image for the Arch package
+        run: |
+          tar -C desktopApp/build/compose/binaries/main/app -czf amber-bundle.tar.gz Amber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-bundle
+          path: amber-bundle.tar.gz
+          compression-level: 0
+
+  arch:
+    name: Arch Linux · pkg.tar.zst
+    needs: linux
+    if: ${{ !cancelled() && needs.linux.result == 'success' }}
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed base-devel git unzip shellcheck desktop-file-utils
+
+      - uses: actions/checkout@v4
+
+      - name: Check the packaging files
+        run: bash desktopApp/packaging/arch/check.sh
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-bundle
+          path: bundle
+
+      - name: Work out the version
+        id: version
+        run: |
+          version="${{ inputs.version }}"
+          [ -n "$version" ] || version="1.0.${GITHUB_RUN_NUMBER}"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build the package
+        run: |
+          useradd -m builder
+          work=/home/builder/pkg
+          mkdir -p "$work" dist
+          cp desktopApp/packaging/arch/PKGBUILD desktopApp/packaging/arch/amber.desktop "$work/"
+          cp desktopApp/packaging/icons/AppIcon.png "$work/amber.png"
+          cp bundle/amber-bundle.tar.gz "$work/"
+          chown -R builder:builder "$work"
+          su builder -c "cd $work && AMBER_VERSION=${{ steps.version.outputs.value }} makepkg --nodeps --nocheck --noconfirm"
+          cp "$work"/*.pkg.tar.zst "dist/Amber-${{ steps.version.outputs.value }}-linux-x86_64.pkg.tar.zst"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-artifacts
+          path: dist/*
+
+      - name: Install the package and look for missing libraries
+        run: |
+          pacman -U --noconfirm dist/*.pkg.tar.zst
+          mkdir -p /tmp/jarlibs
+          find /opt/amber -name '*.jar' -exec unzip -o -j -q {} '*.so' -d /tmp/jarlibs \;
+          missing=$( { find /opt/amber -type f -name '*.so*'; find /tmp/jarlibs -type f; } | xargs ldd 2>/dev/null | grep 'not found' | sort -u || true)
+          if [ -n "$missing" ]; then
+            echo "$missing"
+            exit 1
+          fi
+          test -x /usr/bin/amber
+          /opt/amber/lib/runtime/bin/java -version
+
   windows:
     name: Windows · installer, msi, portable
     if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]')
@@ -232,7 +301,7 @@ jobs:
 
   release:
     name: Publish
-    needs: [linux, windows, macos]
+    needs: [linux, windows, macos, arch]
     if: ${{ !cancelled() && (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]')) && needs.linux.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
