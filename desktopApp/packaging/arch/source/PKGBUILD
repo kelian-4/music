@@ -1,0 +1,38 @@
+pkgname=amber-desktop
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Aesthetic YouTube Music client, built from source"
+arch=('x86_64')
+url="https://github.com/kelian-4/music"
+license=('GPL3')
+depends=('alsa-lib' 'fontconfig' 'freetype2' 'gtk3' 'libpulse' 'libx11' 'libxext' 'libxi' 'libxrandr' 'libxrender' 'libxtst' 'libxxf86vm' 'mesa' 'xdg-utils' 'zlib')
+makedepends=('git' 'jdk21-openjdk' 'cmake' 'gcc' 'make')
+options=('!strip' '!debug' '!emptydirs')
+source=("amber::git+${AMBER_REPO:-https://github.com/kelian-4/music.git}#${AMBER_REF:-branch=feat/desktop}")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/amber" || return 1
+  printf '1.0.%s' "$(git rev-list --count HEAD)"
+}
+
+build() {
+  cd "$srcdir/amber" || return 1
+  export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
+  export PATH="$JAVA_HOME/bin:$PATH"
+  chmod +x gradlew
+  ./gradlew --no-daemon -Pamber.desktopOnly=true -Pamber.version="$pkgver" :desktopApp:createDistributable
+  local jars=(desktopApp/build/compose/binaries/main/app/Amber/lib/app/desktopApp*.jar)
+  jar tf "${jars[0]}" | grep -q 'native/libamber_analysis.so'
+  jar tf "${jars[0]}" | grep -q 'models/.*\.onnx'
+}
+
+package() {
+  local app="$srcdir/amber/desktopApp/build/compose/binaries/main/app/Amber"
+  install -d "$pkgdir/opt/amber"
+  cp -a "$app/." "$pkgdir/opt/amber/"
+  install -d "$pkgdir/usr/bin"
+  ln -s /opt/amber/bin/Amber "$pkgdir/usr/bin/amber"
+  install -Dm644 "$srcdir/amber/desktopApp/packaging/arch/amber.desktop" "$pkgdir/usr/share/applications/amber.desktop"
+  install -Dm644 "$srcdir/amber/desktopApp/packaging/icons/AppIcon.png" "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/amber.png"
+}
