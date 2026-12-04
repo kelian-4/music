@@ -6,6 +6,7 @@ run_id=${GITHUB_RUN_ID:?GITHUB_RUN_ID is not set}
 branch=${STATUS_BRANCH:-ci-status}
 self=${STATUS_SELF:-Report}
 tail_lines=${STATUS_TAIL_LINES:-200}
+ok_tail_lines=${STATUS_OK_TAIL_LINES:-15}
 remote=${STATUS_REMOTE:-https://x-access-token:${GH_TOKEN:?GH_TOKEN is not set}@github.com/${repo}.git}
 author_name=${STATUS_AUTHOR_NAME:-github-actions[bot]}
 author_email=${STATUS_AUTHOR_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}
@@ -16,6 +17,12 @@ report="$work/ci-status.md"
 clone="$work/clone"
 
 jobs_json=$(gh api "repos/$repo/actions/runs/$run_id/jobs?per_page=100")
+
+job_log() {
+  local logs
+  logs=$(gh api --allow-escape-sequences "repos/$repo/actions/jobs/$1/logs" 2>&1 || true)
+  printf '%s\n' "$logs" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r$//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' | tail -n "$2"
+}
 
 {
   echo "# CI status"
@@ -39,10 +46,23 @@ jobs_json=$(gh api "repos/$repo/actions/runs/$run_id/jobs?per_page=100")
     jq -r --argjson id "$id" '.jobs[] | select(.id == $id) | .steps[] | select(.conclusion == "failure") | "- failed step: \(.name)"' <<<"$jobs_json"
     echo
     echo '```'
-    logs=$(gh api --allow-escape-sequences "repos/$repo/actions/jobs/$id/logs" 2>&1 || true)
-    printf '%s\n' "$logs" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r$//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' | tail -n "$tail_lines"
+    job_log "$id" "$tail_lines"
     echo '```'
   done < <(jq -r --arg self "$self" '.jobs[] | select(.name != $self and .conclusion == "failure") | "\(.id)\t\(.name)"' <<<"$jobs_json")
+
+  echo
+  echo "## Last lines of the other jobs"
+  while IFS=$'\t' read -r id name result; do
+    [ -n "$id" ] || continue
+    echo
+    echo "<details><summary>$name ($result)</summary>"
+    echo
+    echo '```'
+    job_log "$id" "$ok_tail_lines"
+    echo '```'
+    echo
+    echo "</details>"
+  done < <(jq -r --arg self "$self" '.jobs[] | select(.name != $self and .conclusion != "failure") | "\(.id)\t\(.name)\t\(.conclusion // .status)"' <<<"$jobs_json")
 } > "$report"
 
 prepare_clone() {

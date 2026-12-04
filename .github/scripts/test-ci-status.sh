@@ -21,6 +21,9 @@ case "$path" in
 ]}
 JSON
     ;;
+  repos/*/actions/jobs/1/logs)
+    printf '2026-12-03T09:40:00.1234567Z BUILD SUCCESSFUL in 3m 12s\n'
+    ;;
   repos/*/actions/jobs/2/logs)
     case " $* " in
       *" --allow-escape-sequences "*) ;;
@@ -61,6 +64,8 @@ grep -q '^| Linux | success |$' "$file"
 grep -q '^| Arch | failure |$' "$file"
 grep -q 'failed step: Look for missing libraries' "$file"
 grep -q '^line one$' "$file"
+grep -q 'BUILD SUCCESSFUL in 3m 12s' "$file"
+grep -q '<summary>Linux (success)</summary>' "$file"
 grep -q 'libfoo.so.1 => not found' "$file"
 if grep -q '^| Report |' "$file"; then echo 'the report job lists itself' >&2; exit 1; fi
 if grep -q $'\x1b' "$file"; then echo 'escape sequences were not stripped' >&2; exit 1; fi
