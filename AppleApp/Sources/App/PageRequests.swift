@@ -1,4 +1,5 @@
 import Foundation
+import AmberShared
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -56,6 +57,7 @@ enum PageRequests {
         if !force, !volatile, let hit = PageCache.shared.get(key, maxAge: freshSeconds) as? T {
             return hit
         }
+        if force { Innertube.shared.bypassResponseCache() }
         let started = Date()
         CrashDiagnostics.shared.note("page \(name)")
         do {

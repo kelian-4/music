@@ -95,6 +95,7 @@ object Innertube {
         set(value) {
             if (value == cookie) return
             updateSession { SessionState(generation = it.generation + 1, cookie = value) }
+            if (value == null) ResponseCache.invalidateAll()
             sessionChanged()
         }
     private var visitorData: String?
@@ -436,11 +437,30 @@ object Innertube {
         put("params", Base64.Default.encode(bytes))
     }
 
-    suspend fun search(query: String, params: String? = null): JsonObject =
-        postMusic("search") {
-            put("query", query)
-            params?.let { put("params", it) }
+    suspend fun search(query: String, params: String? = null): JsonObject {
+        val network: suspend () -> JsonObject = {
+            postMusic("search") {
+                put("query", query)
+                params?.let { put("params", it) }
+            }
         }
+        val partition = cachePartition() ?: return network()
+        return ResponseCache.load(partition, "search", "$query|${params.orEmpty()}",
+            ResponseCache.SEARCH_FRESH_MILLIS, ResponseCache.FEED_STALE_MILLIS, network)
+    }
+
+    fun bypassResponseCache() = ResponseCache.bypassForNow()
+
+    private fun cachePartition(): String? {
+        val state = sessionState.load()
+        if (state.cookie == null) return "guest"
+        val account = state.channel?.dataSyncId ?: state.scope?.dataSyncId ?: return null
+        return ResponseCache.digest(account)
+    }
+
+    private fun isCacheablePage(browseId: String): Boolean =
+        browseId !in PERSONAL_BROWSE && !browseId.startsWith("FEmusic_library") &&
+            !browseId.startsWith("FEmusic_liked") && !browseId.startsWith("FEmusic_history")
 
     /**
      * The next page of a search result set — the same shape as the first page,
@@ -479,11 +499,19 @@ object Innertube {
      * detail pages are all this one endpoint with a different id, upstream's
      * `browse` verbatim. Works as a guest.
      */
-    suspend fun browse(browseId: String, params: String? = null): JsonObject =
-        postMusic("browse", requireIdentity = browseId in PERSONAL_BROWSE) {
-            put("browseId", browseId)
-            params?.let { put("params", it) }
+    suspend fun browse(browseId: String, params: String? = null): JsonObject {
+        val network: suspend () -> JsonObject = {
+            postMusic("browse", requireIdentity = browseId in PERSONAL_BROWSE) {
+                put("browseId", browseId)
+                params?.let { put("params", it) }
+            }
         }
+        val partition = (if (isCacheablePage(browseId)) cachePartition() else null) ?: return network()
+        val isFeed = browseId.startsWith("FEmusic_")
+        return ResponseCache.load(partition, "browse", "$browseId|${params.orEmpty()}",
+            if (isFeed) ResponseCache.FEED_FRESH_MILLIS else ResponseCache.PAGE_FRESH_MILLIS,
+            if (isFeed) ResponseCache.FEED_STALE_MILLIS else ResponseCache.PAGE_STALE_MILLIS, network)
+    }
 
     /**
      * The next page of a paged browse response — playlists come back roughly
@@ -1084,6 +1112,7 @@ object Innertube {
         checkSession(generation)
         val response = json.parseToJsonElement(text) as? JsonObject
             ?: error("innertube $endpoint: unexpected response shape")
+        if (!safeRead) ResponseCache.invalidateAll()
         // Browse responses carry one; a session that never happened to see
         // one would silently never play anything.
             if (visitorData == null && !visitorDataIsSessionBound) {
