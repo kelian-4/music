@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlin.time.TimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
@@ -253,6 +254,7 @@ object StreamDownloadBridge {
                 var currentUrl = url
                 var currentHeaders = headers
                 val chunkSize = minOf(PlayerClient.rangeBytesFor(url), 1024L * 1024)
+                var adaptiveChunk = chunkSize
                 var declaredLength = PlayerClient.lengthFromUrl(url)
                 check(declaredLength == null || declaredLength in 1..MAX_BYTES) { "Invalid audio download size" }
                 val tmpDir = NSTemporaryDirectory()
@@ -296,12 +298,13 @@ object StreamDownloadBridge {
                     // The first range is small so the decoder has its header and
                     // first frames in a fraction of the time a full range takes;
                     // first sound waits on this one request and nothing else.
-                    val want = minOf(if (offset == 0L) minOf(FIRST_RANGE_BYTES, chunkSize) else chunkSize,
-                        declaredLength?.let { it - offset } ?: chunkSize)
+                    val want = minOf(if (offset == 0L) minOf(FIRST_RANGE_BYTES, adaptiveChunk) else adaptiveChunk,
+                        declaredLength?.let { it - offset } ?: adaptiveChunk)
                     check(want > 0) { "Invalid audio range offset" }
                     val rangeEnd = offset + want - 1
                     val rangeHeaders = currentHeaders + ("Range" to "bytes=$offset-$rangeEnd")
 
+                    val chunkStarted = TimeSource.Monotonic.markNow()
                     val data = try {
                         if (offset == 0L) {
                             val response = fetchFirstRange(currentUrl, rangeHeaders) ?: throw NetworkChanged()
@@ -350,6 +353,7 @@ object StreamDownloadBridge {
                         }
                         // Transport trouble (and 5xx/429): the URL is still good,
                         // so ask again for the same bytes rather than ending here.
+                        if (code == null) adaptiveChunk = maxOf(MIN_CHUNK_BYTES, adaptiveChunk / 4)
                         failures++
                         if (failures > MAX_TRANSPORT_RETRIES) {
                             DebugLog.w("stream chunk failed at offset $offset after $failures tries: ${e.message}")
@@ -362,6 +366,10 @@ object StreamDownloadBridge {
                     }
                     currentCoroutineContext().ensureActive()
                     failures = 0
+                    if (offset > 0L && data.size.toLong() >= adaptiveChunk * 9 / 10) {
+                        val elapsedMs = chunkStarted.elapsedNow().inWholeMilliseconds.coerceAtLeast(1)
+                        adaptiveChunk = (data.size.toLong() * CHUNK_TARGET_MS / elapsedMs).coerceIn(MIN_CHUNK_BYTES, chunkSize)
+                    }
 
                     if (data.isEmpty()) {
                         consecutiveEmpty++
@@ -517,6 +525,8 @@ object StreamDownloadBridge {
 
     /** Per range. A full range is a megabyte; one that takes this long is stuck. */
     private const val CHUNK_TIMEOUT_MS = 15_000L
+    private const val CHUNK_TARGET_MS = 6_000L
+    private const val MIN_CHUNK_BYTES = 64L * 1024
 
     /** Roughly 45 s of trying, inside the reader's two-minute patience. */
     private const val MAX_TRANSPORT_RETRIES = 8
