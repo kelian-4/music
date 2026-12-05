@@ -550,6 +550,7 @@ final class DownloadStore {
             guard tasks.count < 2, let i = jobs.firstIndex(where: { $0.id == id }) else { break }
             guard networkAllowed || (jobs[i].requiresNetwork != true && backend.hasCompletedTransfer(id: jobs[i].runID)) else { continue }
             jobs[i].status = .running; jobs[i].attempts += 1
+            DownloadNotifier.requestAuthorizationIfNeeded()
             jobs[i].requiresNetwork = nil
             let job = jobs[i]; persist()
             let version = UUID(); taskVersions[id] = version
@@ -687,6 +688,8 @@ final class DownloadStore {
         guard let i = jobs.firstIndex(where: { $0.id == job.id && $0.runID == job.runID }) else { return }
         index.bindings[job.id] = asset.id; jobs[i].status = .done; jobs[i].message = nil
         refreshDownloadedEntryKeys()
+        DownloadNotifier.songSaved()
+        if !jobs.contains(where: { ($0.status == .queued || $0.status == .running) && !$0.cancelled }) { DownloadNotifier.queueDrained() }
     }
     private func discardTemporary(_ path: String) { for path in [path, path + ".len", path + ".grow", path + ".complete"] { try? FileManager.default.removeItem(atPath: path) } }
     struct ResolvedDownload: Codable {

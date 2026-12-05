@@ -46,6 +46,7 @@ struct BridgeDownloadBackend: DownloadBackend {
         guard let parsed = URL(string: url), ["https", "http"].contains(parsed.scheme?.lowercased() ?? "") else { throw URLError(.badURL) }
         let host = parsed.host?.lowercased() ?? ""
         if host == "googlevideo.com" || host.hasSuffix(".googlevideo.com") {
+            if let ranged = try await rangedTransfer(id: id, url: parsed, headers: headers, progress: progress) { return ranged }
             let path = try await withTaskCancellationHandler {
                 try Task.checkCancellation()
                 return try await withCheckedThrowingContinuation { continuation in
@@ -71,14 +72,30 @@ struct BridgeDownloadBackend: DownloadBackend {
         }
         return path
     }
+    private func rangedTransfer(id: String, url: URL, headers: [String: String], progress: @escaping DownloadProgressHandler) async throws -> String? {
+        guard YouTubeRangedTransport.plan(for: url) != nil else { return nil }
+        do {
+            let path = try await YouTubeRangedTransport.shared.download(id: id, url: url, headers: headers,
+                allowsCellular: !PlatformSettings.shared.getBoolean(key: "wifi_only_downloads", default: true), progress: progress)
+            try AudioDownloadContainer.validate(path)
+            guard NativeStreamVerifier.verifyCachedFile(path) != nil else { throw URLError(.cannotDecodeContentData) }
+            return path
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            YouTubeRangedTransport.shared.finish(id: id)
+            return nil
+        }
+    }
     func restoreTransfer(id: String, progress: @escaping DownloadProgressHandler) async throws -> String? {
+        if let path = try await YouTubeRangedTransport.shared.restore(id: id, progress: progress) { return path }
         if let path = try await FileDownloadTransport.shared.restore(id: id, progress: progress) { return path }
         return try await FileDownloadTransport.credentialed.restore(id: id, progress: progress)
     }
-    func hasCompletedTransfer(id: String) -> Bool { FileDownloadTransport.shared.hasCompleted(id: id) || FileDownloadTransport.credentialed.hasCompleted(id: id) }
-    func cancel(id: String) { StreamDownloadBridge.shared.cancel(downloadId: id); FileDownloadTransport.shared.cancel(id: id); FileDownloadTransport.credentialed.cancel(id: id) }
-    func pause(id: String) { StreamDownloadBridge.shared.cancel(downloadId: id); FileDownloadTransport.shared.pause(id: id); FileDownloadTransport.credentialed.pause(id: id) }
-    func finish(id: String) { FileDownloadTransport.shared.finish(id: id); FileDownloadTransport.credentialed.finish(id: id) }
+    func hasCompletedTransfer(id: String) -> Bool { YouTubeRangedTransport.shared.hasCompleted(id: id) || FileDownloadTransport.shared.hasCompleted(id: id) || FileDownloadTransport.credentialed.hasCompleted(id: id) }
+    func cancel(id: String) { StreamDownloadBridge.shared.cancel(downloadId: id); YouTubeRangedTransport.shared.cancel(id: id); FileDownloadTransport.shared.cancel(id: id); FileDownloadTransport.credentialed.cancel(id: id) }
+    func pause(id: String) { StreamDownloadBridge.shared.cancel(downloadId: id); YouTubeRangedTransport.shared.pause(id: id); FileDownloadTransport.shared.pause(id: id); FileDownloadTransport.credentialed.pause(id: id) }
+    func finish(id: String) { YouTubeRangedTransport.shared.finish(id: id); FileDownloadTransport.shared.finish(id: id); FileDownloadTransport.credentialed.finish(id: id) }
     func verify(path: String, entry: QueueEntry, provider: String) async throws {
         await StreamFileCache.shared.remember(entry)
         guard entry.source.hasPrefix("yt:"), let videoID = entry.videoId, provider != "youtube" else { return }
