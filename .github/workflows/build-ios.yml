@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: build-ios-${{ github.ref }}
@@ -126,3 +127,18 @@ jobs:
             gh release create ios-nightly --repo "$REPO" --prerelease --title "Amber (iOS, latest build)" \
               --notes "Rolling build installed through the SideStore source. Source URL: https://github.com/$REPO/releases/download/ios-nightly/source.json"
           gh release upload ios-nightly build/Amber.ipa build/source.json --repo "$REPO" --clobber
+
+  report:
+    name: Report
+    needs: ios
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')) }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the result to the ci-status branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STATUS_FILE: ci-status-ios.md
+        run: bash .github/scripts/ci-status.sh
