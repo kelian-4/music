@@ -104,6 +104,7 @@ object Innertube {
     var cookie: String? = null
         set(value) {
             if (field != value) {
+                if (value == null) ResponseCache.invalidateAll()
                 // Both belong to the session that just left. A scope kept across
                 // a sign-in would credit the new account's plays to the old one,
                 // and a visitor id minted under the old session is not bound to
@@ -526,11 +527,30 @@ object Innertube {
 
     // ---- Public API ---------------------------------------------------------
 
-    suspend fun browse(browseId: String, params: String? = null): JsonObject =
-        postMusic("browse") {
-            put("browseId", browseId)
-            params?.let { put("params", it) }
+    suspend fun browse(browseId: String, params: String? = null): JsonObject {
+        val network: suspend () -> JsonObject = {
+            postMusic("browse") {
+                put("browseId", browseId)
+                params?.let { put("params", it) }
+            }
         }
+        if (browseId.startsWith("FEmusic_") || ResponseCache.directory == null) return network()
+        if (cookie != null) ensureSessionScope()
+        val partition = cachePartition() ?: return network()
+        val isPlaylist = browseId.startsWith("VL")
+        return ResponseCache.load(partition, "browse", "$browseId|${params.orEmpty()}",
+            if (isPlaylist) 0L else ResponseCache.PAGE_FRESH_MILLIS,
+            if (isPlaylist) ResponseCache.PLAYLIST_STALE_MILLIS else ResponseCache.PAGE_STALE_MILLIS, network)
+    }
+
+    private fun cachePartition(): String? {
+        if (cookie == null) return "guest:$currentRegion"
+        val account = dataSyncIdFor(scope) ?: return null
+        return ResponseCache.digest(account) + ":" + currentRegion
+    }
+
+    private val READ_ENDPOINTS = setOf("browse", "search", "next", "player", "music/get_search_suggestions",
+        "get_transcript", "account/accounts_list", "account/account_menu")
 
     /**
      * The next page of a paged browse response — playlists and library feeds
@@ -1182,6 +1202,7 @@ object Innertube {
             visitorData = response["responseContext"]?.jsonObject
                 ?.get("visitorData")?.jsonPrimitive?.content
         }
+        if (endpoint !in READ_ENDPOINTS) ResponseCache.invalidateAll()
         return response
     }
 
