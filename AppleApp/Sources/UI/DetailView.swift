@@ -639,7 +639,7 @@ struct DetailView: View {
             } label: {
                 Group {
                     if loading {
-                        ProgressView().tint(.background)
+                        CapsuleSpinner()
                     } else {
                         Label(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill")
                             .font(.title3.weight(.semibold))
@@ -1742,6 +1742,14 @@ private struct CircleIconButton: View {
         .opacity(disabled ? 0.45 : 1)
         .accessibilityLabel(label)
         .help(label)
+    }
+}
+
+private struct CapsuleSpinner: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ProgressView().tint(scheme == .dark ? Color.black : Color.white)
     }
 }
 
