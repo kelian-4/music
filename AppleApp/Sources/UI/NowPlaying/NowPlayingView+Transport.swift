@@ -172,7 +172,7 @@ extension NowPlayingView {
                 controller.togglePlayPause()
             } label: {
                 ZStack {
-                    if controller.isBuffering {
+                    if controller.showsLoading {
                         ProgressView()
                             .controlSize(.regular)
                             .tint(.white)
@@ -194,7 +194,7 @@ extension NowPlayingView {
             .buttonStyle(PressScaleStyle())
             .disabled(controller.current == nil && !controller.isBuffering)
             .help(controller.isPlaying ? "Pause" : "Play")
-            .accessibilityLabel(controller.isBuffering ? "Buffering" : (controller.isPlaying ? "Pause" : "Play"))
+            .accessibilityLabel(controller.showsLoading ? "Buffering" : (controller.isPlaying ? "Pause" : "Play"))
 
             Button {
                 Haptics.play(.skipNext)

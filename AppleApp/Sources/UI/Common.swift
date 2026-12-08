@@ -881,7 +881,7 @@ struct SongRow: View {
         false
         #endif
     }
-    private var buffering: Bool { controller.current?.id == entry.id && controller.isBuffering }
+    private var buffering: Bool { controller.current?.id == entry.id && controller.showsLoading }
 
     /// Rows observe only the presence index, without scanning or validating assets.
     private var isDownloaded: Bool {

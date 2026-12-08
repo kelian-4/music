@@ -563,7 +563,7 @@ struct DetailView: View {
                     )
                 }
 
-                PlayCircle(isPlaying: controller.isPlaybackContextPlaying(browseId), size: 70) {
+                PlayCircle(isPlaying: controller.isPlaybackContextPlaying(browseId), isLoading: controller.isPlaybackContextLoading(browseId), size: 70) {
                     let entries = page.songs.map { toEntry($0, fallbackArt: fallbackArt(page)) }
                     controller.togglePlaybackContext(
                         entries, title: page.title, contextID: browseId,
@@ -620,6 +620,7 @@ struct DetailView: View {
 
     private func releaseControlRow(_ page: DetailPageModel, tint: ArtworkPalette.PageTint) -> some View {
         let playing = controller.isPlaybackContextPlaying(browseId)
+        let loading = controller.isPlaybackContextLoading(browseId)
         let canSave = auth.signedIn && page.libraryPlaylistId != nil
         return HStack(spacing: 14) {
             Button {
@@ -636,12 +637,18 @@ struct DetailView: View {
             Button {
                 playContext(page)
             } label: {
-                Label(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.background)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(Color.primary, in: Capsule())
+                Group {
+                    if loading {
+                        ProgressView().tint(.background)
+                    } else {
+                        Label(playing ? "Pause" : "Play", systemImage: playing ? "pause.fill" : "play.fill")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.background)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(Color.primary, in: Capsule())
             }
             .buttonStyle(.plain)
             Button {
@@ -1743,6 +1750,7 @@ private struct CircleIconButton: View {
 /// at 56% of the circle).
 private struct PlayCircle: View {
     var isPlaying: Bool
+    var isLoading: Bool = false
     var size: CGFloat = 70
     var color: Color = .white
     let action: () -> Void
@@ -1751,12 +1759,16 @@ private struct PlayCircle: View {
         Button(action: action) {
             ZStack {
                 Circle().fill(color)
-                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: size * 0.56 * 0.6, height: size * 0.56 * 0.6)
-                    .offset(x: isPlaying ? 0 : size * 0.03)
-                    .blendMode(.destinationOut)
+                if isLoading {
+                    ProgressView().controlSize(.regular).tint(.black)
+                } else {
+                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: size * 0.56 * 0.6, height: size * 0.56 * 0.6)
+                        .offset(x: isPlaying ? 0 : size * 0.03)
+                        .blendMode(.destinationOut)
+                }
             }
             .compositingGroup()
             .frame(width: size, height: size)

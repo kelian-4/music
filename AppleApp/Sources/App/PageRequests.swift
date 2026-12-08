@@ -64,6 +64,7 @@ enum PageRequests {
             let value: T = try await PageRequestCoordinator.shared.fetch(name, context: context,
                 currentGeneration: { PageSession.generation() }, network: network)
             guard PageSession.generation() == context.generation else { throw CancellationError() }
+            CrashDiagnostics.shared.note("page \(name) loaded in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
             if remember { PageCache.shared.put(key, value) }
             NetworkQuality.shared.noteLatency(Date().timeIntervalSince(started), failed: false)
             Task { await LaunchReadiness.shared.contentAppeared() }

@@ -398,7 +398,7 @@ struct ShelfCardTap<Content: View>: View {
         } label: {
             content
                 .overlay(alignment: .topLeading) {
-                    if controller.current?.id == videoId && controller.isBuffering {
+                    if controller.current?.id == videoId && controller.showsLoading {
                         ProgressView()
                             .controlSize(.small)
                             .padding(8)

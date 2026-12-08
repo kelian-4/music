@@ -120,6 +120,10 @@ extension PlaybackController {
         playbackContextState(contextID) == .playing
     }
 
+    func isPlaybackContextLoading(_ contextID: String) -> Bool {
+        showsLoading && playbackContextState(contextID) != .inactive
+    }
+
     func ownsPlaybackContextWindow(_ contextID: String) -> Bool {
         playbackContextID == contextID && !playbackContextEntries.isEmpty
             && playbackContextState(contextID) != .inactive

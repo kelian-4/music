@@ -116,7 +116,8 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
     }
 
     func note(_ text: String) {
-        let line = "\(stamp(Date())) \(text)\n"
+        let suffix = text.contains("memory") ? "" : " [\(Self.footprintMB()) MB]"
+        let line = "\(stamp(Date())) \(text)\(suffix)\n"
         queue.async { [self] in append(line, to: breadcrumbURL) }
     }
 

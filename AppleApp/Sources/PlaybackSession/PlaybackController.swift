@@ -250,6 +250,20 @@ final class PlaybackController {
     /// The selection whose load is in flight, cleared once it lands or fails.
     var loadingGeneration: UInt64?
     var isBuffering: Bool { state == .buffering }
+    private(set) var isStalled = false
+    @ObservationIgnored private var stillSince: Date?
+    var showsLoading: Bool { isBuffering || isStalled }
+
+    private func trackStall(moved: Bool) {
+        if moved {
+            stillSince = nil
+            if isStalled { isStalled = false }
+            return
+        }
+        let since = stillSince ?? Date()
+        stillSince = since
+        if !isStalled, Date().timeIntervalSince(since) >= 1.5 { isStalled = true }
+    }
 #if os(iOS)
     private(set) var mixWithOtherAudio = PlatformSettings.shared.getBoolean(
         key: "mix_with_other_audio", default: false
@@ -769,6 +783,10 @@ final class PlaybackController {
                 for event in drainTechnicalEvents() { self.debugLog.record(event) }
                 self.pollWidgetCommands()
                 self.pollStreamRecovery()
+                if self.state != .playing, self.isStalled {
+                    self.isStalled = false
+                    self.stillSince = nil
+                }
                 guard self.state == .playing else { return }
                 // Load/handoff snapshots precede the first rendered chunk. Refresh
                 // engine evidence as playback changes; do not display that stale snapshot.
@@ -776,8 +794,10 @@ final class PlaybackController {
                     let latest = self.engine.nerdStats()
                     if self.nerd != latest { self.nerd = latest }
                 }
+                let previousPosition = self.position
                 self.position = self.playbackPosition
                 self.positionSampledAt = Date()
+                self.trackStall(moved: abs(self.position - previousPosition) > 0.02)
                 self.nowPlaying.update(position: self.position)
                 if let sample = self.pendingPlaybackLatency,
                    sample.entryID == self.current?.id,

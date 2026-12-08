@@ -176,7 +176,7 @@ struct PlaybackPill: View {
                 }
                 .disabled(!controller.canPlayPrevious)
 
-                if controller.isBuffering {
+                if controller.showsLoading {
                     ProgressView()
                         .controlSize(.small)
                         .frame(width: 32, height: 32)
@@ -614,7 +614,7 @@ struct PlaybackPill: View {
                 Haptics.play(controller.isPlaying ? .pause : .resume)
                 controller.togglePlayPause()
             } label: {
-                if controller.isBuffering {
+                if controller.showsLoading {
                     ProgressView().controlSize(.small).frame(width: 22, height: 22)
                 } else {
                     Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
@@ -665,7 +665,7 @@ struct PlaybackPill: View {
             .disabled(!controller.canPlayPrevious)
             .accessibilityLabel("Previous")
 
-            if controller.isBuffering {
+            if controller.showsLoading {
                 ProgressView()
                     .controlSize(.small)
                     .frame(width: 34, height: 34)
