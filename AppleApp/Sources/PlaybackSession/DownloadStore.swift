@@ -142,6 +142,7 @@ final class DownloadStore {
                     Task { @MainActor in self?.pump(); self?.prune() }
                 }
                 self.pump()
+                Task { await self.backfillMissingAlbums() }
             }
             return
         }
@@ -173,6 +174,31 @@ final class DownloadStore {
     }
 
     func waitUntilReady() async { await restoreTask?.value }
+
+    private func backfillMissingAlbums() async {
+        guard writable else { return }
+        let ids = index.assets.values
+            .filter { $0.entry.source.hasPrefix("yt:") && ($0.entry.albumName ?? "").isEmpty }
+            .map(\.id)
+            .prefix(30)
+        var changed = false
+        for id in ids {
+            guard NetworkQuality.shared.connected, let asset = index.assets[id] else { break }
+            if let found = await TrackAlbumLookup.album(for: asset.entry.videoId),
+               var current = index.assets[id], (current.entry.albumName ?? "").isEmpty {
+                current.entry.albumName = found.name
+                if let albumId = found.id { current.entry.albumId = albumId }
+                index.assets[id] = current
+                persist()
+                changed = true
+            }
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+        if changed {
+            refreshDownloadedEntryKeys()
+            refresh()
+        }
+    }
     private func afterRestore(_ action: @escaping @MainActor () -> Void) -> Bool {
         guard restoring else { return false }
         restoreActions.append(action)
@@ -647,6 +673,14 @@ final class DownloadStore {
         let artwork = await backend.artwork(for: job.entry)
         try Task.checkCancellation()
         guard jobs.contains(where: { $0.id == job.id && $0.runID == job.runID && $0.status == .running }) else { return }
+        var enriched = job.entry
+        if enriched.source.hasPrefix("yt:"), (enriched.albumName ?? "").isEmpty,
+           let found = await TrackAlbumLookup.album(for: enriched.videoId) {
+            enriched.albumName = found.name
+            if let albumId = found.id { enriched.albumId = albumId }
+        }
+        try Task.checkCancellation()
+        let taggedEntry = enriched
         let ext = AudioDownloadContainer.fileExtension(at: path) ?? URL(fileURLWithPath: path).pathExtension.downloadNonEmpty ?? "m4a"
         let destination = folder.appendingPathComponent(assetId).appendingPathExtension(ext)
         defer { if index.assets[assetId] == nil { try? FileManager.default.removeItem(at: destination); OfflineArtworkStore.remove(audioPath: destination.path) } }
@@ -654,7 +688,7 @@ final class DownloadStore {
         try FileManager.default.moveItem(atPath: path, toPath: destination.path)
         DiskCache.allowLockedPlayback(destination)
         let hash = await Task.detached(priority: .utility) {
-            _ = writeTrackTags(path: destination.path, title: job.entry.title, artist: job.entry.artist, album: job.entry.albumName ?? "", artwork: artwork.flatMap(OfflineArtworkStore.normalized) ?? Data())
+            _ = writeTrackTags(path: destination.path, title: job.entry.title, artist: job.entry.artist, album: taggedEntry.albumName ?? "", artwork: artwork.flatMap(OfflineArtworkStore.normalized) ?? Data())
             return Self.hashFile(destination.path)
         }.value
         try Task.checkCancellation()
@@ -667,14 +701,14 @@ final class DownloadStore {
         }
         try Task.checkCancellation()
         guard jobs.contains(where: { $0.id == job.id && $0.runID == job.runID && $0.status == .running }) else { return }
-        var savedEntry = job.entry; savedEntry.artworkData = nil
+        var savedEntry = taggedEntry; savedEntry.artworkData = nil
         let asset = Asset(id: assetId, path: destination.path, provider: hit.provider, recordingIdentity: identity, codec: codec,
                           kbps: hit.kbps ?? 0, lossless: hit.lossless ?? false, youtubeVideoId: hit.youtubeVideoId,
                           bytes: bytes.int64Value, sha256: hash, entry: savedEntry, managed: true, sampleRate: hit.sampleRate, bitDepth: hit.bitDepth, quality: job.quality, recordingVerified: true)
         index.assets[assetId] = asset; finishJob(job, asset: asset); persist()
         backend.finish(id: job.runID)
         LyricsTagBridge.shared.embedSidecar(audioPath: destination.path, videoId: hit.youtubeVideoId ?? job.entry.id,
-            title: job.entry.title, artist: job.entry.artist, durationMs: Int64(job.entry.durationSeconds * 1000), album: job.entry.albumName,
+            title: job.entry.title, artist: job.entry.artist, durationMs: Int64(job.entry.durationSeconds * 1000), album: taggedEntry.albumName,
             callback: EmbedSidecarAdapter { _, _ in })
         if PlatformSettings.shared.getBoolean(key: "export_downloads", default: false) {
             try FileManager.default.createDirectory(at: legacyFolder, withIntermediateDirectories: true)
