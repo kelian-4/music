@@ -458,6 +458,7 @@ struct EmptyStateView: View {
     var verbatimSubtitle: String?
     var buttonTitle: LocalizedStringKey?
     var action: (() -> Void)?
+    @State private var working = false
 
     init(
         icon: Image,
@@ -531,9 +532,22 @@ struct EmptyStateView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             if let buttonTitle, let action {
-                Button(buttonTitle, action: action)
-                    .buttonStyle(.bordered)
-                    .padding(.top, 6)
+                Button {
+                    working = true
+                    action()
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        working = false
+                    }
+                } label: {
+                    ZStack {
+                        Text(buttonTitle).opacity(working ? 0 : 1)
+                        if working { ProgressView() }
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(working)
+                .padding(.top, 6)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

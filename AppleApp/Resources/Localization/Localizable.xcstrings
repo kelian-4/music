@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "YouTube Music isn't available in your country. Turn on a VPN, then try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube Music n’est pas disponible dans votre pays. Activez un VPN, puis réessayez."
+          }
+        }
+      }
+    },
+    "Network problem: “%@” couldn't load. Check your connection and try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problème réseau : « %@ » n’a pas pu se charger. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
+    "Couldn't play “%@” — %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire « %@ » — %@"
+          }
+        }
+      }
+    },
     "": {},
     "%@": {},
     "%@ couldn't load": {

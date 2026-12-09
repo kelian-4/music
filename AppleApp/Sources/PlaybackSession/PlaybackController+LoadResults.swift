@@ -171,7 +171,7 @@ extension PlaybackController {
             return
         }
         automaticLoadEntryId = nil
-        lastError = "Couldn't play “\(entry.title)” — \(error.localizedDescription)"
+        lastError = PlaybackFailure.message(for: error, title: entry.title)
         // Somebody (pause, another load, sleep, interruption) owns the
         // transport now; their state stands and only the message is new.
         // Tearing the engine down here would stop whatever they started.
