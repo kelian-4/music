@@ -1042,6 +1042,13 @@ fun AmberDesktopApp() {
         liveQueue = liveQueue.enqueue(queued, playNext = next)
         saveQueue()
         partySyncHolder[0]?.onLocalIntent()
+        DesktopPlayerHost.showMessage(
+            if (next) {
+                DesktopStrings["song_will_play_next", "Song will play next"]
+            } else {
+                DesktopStrings["song_added_to_queue", "Song added to queue"]
+            },
+        )
     }
 
     /** Slots a track in right after the one playing. */
@@ -1054,6 +1061,9 @@ fun AmberDesktopApp() {
     fun startRadio(song: Song) {
         if (partyTrackChangeBlocked()) return
         val seed = canonicalSong(song).copy(radioName = song.title)
+        DesktopPlayerHost.showMessage(
+            DesktopStrings.format("starting_radio", song.title, fallback = "Starting %1\$s radio…"),
+        )
         scope.launch {
             // AutoPlay's section behind the seed, as the phone queues a station — which is also
             // what lets a party share it: a context tail is never published.
@@ -1062,6 +1072,7 @@ fun AmberDesktopApp() {
                 .orEmpty()
             if (related.isEmpty()) {
                 DesktopTrackLog.log("radio: nothing to build a station on for '${song.title}'")
+                DesktopPlayerHost.showMessage(DesktopStrings["couldnt_load_tracks", "Could not load these tracks"])
                 return@launch
             }
             if (partyTrackChangeBlocked()) return@launch
@@ -1204,8 +1215,12 @@ fun AmberDesktopApp() {
             DesktopDownloadQueue.cancel(song.videoId)
             return
         }
-        if (song.videoId in downloads.map(Song::videoId) || song.localPath != null) return
+        if (song.videoId in downloads.map(Song::videoId) || song.localPath != null) {
+            DesktopPlayerHost.showMessage(DesktopStrings["already_downloaded", "Already downloaded"])
+            return
+        }
         DesktopDownloadQueue.enqueue(song)
+        DesktopPlayerHost.showMessage("${DesktopStrings["downloading", "Downloading"]} · ${song.title}")
     }
 
     /** Deletes the file a download saved and forgets the record. */
