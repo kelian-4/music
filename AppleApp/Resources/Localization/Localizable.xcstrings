@@ -1,6 +1,56 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Starting radio: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancement de la radio : %@"
+          }
+        }
+      }
+    },
+    "Playing next: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À suivre : %@"
+          }
+        }
+      }
+    },
+    "Added to queue: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté à la file : %@"
+          }
+        }
+      }
+    },
+    "Like removed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like retiré"
+          }
+        }
+      }
+    },
+    "Added to liked songs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté aux titres likés"
+          }
+        }
+      }
+    },
     "Turn on a VPN, then try again.": {
       "localizations": {
         "fr": {

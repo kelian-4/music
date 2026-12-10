@@ -58,7 +58,10 @@ struct SongActionButtons: View {
             controller.addToQueue(entry)
             toast.queueNotice("Added to queue: \(entry.title)")
         }
-        Button("Start Radio", systemImage: "badge.plus.radiowaves.right") { controller.playRadio(entry) }
+        Button("Start Radio", systemImage: "badge.plus.radiowaves.right") {
+            controller.playRadio(entry)
+            toast.queueNotice(String(localized: "Starting radio: \(entry.title)"))
+        }
         Divider()
         Button("Credits", systemImage: "info.circle") {
             toast.showCredits(entry)
@@ -235,9 +238,12 @@ enum SongRatingActions {
         // The optimistic write and its rollback live in
         // `LibraryActions.toggleLike`, and a refusal is said out loud instead of
         // being written to `_`.
+        let wasLiked = LibraryActions.cachedLike(videoId) == "LIKE"
         if let failure = await controller.toggleLikeAndWait(videoId: videoId) {
             toast.show(failure, kind: .failure)
+            return
         }
+        toast.show(wasLiked ? String(localized: "Like removed") : String(localized: "Added to liked songs"), kind: .success)
     }
 
     /// Thumb down, and move on if this is the track that is playing.
@@ -424,8 +430,14 @@ struct BrowseActionButtons: View {
                 thumbnailUrl: card.thumbnailUrl
             )
             Button("Play") { controller.playRadio(entry) }
-            Button("Play Next") { controller.playNext(entry) }
-            Button("Add to Queue") { controller.addToQueue(entry) }
+            Button("Play Next") {
+                controller.playNext(entry)
+                toast.queueNotice(String(localized: "Playing next: \(card.title)"))
+            }
+            Button("Add to Queue") {
+                controller.addToQueue(entry)
+                toast.queueNotice(String(localized: "Added to queue: \(card.title)"))
+            }
         }
         PinMenuButton(card: card)
         if let browseId = card.browseId, !browseId.isEmpty {
