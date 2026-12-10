@@ -184,7 +184,7 @@ final class DownloadStore {
         var changed = false
         for id in ids {
             guard NetworkQuality.shared.connected, let asset = index.assets[id] else { break }
-            if let found = await TrackAlbumLookup.album(for: asset.entry.videoId),
+            if let videoId = asset.entry.videoId, let found = await TrackAlbumLookup.album(for: videoId),
                var current = index.assets[id], (current.entry.albumName ?? "").isEmpty {
                 current.entry.albumName = found.name
                 if let albumId = found.id { current.entry.albumId = albumId }
@@ -675,7 +675,7 @@ final class DownloadStore {
         guard jobs.contains(where: { $0.id == job.id && $0.runID == job.runID && $0.status == .running }) else { return }
         var enriched = job.entry
         if enriched.source.hasPrefix("yt:"), (enriched.albumName ?? "").isEmpty,
-           let found = await TrackAlbumLookup.album(for: enriched.videoId) {
+           let videoId = enriched.videoId, let found = await TrackAlbumLookup.album(for: videoId) {
             enriched.albumName = found.name
             if let albumId = found.id { enriched.albumId = albumId }
         }

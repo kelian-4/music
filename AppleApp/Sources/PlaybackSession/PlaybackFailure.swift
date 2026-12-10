@@ -32,7 +32,7 @@ enum PlaybackFailure {
     static func message(for error: Error, title: String) -> String {
         switch classify(error) {
         case .regionBlocked:
-            return String(localized: "YouTube Music isn't available in your country. Turn on a VPN, then try again.")
+            return String(localized: "Turn on a VPN, then try again.")
         case .network:
             return String(localized: "Network problem: “\(title)” couldn't load. Check your connection and try again.")
         case .other:
