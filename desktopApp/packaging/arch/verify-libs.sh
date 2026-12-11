@@ -11,7 +11,9 @@ shim="$work/shim"
 mkdir -p "$libs" "$shim"
 
 is_x86_64() {
-  readelf -h "$1" 2>/dev/null | grep -q 'Advanced Micro Devices X86-64'
+  local header
+  header=$(readelf -h "$1" 2>/dev/null) || return 1
+  [[ $header == *'Advanced Micro Devices X86-64'* ]]
 }
 
 while IFS= read -r jar; do
