@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,12 +32,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.music.amber.R
+import kotlinx.coroutines.delay
 
 @Composable
 fun ConnectionBanner(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var online by remember { mutableStateOf(true) }
     var slow by remember { mutableStateOf(false) }
+    var dismissed by remember { mutableStateOf<Int?>(null) }
 
     DisposableEffect(context) {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -60,14 +64,22 @@ fun ConnectionBanner(modifier: Modifier = Modifier) {
         slow -> R.string.connection_slow
         else -> null
     }
+    LaunchedEffect(message) {
+        if (message == null) {
+            dismissed = null
+        } else {
+            delay(5_000)
+            dismissed = message
+        }
+    }
     Box(modifier.fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
-            visible = message != null,
+            visible = message != null && dismissed != message,
             enter = slideInVertically(spring(dampingRatio = 0.75f, stiffness = 380f)) { -it } + fadeIn(),
             exit = slideOutVertically { -it } + fadeOut(),
         ) {
             Surface(
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = 6.dp).clickable { dismissed = message },
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 6.dp,

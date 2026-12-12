@@ -33,6 +33,7 @@ import com.music.amber.playback.BoundedContextPersistence
 import com.music.amber.playback.OriginalVersion
 import com.music.amber.data.innertube.Innertube
 import com.music.amber.data.innertube.AndroidStreamHooks
+import com.music.amber.data.innertube.ResponseCache
 import com.music.amber.data.listentogether.ListenTogether
 import com.music.amber.data.scrobbling.LastFM
 import com.music.amber.data.settings.AppSettings
@@ -100,6 +101,7 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
         Innertube.appLanguage = { AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() }
         migrateScriptOnlyAppLocale()
         LyricsTranslation.cacheDir = cacheDir
+        ResponseCache.directory = java.io.File(cacheDir, "innertube-responses")
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
         authStore = AuthStore(this)

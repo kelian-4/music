@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.music.amber.R
 import com.music.amber.data.model.Song
@@ -41,6 +42,7 @@ class DownloadService : Service() {
 
     private var drain: Job? = null
     private var notifier: Job? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     /** What the notification is currently about. */
     @Volatile
@@ -67,6 +69,7 @@ class DownloadService : Service() {
         }
 
         if (drain == null) {
+            renewWakeLock()
             drain = scope.launch {
                 drainQueue()
                 // Not shutdown(stopWork = true): this is the drain coroutine,
@@ -142,6 +145,7 @@ class DownloadService : Service() {
     /** Repost as the running track advances, slowly enough not to thrash the shade. */
     private suspend fun reflectProgress() {
         Downloads.active.collect {
+            renewWakeLock()
             postNotification()
             delay(PROGRESS_REFRESH_MS)
         }
@@ -152,11 +156,27 @@ class DownloadService : Service() {
         notifier?.cancel()
         drain = null
         notifier = null
+        releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
+    private fun renewWakeLock() {
+        val lock = wakeLock ?: getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+            ?.apply { setReferenceCounted(false) }
+            ?.also { wakeLock = it }
+            ?: return
+        runCatching { lock.acquire(WAKE_LOCK_TIMEOUT_MS) }
+    }
+
+    private fun releaseWakeLock() {
+        wakeLock?.let { lock -> runCatching { if (lock.isHeld) lock.release() } }
+        wakeLock = null
+    }
+
     override fun onDestroy() {
+        releaseWakeLock()
         scope.cancel()
         Downloads.onStopped()
         super.onDestroy()
@@ -254,6 +274,9 @@ class DownloadService : Service() {
         const val NOTIFICATION_ID = 0x8175
 
         const val ACTION_CANCEL_ALL = "com.music.amber.download.CANCEL_ALL"
+
+        const val WAKE_LOCK_TAG = "amber:download"
+        const val WAKE_LOCK_TIMEOUT_MS = 10L * 60 * 1000
 
         /** Four updates a second is smooth; the shade coalesces anything faster anyway. */
         const val PROGRESS_REFRESH_MS = 250L

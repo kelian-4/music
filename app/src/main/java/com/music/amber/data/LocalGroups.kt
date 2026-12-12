@@ -100,7 +100,7 @@ object LocalGroups {
         return when (group.kind) {
             ALBUM -> folderSongs.filter { it.albumName == group.name }.sortedForAlbum()
             FOLDER -> folderSongs.filter { it.directory() == group.name }.sortedByTitle()
-            else -> folderSongs.filter { it.artist == group.name }.sortedByTitle()
+            else -> folderSongs.filter { primaryArtist(it.artist) == group.name }.sortedByTitle()
         }
     }
 
@@ -135,7 +135,7 @@ object LocalGroups {
                 // A playlist's tracks are off forty releases, so the first
                 // one's artist is no credit for it.
                 subtitle = collection.subtitle.ifBlank {
-                    if (collection.playlist) "" else collection.songs.firstOrNull()?.artist.orEmpty()
+                    if (collection.playlist) "" else albumArtistOf(collection.songs)
                 },
                 thumbnailUrl = collection.thumbnailUrl,
                 type = if (collection.playlist) BrowseType.PLAYLIST else BrowseType.ALBUM,
@@ -164,7 +164,7 @@ object LocalGroups {
      * a picture of whoever made it, so the page opens on a placeholder.
      */
     fun artistsOf(folderId: String, songs: List<Song>): List<LocalGroup> =
-        songs.groupBy { it.artist }
+        songs.groupBy { primaryArtist(it.artist) }
             .map { (name, group) -> artist(folderId, name, group) }
             .sortedBy { it.title.lowercase(Locale.ROOT) }
 
@@ -201,10 +201,14 @@ object LocalGroups {
         }
     }
 
+    fun primaryArtist(credit: String): String = ArtistCredit.primary(credit)
+
+    fun albumArtistOf(songs: List<Song>): String = ArtistCredit.albumArtist(songs.map { it.artist })
+
     private fun album(folderId: String, name: String, songs: List<Song>) = LocalGroup(
         browseId = albumPageId(folderId, name),
         title = name,
-        subtitle = songs.firstOrNull()?.artist.orEmpty(),
+        subtitle = albumArtistOf(songs),
         thumbnailUrl = songs.firstNotNullOfOrNull { it.thumbnailUrl },
         type = BrowseType.ALBUM,
         songs = songs.sortedForAlbum(),

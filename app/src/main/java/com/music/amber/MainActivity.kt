@@ -795,6 +795,7 @@ private fun AmberApp(
     val searchFieldFocus = remember { FocusRequester() }
     // Invalidates an in-flight radio lookup when a later play request wins.
     var playRequestGeneration by remember { mutableIntStateOf(0) }
+    var playRequestPending by remember { mutableStateOf(false) }
     // Starting radio from the item already playing must not replace that media
     // item just to add UI metadata. This temporary label covers that seed; all
     // following radio items carry radioName in their MediaItem extras.
@@ -1118,7 +1119,7 @@ private fun AmberApp(
     // Folded into the buffering flag every play button already answers to, since
     // to a listener the two are the same fact: it is coming, wait.
     val awaitingPartyStart by ListenTogether.awaitingStart.collectAsStateWithLifecycle()
-    val playPauseBusy = player.isLoading || awaitingPartyStart
+    val playPauseBusy = player.isLoading || awaitingPartyStart || playRequestPending
     // Listening in a party whose host has taken the controls. Read once here
     // and handed to every surface, so the player, the mini player and the glass
     // bar can never disagree about whether this device may drive the music.
@@ -1676,6 +1677,8 @@ private fun AmberApp(
         val originalController = controller
         if (originalController != null && !refusedByHost()) {
             val request = ++playRequestGeneration
+            playRequestPending = true
+            showQueueNotice(context.getString(R.string.starting_radio, song.title))
             // Ignore AutoPlay's tail: it may legitimately grow while the
             // request is in flight and does not mean the listener chose a
             // different queue. A new album/song queue does.
@@ -1745,7 +1748,7 @@ private fun AmberApp(
                     context.getString(R.string.radio_started, song.title),
                     Toast.LENGTH_SHORT,
                 ).show()
-            }
+            }.invokeOnCompletion { if (request == playRequestGeneration) playRequestPending = false }
         }
     }
     /**
@@ -1768,6 +1771,7 @@ private fun AmberApp(
             )
         } else if (controller != null && !refusedByHost()) {
             val request = ++playRequestGeneration
+            playRequestPending = true
             scope.launch {
                 val songs = TopPicks.queue(pick).getOrNull().orEmpty()
                 if (request != playRequestGeneration) return@launch
@@ -1789,7 +1793,7 @@ private fun AmberApp(
                 activeController.beginRadioQueue()
                 activeController.playSongs(station, 0)
                 activeController.commitRadioQueue()
-            }
+            }.invokeOnCompletion { if (request == playRequestGeneration) playRequestPending = false }
         }
     }
     /**
