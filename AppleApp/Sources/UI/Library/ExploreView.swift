@@ -44,6 +44,7 @@ struct ExploreView: View {
                 subtitle: message,
                 buttonTitle: "Retry"
             ) { Task { await moods.load(force: true) } }
+            .youTubeSourced()
         case .loaded:
             ScrollView {
                 moodGrid

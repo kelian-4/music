@@ -251,6 +251,7 @@ final class PlaybackController {
     var loadingGeneration: UInt64?
     var isBuffering: Bool { state == .buffering }
     private(set) var isStalled = false
+    @ObservationIgnored var missingFileRetried = Set<String>()
     @ObservationIgnored private var stillSince: Date?
     var showsLoading: Bool { isBuffering || isStalled }
 

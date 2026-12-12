@@ -56,6 +56,7 @@ struct LibraryLandingView: View {
                         subtitle: error,
                         buttonTitle: "Retry"
                     ) { Task { await loadShelves() } }
+                    .youTubeSourced()
                 } else {
                     recentlyAdded
                 }

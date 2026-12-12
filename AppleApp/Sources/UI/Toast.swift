@@ -65,10 +65,10 @@ final class ToastCenter {
     /// Long enough to read the whole message: a short confirmation keeps the
     /// usual three seconds, an explanation of what went wrong (YouTube's bot
     /// check, a lost session) gets about a second per twelve characters, up to
-    /// ten. A sentence that is gone before the end of it has been read is a
+    /// six. A sentence that is gone before the end of it has been read is a
     /// sentence nobody can act on.
     static func readingDwell(_ message: String, floor: Duration) -> Duration {
-        let seconds = min(10, max(Double(floor.components.seconds), 1.5 + Double(message.count) / 12))
+        let seconds = min(6, max(Double(floor.components.seconds), 1.5 + Double(message.count) / 12))
         return .milliseconds(Int(seconds * 1000))
     }
 
@@ -260,6 +260,8 @@ private struct ToastBanner: View {
         }
         .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         .frame(maxWidth: 420)
+        .contentShape(shape)
+        .onTapGesture { center.dismiss() }
         // The whole message on hover too, as issue 17 asked.
         .help(notice.message)
         .accessibilityElement(children: .combine)

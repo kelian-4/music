@@ -542,6 +542,18 @@ final class DownloadStore {
         if removedAsset { refreshDownloadedEntryKeys() }
         if removedAsset || jobs.count != previousJobs || index.bindings.count != previousBindings { persist() }
     }
+    @discardableResult
+    func discardMissingAssets() -> Bool {
+        guard writable else { return false }
+        let missing = index.assets.values.filter { !FileManager.default.fileExists(atPath: $0.path) }.map(\.id)
+        guard !missing.isEmpty else { return false }
+        for id in missing { index.assets.removeValue(forKey: id) }
+        index.bindings = index.bindings.filter { index.assets[$0.value] != nil }
+        refreshDownloadedEntryKeys()
+        persist()
+        refresh()
+        return true
+    }
     func networkPolicyChanged() { pump() }
     @ObservationIgnored private var retryWake: Task<Void, Never>?
     private func scheduleRetryWake() {

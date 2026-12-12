@@ -76,6 +76,7 @@ struct HomeView: View {
                 subtitle: message,
                 buttonTitle: "Retry"
             ) { Task { await feed.load() } }
+            .youTubeSourced()
         case .loaded(let shelves):
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {

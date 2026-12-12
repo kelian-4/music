@@ -155,6 +155,14 @@ extension PlaybackController {
         }
         loadingGeneration = nil
         holdAfterLoad = false
+        CrashDiagnostics.shared.note("play failed: \(entry.id) \(String(error.localizedDescription.prefix(160)))")
+        if PlaybackFailure.isMissingFile(error), missingFileRetried.insert(entry.id).inserted,
+           DownloadStore.shared.discardMissingAssets(),
+           let retryIndex = queue.firstIndex(where: { $0.id == entry.id }) {
+            PlaybackDebugLog.shared.record("saved file of \(entry.title) is missing; streaming it instead", about: entry.id)
+            loadCurrent(retryIndex, refreshAutoplay: false)
+            return
+        }
         // A song this player moved to on its own is stepped over, not stopped
         // on: upstream's skipPastUnplayable, reached here only after the whole
         // recovery ladder in the resolver has already run.
@@ -172,6 +180,13 @@ extension PlaybackController {
         }
         automaticLoadEntryId = nil
         lastError = PlaybackFailure.message(for: error, title: entry.title)
+        if PlaybackFailure.classify(error) == .network {
+            let shown = lastError
+            Task { [weak self] in
+                guard await YouTubeReachability.isBlocked(), let self, self.lastError == shown else { return }
+                self.lastError = String(localized: "Turn on a VPN, then try again.")
+            }
+        }
         // Somebody (pause, another load, sleep, interruption) owns the
         // transport now; their state stands and only the message is new.
         // Tearing the engine down here would stop whatever they started.

@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Couldn't play “%@”. Try again in a moment.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire « %@ ». Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Various Artists": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artistes divers"
+          }
+        }
+      }
+    },
+    "Unknown artist": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artiste inconnu"
+          }
+        }
+      }
+    },
     "Starting radio: %@": {
       "localizations": {
         "fr": {

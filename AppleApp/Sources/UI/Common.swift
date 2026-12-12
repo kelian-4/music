@@ -458,7 +458,9 @@ struct EmptyStateView: View {
     var verbatimSubtitle: String?
     var buttonTitle: LocalizedStringKey?
     var action: (() -> Void)?
+    var checksYouTube = false
     @State private var working = false
+    @State private var blockedByNetwork = false
 
     init(
         icon: Image,
@@ -507,7 +509,22 @@ struct EmptyStateView: View {
 
     /// The subtitle resolved to the text the view draws: catalog copy, or the
     /// runtime text as-is.
+    func youTubeSourced() -> EmptyStateView {
+        var copy = self
+        copy.checksYouTube = true
+        return copy
+    }
+
+    private func detectNetworkBlock() async {
+        guard checksYouTube, let raw = verbatimSubtitle else { return }
+        switch FriendlyError.classify(raw) {
+        case .timeout, .generic: blockedByNetwork = await YouTubeReachability.isBlocked()
+        case .offline, .plain: blockedByNetwork = false
+        }
+    }
+
     private var subtitleLabel: Text {
+        if blockedByNetwork { return Text("Turn on a VPN, then try again.") }
         guard let raw = verbatimSubtitle else { return Text(subtitle) }
         switch FriendlyError.classify(raw) {
         case .timeout: return Text("Loading took too long. Check your connection and try again.")
@@ -552,6 +569,7 @@ struct EmptyStateView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(32)
+        .task(id: verbatimSubtitle) { await detectNetworkBlock() }
     }
 }
 

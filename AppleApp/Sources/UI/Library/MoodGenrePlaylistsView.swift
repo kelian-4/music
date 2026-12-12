@@ -34,6 +34,7 @@ struct MoodGenrePlaylistsView: View {
                     subtitle: message,
                     buttonTitle: "Retry"
                 ) { Task { await load() } }
+                .youTubeSourced()
             case .loaded:
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {

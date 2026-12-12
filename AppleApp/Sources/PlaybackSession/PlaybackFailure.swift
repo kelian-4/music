@@ -13,6 +13,11 @@ enum PlaybackFailure {
         "network is unreachable", "could not connect", "cannot connect", "no internet", "internet connection"
     ]
 
+    static func isMissingFile(_ error: Error) -> Bool {
+        let text = (error.localizedDescription + " " + String(describing: error)).lowercased()
+        return text.contains("no such file") || text.contains("os error 2")
+    }
+
     static func classify(_ error: Error) -> Kind {
         let text = (error.localizedDescription + " " + String(describing: error)).lowercased()
         if regionMarkers.contains(where: { text.contains($0) }) { return .regionBlocked }
@@ -36,7 +41,7 @@ enum PlaybackFailure {
         case .network:
             return String(localized: "Network problem: “\(title)” couldn't load. Check your connection and try again.")
         case .other:
-            return String(localized: "Couldn't play “\(title)” — \(error.localizedDescription)")
+            return String(localized: "Couldn't play “\(title)”. Try again in a moment.")
         }
     }
 }
