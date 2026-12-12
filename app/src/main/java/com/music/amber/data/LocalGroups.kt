@@ -201,24 +201,9 @@ object LocalGroups {
         }
     }
 
-    private val creditsKeptWhole = listOf(
-        "Tyler, The Creator", "Earth, Wind & Fire", "Crosby, Stills, Nash & Young",
-        "Crosby, Stills & Nash", "Emerson, Lake & Palmer",
-    )
+    fun primaryArtist(credit: String): String = ArtistCredit.primary(credit)
 
-    fun primaryArtist(credit: String): String {
-        val trimmed = credit.trim()
-        creditsKeptWhole.firstOrNull { trimmed.startsWith(it, ignoreCase = true) }?.let {
-            return trimmed.take(it.length)
-        }
-        val comma = trimmed.indexOf(", ")
-        return if (comma < 0) trimmed else trimmed.substring(0, comma)
-    }
-
-    fun albumArtistOf(songs: List<Song>): String {
-        val names = songs.map { primaryArtist(it.artist) }.filter { it.isNotBlank() }
-        return names.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
-    }
+    fun albumArtistOf(songs: List<Song>): String = ArtistCredit.albumArtist(songs.map { it.artist })
 
     private fun album(folderId: String, name: String, songs: List<Song>) = LocalGroup(
         browseId = albumPageId(folderId, name),
