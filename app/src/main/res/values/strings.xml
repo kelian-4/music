@@ -1372,4 +1372,5 @@
     <string name="podcasts">Podcasts</string>
     <string name="podcasts_sign_in">Sign in to see the podcasts you follow</string>
     <string name="podcasts_empty">Podcasts you follow show up here</string>
+    <string name="turn_on_vpn">Turn on a VPN, then try again.</string>
 </resources>

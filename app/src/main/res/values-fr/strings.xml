@@ -1498,4 +1498,5 @@
     <string name="podcasts">Podcasts</string>
     <string name="podcasts_sign_in">Connecte-toi pour voir les podcasts que tu suis</string>
     <string name="podcasts_empty">Les podcasts que tu suis apparaissent ici</string>
+    <string name="turn_on_vpn">Activez un VPN, puis réessayez.</string>
 </resources>

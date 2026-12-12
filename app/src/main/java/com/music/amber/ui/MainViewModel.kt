@@ -70,6 +70,7 @@ import com.music.amber.data.model.EntityType
 import com.music.amber.data.settings.SearchHistory
 import com.music.amber.download.Downloads
 import android.util.LruCache
+import com.music.amber.data.YouTubeReachability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -1637,7 +1638,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     UiState.Success(sections)
                 }
             },
-            onFailure = { UiState.Error(it.friendly()) },
+            onFailure = { UiState.Error(it.friendlyOnline()) },
         )
         _explore.value = state
         (state as? UiState.Success)?.data?.let(::loadMoodGenreArtwork)
@@ -1723,7 +1724,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                         .onFailure { failure ->
                             if (isCurrentHomeLoad(identity, generation) && _home.value !is UiState.Success) {
-                                _home.value = UiState.Error(failure.friendly())
+                                _home.value = UiState.Error(failure.friendlyOnline())
                             }
                         }
                 } finally {
@@ -3614,6 +3615,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _songMenu.value = null
         loadHome()
     }
+
+    private suspend fun Throwable.friendlyOnline(): String =
+        if (looksLikeNetworkFailure() && YouTubeReachability.isBlocked()) text(R.string.turn_on_vpn) else friendly()
+
+    private fun Throwable.looksLikeNetworkFailure(): Boolean =
+        this is java.io.IOException ||
+            listOf("timeout", "timed out", "unreachable", "connection reset").any { message?.contains(it, true) == true }
 
     private fun Throwable.friendly(): String = when {
         message?.contains("resolve host", true) == true ||
