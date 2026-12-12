@@ -320,6 +320,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 import kotlinx.coroutines.CancellationException
+import com.music.amber.data.ArtistCredit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -2512,7 +2513,7 @@ fun AmberDesktopApp() {
                     },
                     onFailure = {
                         if (generation == homeGeneration && homeState !is UiState.Success) {
-                            homeState = UiState.Error(it.message ?: "Could not load Home")
+                            homeState = UiState.Error(it.networkAwareMessage("Could not load Home"))
                         }
                     },
                 )
@@ -2691,7 +2692,7 @@ fun AmberDesktopApp() {
                     UiState.Success(sections)
                 }
             },
-            onFailure = { exploreState = UiState.Error(it.message ?: "Could not load Explore") },
+            onFailure = { exploreState = UiState.Error(it.networkAwareMessage("Could not load Explore")) },
         )
     }
 
@@ -5697,7 +5698,7 @@ private fun DesktopLocalMusicPage(
         }
     }
     val artists = remember(filteredSongs) {
-        filteredSongs.groupBy { it.artist.ifBlank { "On This Computer" } }
+        filteredSongs.groupBy { ArtistCredit.primary(it.artist).ifBlank { "On This Computer" } }
             .entries.sortedBy { it.key.lowercase() }
     }
     val albums = remember(filteredSongs) {
