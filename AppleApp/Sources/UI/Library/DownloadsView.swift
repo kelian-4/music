@@ -59,7 +59,8 @@ struct DownloadsView: View {
                 trackNumber: 0,
                 dateAdded: nil,
                 dateModified: nil,
-                artworkURL: t.artworkURL
+                artworkURL: t.artworkURL,
+                albumArtist: t.albumArtist
             )
         }
     }
@@ -90,7 +91,7 @@ struct DownloadsView: View {
     private var albumGroups: [(name: String, artist: String, tracks: [LocalTrack])] {
         let grouped = Dictionary(grouping: filteredAndSortedTracks) { $0.album.isEmpty ? "Unknown Album" : $0.album }
         return grouped.map { name, tracks in
-            (name: name, artist: ArtistName.albumArtist(of: tracks.map(\.artist)), tracks: tracks)
+            (name: name, artist: tracks.map(\.albumArtist).first(where: { !$0.isEmpty }) ?? ArtistName.albumArtist(of: tracks.map(\.artist)), tracks: tracks)
         }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 

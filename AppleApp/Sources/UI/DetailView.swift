@@ -1299,7 +1299,8 @@ struct DetailView: View {
 
     private func toEntry(_ s: DetailPageModel.SongPayload, fallbackArt: String? = nil) -> QueueEntry {
         let isAlbum = browseId.hasPrefix("MPREb") || browseId.hasPrefix("OLAK")
-        return s.asEntry(fallbackArt: fallbackArt, fallbackAlbum: isAlbum ? (page?.title ?? initialTitle) : nil, fallbackAlbumId: isAlbum ? browseId : nil)
+        return s.asEntry(fallbackArt: fallbackArt, fallbackAlbum: isAlbum ? (page?.title ?? initialTitle) : nil, fallbackAlbumId: isAlbum ? browseId : nil,
+                         albumArtist: isAlbum ? page.map { ArtistName.albumArtist(of: $0.songs.map(\.artist)) } : nil)
     }
 
     private func fallbackArt(_ page: DetailPageModel) -> String? {

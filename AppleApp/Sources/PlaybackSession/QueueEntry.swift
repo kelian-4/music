@@ -10,6 +10,7 @@ struct QueueEntry: Identifiable, Hashable, Sendable, Codable {
     var thumbnailUrl: String?
     var durationText: String?
     var albumName: String?
+    var albumArtist: String?
     var artworkData: Data?
     /// The audio is already on a disk this device can reach, so it is not something
     /// to download and not a catalogue row to rate.

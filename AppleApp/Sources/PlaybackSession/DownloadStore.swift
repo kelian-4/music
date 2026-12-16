@@ -10,6 +10,7 @@ struct DownloadedTrack: Identifiable, Hashable {
     var album: String
     var artwork: Data?
     var artworkURL: String? = nil
+    var albumArtist = ""
     var id: String { path }
 }
 
@@ -174,6 +175,25 @@ final class DownloadStore {
     }
 
     func waitUntilReady() async { await restoreTask?.value }
+
+    private func equivalentAsset(for entry: QueueEntry) -> Asset? {
+        guard entry.source.hasPrefix("yt:"), entry.durationSeconds > 0 else { return nil }
+        let title = Self.normalizedTitle(entry.title)
+        guard !title.isEmpty else { return nil }
+        let artist = ArtistName.primary(entry.artist).lowercased()
+        return index.assets.values.first { asset in
+            asset.entry.source.hasPrefix("yt:") && asset.entry.id != entry.id &&
+                abs(asset.entry.durationSeconds - entry.durationSeconds) <= 3 &&
+                Self.normalizedTitle(asset.entry.title) == title &&
+                ArtistName.primary(asset.entry.artist).lowercased() == artist && valid(asset)
+        }
+    }
+
+    private static func normalizedTitle(_ title: String) -> String {
+        title.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            .replacingOccurrences(of: "[^a-z0-9]+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
 
     private func backfillMissingAlbums() async {
         guard writable else { return }
@@ -360,7 +380,8 @@ final class DownloadStore {
         let work = Task.detached(priority: .utility) {
             assets.filter { FileManager.default.fileExists(atPath: $0.path) }.map { asset in
                 return DownloadedTrack(path: asset.path, title: asset.entry.title, artist: asset.entry.artist,
-                    album: asset.entry.albumName ?? "", artwork: nil, artworkURL: LocalArtwork.reference(path: asset.path))
+                    album: asset.entry.albumName ?? "", artwork: nil, artworkURL: LocalArtwork.reference(path: asset.path),
+                    albumArtist: asset.entry.albumArtist ?? "")
             }.sorted { $0.title < $1.title }
         }
         refreshTask = Task {
@@ -385,7 +406,7 @@ final class DownloadStore {
     /// Older downloads retain their files, but automatic substitutions must
     /// establish audio identity before being reused for a YouTube selection.
     func playbackAsset(for entry: QueueEntry, onlyOriginal: Bool = false) async -> Asset? {
-        guard var asset = asset(for: entry, onlyOriginal: onlyOriginal) else { return nil }
+        guard var asset = asset(for: entry, onlyOriginal: onlyOriginal) ?? (onlyOriginal ? nil : equivalentAsset(for: entry)) else { return nil }
         if entry.source.hasPrefix("yt:"), asset.youtubeVideoId != entry.videoId, asset.recordingVerified != true {
             do { try await backend.verify(path: asset.path, entry: entry, provider: asset.provider) }
             catch { return nil }
@@ -480,7 +501,7 @@ final class DownloadStore {
             var requests: [String] = []
             let isAlbum = page.type?.uppercased() == "ALBUM" || browseId.hasPrefix("MPREb") || browseId.hasPrefix("OLAK")
             for song in page.songs {
-                let entry = song.asEntry(fallbackArt: page.thumbnailUrl, fallbackAlbum: isAlbum ? page.title : nil, fallbackAlbumId: isAlbum ? browseId : nil), id = requestId(entry, quality: quality)
+                let entry = song.asEntry(fallbackArt: page.thumbnailUrl, fallbackAlbum: isAlbum ? page.title : nil, fallbackAlbumId: isAlbum ? browseId : nil, albumArtist: isAlbum ? ArtistName.albumArtist(of: page.songs.map(\.artist)) : nil), id = requestId(entry, quality: quality)
                 requests.append(id); _ = enqueue(entry, quality: quality)
             }
             index.owners[ownerId] = Owner(id: ownerId, browseId: browseId, accountId: scope, title: page.title, requests: requests)

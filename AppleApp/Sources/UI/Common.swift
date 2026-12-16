@@ -458,7 +458,7 @@ struct EmptyStateView: View {
     var verbatimSubtitle: String?
     var buttonTitle: LocalizedStringKey?
     var action: (() -> Void)?
-    var checksYouTube = false
+    var checksYouTube = true
     @State private var working = false
     @State private var blockedByNetwork = false
 
@@ -512,6 +512,12 @@ struct EmptyStateView: View {
     func youTubeSourced() -> EmptyStateView {
         var copy = self
         copy.checksYouTube = true
+        return copy
+    }
+
+    func notYouTubeSourced() -> EmptyStateView {
+        var copy = self
+        copy.checksYouTube = false
         return copy
     }
 

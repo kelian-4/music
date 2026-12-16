@@ -70,6 +70,7 @@ struct WebDavLibraryView: View {
                 buttonTitle: "Try Again",
                 action: { Task { await store.load(force: true) } }
             )
+            .notYouTubeSourced()
         case .loaded:
             list
         }

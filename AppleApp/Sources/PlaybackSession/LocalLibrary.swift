@@ -22,6 +22,7 @@ struct LocalTrack: Identifiable, Hashable {
     let dateAdded: Date?
     let dateModified: Date?
     var artworkURL: String? = nil
+    var albumArtist: String = ""
 
     var id: String { path }
 }
