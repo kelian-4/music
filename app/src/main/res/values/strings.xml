@@ -1373,4 +1373,8 @@
     <string name="podcasts_sign_in">Sign in to see the podcasts you follow</string>
     <string name="podcasts_empty">Podcasts you follow show up here</string>
     <string name="turn_on_vpn">Turn on a VPN, then try again.</string>
+    <string name="like_added">Added to liked songs</string>
+    <string name="like_removed">Like removed</string>
+    <string name="download_cancelled">Download cancelled</string>
+    <string name="rating_failed">Couldn\'t update the rating</string>
 </resources>
