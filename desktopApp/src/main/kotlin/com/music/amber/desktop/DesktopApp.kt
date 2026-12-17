@@ -1005,12 +1005,24 @@ fun AmberDesktopApp() {
         persistence.saveDislikedIds(dislikedIds)
         scope.launch {
             DesktopSearchClient.rate(song.videoId, status)
-                .onFailure { DesktopTrackLog.log("youtube: rating ${song.videoId} failed: ${it.message}") }
+                .onFailure {
+                    DesktopTrackLog.log("youtube: rating ${song.videoId} failed: ${it.message}")
+                    DesktopPlayerHost.showMessage(DesktopStrings["rating_failed", "Couldn't update the rating"])
+                }
         }
     }
 
-    fun toggleLike(song: Song) =
-        rate(song, if (song.videoId in likedIds) LikeStatus.INDIFFERENT else LikeStatus.LIKE)
+    fun toggleLike(song: Song) {
+        val wasLiked = song.videoId in likedIds
+        rate(song, if (wasLiked) LikeStatus.INDIFFERENT else LikeStatus.LIKE)
+        DesktopPlayerHost.showMessage(
+            if (wasLiked) {
+                DesktopStrings["like_removed", "Like removed"]
+            } else {
+                DesktopStrings["like_added", "Added to liked songs"]
+            },
+        )
+    }
 
     fun toggleDislike(song: Song) =
         rate(song, if (song.videoId in dislikedIds) LikeStatus.INDIFFERENT else LikeStatus.DISLIKE)
@@ -1149,7 +1161,7 @@ fun AmberDesktopApp() {
             onSuccess = { loaded ->
                 if (openedCollection?.browseId == pending.browseId) openedCollection = loaded
             },
-            onFailure = { collectionError = it.message ?: "Could not open ${pending.title.ifBlank { "this page" }}" },
+            onFailure = { collectionError = it.networkAwareMessage("Could not open ${pending.title.ifBlank { "this page" }}") },
         )
     }
 
@@ -1168,7 +1180,7 @@ fun AmberDesktopApp() {
             .onFailure { failure ->
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 DesktopTrackLog.log("spotify: playlist ${page.title} failed: ${failure.message}")
-                collectionError = failure.message ?: "Could not open ${page.title}"
+                collectionError = failure.networkAwareMessage("Could not open ${page.title}")
                 // The error page stands in for the list only while there is no list.
                 update { if (it.songs.isEmpty()) it.copy(loading = true) else it }
             }
@@ -1214,6 +1226,7 @@ fun AmberDesktopApp() {
         // A second tap on something already queued or running calls it off.
         if (song.videoId in downloadInProgress) {
             DesktopDownloadQueue.cancel(song.videoId)
+            DesktopPlayerHost.showMessage(DesktopStrings["download_cancelled", "Download cancelled"])
             return
         }
         if (song.videoId in downloads.map(Song::videoId) || song.localPath != null) {
@@ -2166,7 +2179,7 @@ fun AmberDesktopApp() {
         if (artistState !is UiState.Loading) return@LaunchedEffect
         DesktopSearchClient.artistPage(target.browseId).fold(
             onSuccess = { artistState = UiState.Success(it) },
-            onFailure = { artistState = UiState.Error(it.message ?: "Could not open ${target.name}") },
+            onFailure = { artistState = UiState.Error(it.networkAwareMessage("Could not open ${target.name}")) },
         )
     }
 
@@ -2294,12 +2307,12 @@ fun AmberDesktopApp() {
                             }?.let(::recordSongSearch)
                         }
                     },
-                    onFailure = { searchError = it.message ?: "Search failed" },
+                    onFailure = { searchError = it.networkAwareMessage("Search failed") },
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {
-                searchError = failure.message ?: "Search failed"
+                searchError = failure.networkAwareMessage("Search failed")
             } finally {
                 // OBS and other desktop capture tools can briefly interrupt focus/coroutines.
                 searchLoading = false
@@ -2910,7 +2923,7 @@ fun AmberDesktopApp() {
                     }
                 }
             },
-            onFailure = { libraryState = UiState.Error(it.message ?: "Could not load your library") },
+            onFailure = { libraryState = UiState.Error(it.networkAwareMessage("Could not load your library")) },
         )
         // A session refused mid-flight is dropped by the request itself, so the answer to "are we
         // signed in" is only settled once the call is over.
@@ -2987,7 +3000,7 @@ fun AmberDesktopApp() {
                     UiState.Success(shelves)
                 }
             },
-            onFailure = { moodGenreShelves = UiState.Error(it.message ?: "Could not load this category") },
+            onFailure = { moodGenreShelves = UiState.Error(it.networkAwareMessage("Could not load this category")) },
         )
     }
 
