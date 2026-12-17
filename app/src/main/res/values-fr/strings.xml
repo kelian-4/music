@@ -1499,4 +1499,8 @@
     <string name="podcasts_sign_in">Connecte-toi pour voir les podcasts que tu suis</string>
     <string name="podcasts_empty">Les podcasts que tu suis apparaissent ici</string>
     <string name="turn_on_vpn">Activez un VPN, puis réessayez.</string>
+    <string name="like_added">Ajouté aux titres likés</string>
+    <string name="like_removed">Like retiré</string>
+    <string name="download_cancelled">Téléchargement annulé</string>
+    <string name="rating_failed">Impossible de mettre à jour la note</string>
 </resources>

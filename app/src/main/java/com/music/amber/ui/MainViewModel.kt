@@ -1683,7 +1683,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (shelves.isEmpty()) UiState.Error(text(R.string.nothing_to_explore))
                     else UiState.Success(shelves)
                 },
-                onFailure = { UiState.Error(it.friendly()) },
+                onFailure = { UiState.Error(it.friendlyOnline()) },
             )
         }
     }
@@ -1940,7 +1940,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (page.isEmpty) UiState.Error(text(R.string.library_empty))
                 else UiState.Success(page.copy(likedContinuation = null))
             },
-            onFailure = { UiState.Error(it.friendly()) },
+            onFailure = { UiState.Error(it.friendlyOnline()) },
         )
         if (identity == listenerKey()) _library.value = next
     }
@@ -1989,7 +1989,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (songs.isEmpty()) UiState.Error(text(R.string.history_empty))
                     else UiState.Success(songs)
                 },
-                onFailure = { UiState.Error(it.friendly()) },
+                onFailure = { UiState.Error(it.friendlyOnline()) },
             )
             if (identity == listenerKey()) _history.value = next
         }
@@ -2344,7 +2344,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (request.requestId != newestRequestId.get()) return@collectLatest
                 _results.value = result.fold(
                     onSuccess = { page -> published(page, key, request.requestId) },
-                    onFailure = { failure -> UiState.Error(failure.friendly()) },
+                    onFailure = { failure -> UiState.Error(failure.friendlyOnline()) },
                 )
             }
     }
@@ -2810,7 +2810,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 UiState.Success(page.songs.withArtwork(thumbnailUrl ?: artwork))
                             }
                         },
-                        onFailure = { UiState.Error(it.friendly()) },
+                        onFailure = { UiState.Error(it.friendlyOnline()) },
                     )
                 }
                 else -> {
@@ -2847,7 +2847,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 UiState.Success(page.songs.withArtwork(thumbnailUrl ?: artwork))
                             }
                         },
-                        onFailure = { UiState.Error(it.friendly()) },
+                        onFailure = { UiState.Error(it.friendlyOnline()) },
                     )
                 }
             }
