@@ -5,38 +5,38 @@
 - branch: feat/desktop
 - commit: 075331cdbafc581824995ca52d6f7bf1803b5066
 - event: push
-- written: 2026-12-17T10:30:45Z
+- written: 2026-12-18T06:13:06Z
 
 | job | result |
 | --- | --- |
-| Arch Linux · build from source | success |
+| macOS · dmg, pkg, zip (arm64) | success |
 | Linux · AppImage, deb, rpm | success |
-| macOS · dmg, pkg, zip (x64) | success |
-| macOS · dmg, pkg, zip (arm64) | cancelled |
 | Windows · installer, msi, portable | success |
 | Arch Linux · pkg.tar.zst | success |
+| macOS · dmg, pkg, zip (x64) | success |
+| Arch Linux · build from source | success |
 | Publish | success |
 
 ## Last lines of the other jobs
 
-<details><summary>Arch Linux · build from source (success)</summary>
+<details><summary>macOS · dmg, pkg, zip (arm64) (success)</summary>
 
 ```
-[command]/usr/sbin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-[command]/usr/sbin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Temporarily overriding HOME='/Users/runner/work/_temp/f65903fa-5f1c-41d6-bdac-91ef2faa74d8' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/music/music
+[command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
 http.https://github.com/.extraheader
-[command]/usr/sbin/git config --local --unset-all http.https://github.com/.extraheader
-[command]/usr/sbin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-[command]/usr/sbin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-[command]/usr/sbin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-Stop and remove container: 841354131f2f4995a83f2e2c119c1df6_archlinuxlatest_c8629d
-##[command]/usr/bin/docker rm --force 01e890a5d846e8eab802326813a777c885fd702ac6e0d6f3e6df51593ca4def5
-01e890a5d846e8eab802326813a777c885fd702ac6e0d6f3e6df51593ca4def5
-Remove container network: github_network_dee636234a8745b3aa2364aeacb03784
-##[command]/usr/bin/docker network rm github_network_dee636234a8745b3aa2364aeacb03784
-github_network_dee636234a8745b3aa2364aeacb03784
+[command]/opt/homebrew/bin/git config --local --unset-all http.https://github.com/.extraheader
+[command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
 Cleaning up orphan processes
-##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Terminate orphan process: pid (4025) (java)
+Terminate orphan process: pid (1821) (java)
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 ```
 
 </details>
@@ -59,38 +59,6 @@ Cleaning up orphan processes
 Terminate orphan process: pid (2386) (java)
 Terminate orphan process: pid (2690) (java)
 ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
-```
-
-</details>
-
-<details><summary>macOS · dmg, pkg, zip (x64) (success)</summary>
-
-```
-Temporarily overriding HOME='/Users/runner/work/_temp/3dc6f5c4-e026-461c-9632-2e6034d7207f' before making global git config changes
-Adding repository directory to the temporary git global config as a safe directory
-[command]/usr/local/bin/git config --global --add safe.directory /Users/runner/work/music/music
-[command]/usr/local/bin/git config --local --name-only --get-regexp core\.sshCommand
-[command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-[command]/usr/local/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-http.https://github.com/.extraheader
-[command]/usr/local/bin/git config --local --unset-all http.https://github.com/.extraheader
-[command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-[command]/usr/local/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-[command]/usr/local/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-Cleaning up orphan processes
-Terminate orphan process: pid (6207) (java)
-Terminate orphan process: pid (1476) (java)
-##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
-```
-
-</details>
-
-<details><summary>macOS · dmg, pkg, zip (arm64) (cancelled)</summary>
-
-```
-﻿<?xml version="1.0" encoding="utf-8"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.
-RequestId:dff3597b-101e-0084-1511-8ebabc000000
-Time:2026-12-17T10:30:48.1790010Z</Message></Error>gh: HTTP 404
 ```
 
 </details>
@@ -139,9 +107,54 @@ Cleaning up orphan processes
 
 </details>
 
+<details><summary>macOS · dmg, pkg, zip (x64) (success)</summary>
+
+```
+Temporarily overriding HOME='/Users/runner/work/_temp/3dc6f5c4-e026-461c-9632-2e6034d7207f' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/local/bin/git config --global --add safe.directory /Users/runner/work/music/music
+[command]/usr/local/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/local/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+[command]/usr/local/bin/git config --local --unset-all http.https://github.com/.extraheader
+[command]/usr/local/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/local/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/local/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Cleaning up orphan processes
+Terminate orphan process: pid (6207) (java)
+Terminate orphan process: pid (1476) (java)
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+```
+
+</details>
+
+<details><summary>Arch Linux · build from source (success)</summary>
+
+```
+[command]/usr/sbin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/sbin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+[command]/usr/sbin/git config --local --unset-all http.https://github.com/.extraheader
+[command]/usr/sbin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/sbin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/sbin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Stop and remove container: 841354131f2f4995a83f2e2c119c1df6_archlinuxlatest_c8629d
+##[command]/usr/bin/docker rm --force 01e890a5d846e8eab802326813a777c885fd702ac6e0d6f3e6df51593ca4def5
+01e890a5d846e8eab802326813a777c885fd702ac6e0d6f3e6df51593ca4def5
+Remove container network: github_network_dee636234a8745b3aa2364aeacb03784
+##[command]/usr/bin/docker network rm github_network_dee636234a8745b3aa2364aeacb03784
+github_network_dee636234a8745b3aa2364aeacb03784
+Cleaning up orphan processes
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+```
+
+</details>
+
 <details><summary>Publish (success)</summary>
 
 ```
+for old in $(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'); do
   gh release delete-asset "$tag" "$old" --repo "$GITHUB_REPOSITORY" --yes
 done
 gh release upload "$tag" dist/* --repo "$GITHUB_REPOSITORY" --clobber
@@ -154,7 +167,6 @@ shell: /usr/bin/bash -e {0}
 env:
   GH_TOKEN: ***
 ##[endgroup]
-https://github.com/kelian-4/music/releases/tag/desktop-v1.0.23
 Cleaning up orphan processes
 ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/download-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 ```
