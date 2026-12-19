@@ -7,7 +7,7 @@ private struct RefreshHandle: @unchecked Sendable { let task: BGAppRefreshTask }
 @MainActor
 final class NewReleaseNotifier {
   static let shared = NewReleaseNotifier()
-  static let taskIdentifier = "app.amber.newreleases"
+  nonisolated static let taskIdentifier = "app.amber.newreleases"
 
   private static let enabledKey = "new_release_notifications"
   private static let seenKey = "new_release_seen"
