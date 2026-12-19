@@ -20,6 +20,7 @@ final class AppModel {
   private var usedHomeContinuations = Set<String>()
   private let homeSupplementIDs = ["FEmusic_new_releases", "FEmusic_explore"]
   var explore: FeedState<[HomeShelf]> = .idle
+  var podcasts: FeedState<[HomeShelf]> = .idle
   var library: FeedState<[HomeShelf]> = .idle
   var searchResults: FeedState<[SearchResult]> = .idle
   var addonSearchResults: [AudioSourceSearchSection] = []
@@ -474,6 +475,27 @@ final class AppModel {
       guard generation == exploreGeneration, !Task.isCancelled else { return }
       if case .value = explore { return }
       explore = .failed(error.localizedDescription)
+    }
+  }
+  func loadPodcasts(force: Bool = false) async {
+    guard signedIn else {
+      podcasts = .idle
+      return
+    }
+    if !force {
+      if case .value = podcasts { return }
+      if case .loading = podcasts { return }
+    }
+    let generation = accountGeneration
+    if case .value = podcasts {} else { podcasts = .loading }
+    do {
+      let shelves = try await repo.podcasts()
+      guard generation == accountGeneration, !Task.isCancelled else { return }
+      podcasts = .value(shelves)
+    } catch {
+      guard generation == accountGeneration, !Task.isCancelled else { return }
+      if case .value = podcasts { return }
+      podcasts = .failed(error.localizedDescription)
     }
   }
   func loadLibrary(force: Bool = false) async {

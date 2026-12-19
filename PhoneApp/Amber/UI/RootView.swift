@@ -105,6 +105,7 @@ struct RootView: View {
   @State private var newPath = NavigationPath()
   @State private var libraryPath = NavigationPath()
   @State private var searchPath = NavigationPath()
+  @State private var podcastsPath = NavigationPath()
   private enum TabletTab: Hashable { case page(Int), playlist(String) }
   @State private var selectedTabletPlaylist: String?
   @State private var tabletPaths: [String: NavigationPath] = [:]
@@ -510,6 +511,7 @@ struct RootView: View {
       case 1: newPath.append(destination)
       case 2: libraryPath.append(destination)
       case 3: searchPath.append(destination)
+      case 5: podcastsPath.append(destination)
       case 4:
         if let selectedTabletPlaylist {
           tabletPaths[selectedTabletPlaylist, default: NavigationPath()].append(destination)
@@ -984,6 +986,7 @@ struct RootView: View {
         Tab("Home", systemImage: "house.fill", value: 0) { homeTab }
         Tab("New", systemImage: "square.grid.2x2.fill", value: 1) { newTab }
         Tab("Library", systemImage: "music.note.square.stack", value: 2) { libraryTab }
+        Tab("Podcasts", systemImage: "mic.fill", value: 5) { podcastsTab }
         Tab("Search", systemImage: "magnifyingglass", value: 3, role: .search) { searchTab }
       }
     } else {
@@ -991,6 +994,7 @@ struct RootView: View {
         homeTab.tabItem { Label("Home", systemImage: "house.fill") }.tag(0)
         newTab.tabItem { Label("New", systemImage: "square.grid.2x2.fill") }.tag(1)
         libraryTab.tabItem { Label("Library", systemImage: "music.note.square.stack") }.tag(2)
+        podcastsTab.tabItem { Label("Podcasts", systemImage: "mic.fill") }.tag(5)
         searchTab.tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(3)
       }
     }
@@ -1003,6 +1007,8 @@ struct RootView: View {
         .customizationID("home")
       Tab("New", systemImage: "square.grid.2x2", value: TabletTab.page(1)) { newTab.background(TabletSidebarContentLayout()) }
         .customizationID("new")
+      Tab("Podcasts", systemImage: "mic", value: TabletTab.page(5)) { podcastsTab.background(TabletSidebarContentLayout()) }
+        .customizationID("podcasts")
       TabSection("Library") {
         Tab("Recently Added", systemImage: "clock", value: TabletTab.page(2)) { libraryTab.background(TabletSidebarContentLayout()) }
           .customizationID("library-recent")
@@ -1096,6 +1102,12 @@ struct RootView: View {
       legacyMiniPlayer(MusicLibraryView(onAccount: { settings = true }, onSignIn: { login = true }))
         .catalogueDestinations(onAccount: { settings = true })
     }.onPreferenceChange(ChromeSchemePreference.self) { updateChromeScheme($0, section: 2) }
+  }
+  private var podcastsTab: some View {
+    NavigationStack(path: $podcastsPath) {
+      legacyMiniPlayer(PodcastsView(onAccount: { settings = true }, onSignIn: { login = true }))
+        .catalogueDestinations(onAccount: { settings = true })
+    }.onPreferenceChange(ChromeSchemePreference.self) { updateChromeScheme($0, section: 5) }
   }
   private var searchTab: some View {
     NavigationStack(path: $searchPath) {

@@ -191,6 +191,9 @@ actor MusicRepository {
   func library() async throws -> [HomeShelf] {
     InnertubeParser.home(try await api.browse("FEmusic_library_landing", requiresAccount: true))
   }
+  func podcasts() async throws -> [HomeShelf] {
+    InnertubeParser.home(try await api.browse("FEmusic_library_non_music_audio", requiresAccount: true))
+  }
   func accountLibrarySongs() async throws -> MusicLibrary {
     async let added = librarySongPages("FEmusic_liked_videos")
     async let liked = librarySongPages("VLLM")

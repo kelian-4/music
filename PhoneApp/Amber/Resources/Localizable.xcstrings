@@ -2157,6 +2157,46 @@
         }
       }
     },
+    "No Podcasts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun podcast"
+          }
+        }
+      }
+    },
+    "Podcasts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podcasts"
+          }
+        }
+      }
+    },
+    "Podcasts you follow show up here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les podcasts que tu suis apparaissent ici."
+          }
+        }
+      }
+    },
+    "Sign in to see the podcasts you follow.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecte-toi pour voir les podcasts que tu suis."
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {
