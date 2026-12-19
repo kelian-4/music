@@ -36,8 +36,7 @@ struct PodcastsView: View {
       case .idle, .loading:
         ForEach(0..<3, id: \.self) { _ in ShelfSkeleton(hero: false) }
       case .failed(let message):
-        ContentUnavailableView(
-          "Couldn’t load music", systemImage: "wifi.exclamationmark", description: Text(message))
+        LoadFailureView(message: message) { await app.loadPodcasts(force: true) }
       case .value(let shelves):
         if shelves.isEmpty {
           ContentUnavailableView {

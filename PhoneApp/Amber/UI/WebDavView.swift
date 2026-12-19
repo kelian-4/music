@@ -24,8 +24,7 @@ struct WebDavView: View {
           description: Text("This share has no audio files."))
           .listRowBackground(Color.clear)
       case .failed(let message):
-        ContentUnavailableView(
-          "Couldn’t load music", systemImage: "wifi.exclamationmark", description: Text(message))
+        LoadFailureView(message: message, youTube: false) { await store.load(force: true) }
           .listRowBackground(Color.clear)
       case .loaded:
         ForEach(store.albums) { album in

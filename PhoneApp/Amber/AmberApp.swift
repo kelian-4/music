@@ -9,7 +9,10 @@ struct AmberApp: App {
   @Environment(\.scenePhase) private var scenePhase
   @State private var app: AppModel = makeAppModel()
 
-  init() { NewReleaseNotifier.registerBackgroundTask() }
+  init() {
+    CrashDiagnostics.shared.start()
+    NewReleaseNotifier.registerBackgroundTask()
+  }
   #if DEBUG
     private static var didPrepareTestPreferences = false
   #endif
@@ -337,6 +340,7 @@ struct AmberApp: App {
     .onChange(of: scenePhase, initial: true) { _, phase in
       app.setAccountSyncActive(phase != .background)
       player.setAppInBackground(phase == .background)
+      CrashDiagnostics.shared.setForeground(phase == .active)
       if phase == .inactive { player.savePlaybackCheckpoint() }
       if phase == .active { Task { await NewReleaseNotifier.shared.checkIfDue() } }
       player.musicHaptics.setForeground(phase == .active)

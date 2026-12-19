@@ -126,8 +126,9 @@ struct FeedView: View {
     case .idle, .loading:
       ForEach(0..<4, id: \.self) { index in ShelfSkeleton(hero: kind == .home && index == 0) }
     case .failed(let e):
-      ContentUnavailableView(
-        "Couldn’t load music", systemImage: "wifi.exclamationmark", description: Text(e))
+      LoadFailureView(message: e) {
+        if kind == .home { await app.loadHome(force: true) } else { await app.loadExplore(force: true) }
+      }
     case .value(let shelves):
       ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
         Group {

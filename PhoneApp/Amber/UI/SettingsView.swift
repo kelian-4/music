@@ -112,6 +112,7 @@ struct SettingsView: View {
         Section {
           Text(versionText).accessibilityIdentifier("appVersion")
         }
+        Section { DiagnosticsShareRow() } footer: { Text("Share the log of the last unexpected closes") }
       }
     }
     .navigationTitle(LocalizedStringKey(section.title))

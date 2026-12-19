@@ -256,9 +256,7 @@ struct SearchView: View {
     switch app.searchResults {
     case .idle, .loading: Color.clear.frame(height: 260).accessibilityIdentifier("searchResultsLoading")
     case .failed(let error):
-      ContentUnavailableView {
-        Label("Search failed", systemImage: "wifi.exclamationmark")
-      } description: { Text(error) } actions: { Button("Retry", action: submit) }
+      LoadFailureView(message: error, title: "Search failed") { submit() }
     case .value(let rows):
       resultRows(rows)
       if rows.isEmpty && app.addonSearchResults.allSatisfy({ $0.songs.isEmpty }) {

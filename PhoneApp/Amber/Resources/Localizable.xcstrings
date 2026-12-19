@@ -2677,6 +2677,76 @@
         }
       }
     },
+    "Try Again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
+          }
+        }
+      }
+    },
+    "Turn on a VPN, then try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active un VPN, puis réessaie."
+          }
+        }
+      }
+    },
+    "Loading took too long. Check your connection and try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le chargement a pris trop de temps. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
+    "You appear to be offline. Check your connection and try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sembles hors ligne. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
+    "Share Diagnostic Report": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager le rapport de diagnostic"
+          }
+        }
+      }
+    },
+    "Preparing": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation"
+          }
+        }
+      }
+    },
+    "Share the log of the last unexpected closes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partage le journal des dernières fermetures inattendues"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {
