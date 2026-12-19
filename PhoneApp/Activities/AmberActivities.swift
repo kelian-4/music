@@ -17,18 +17,19 @@ struct LyricsLiveActivity: Widget {
         Text(context.state.line.isEmpty ? "♪" : context.state.line)
           .font(.headline).lineLimit(2)
         if !context.state.nextLine.isEmpty {
-          Text(context.state.nextLine).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+          Text(context.state.nextLine).font(.subheadline).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
         }
         HStack(spacing: 6) {
           Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill").font(.caption)
           Text(context.state.title + " · " + context.state.artist).font(.caption).lineLimit(1)
-        }.foregroundStyle(.secondary)
+        }.foregroundStyle(.white.opacity(0.7))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(16)
-      .glassEffect(.regular, in: .rect(cornerRadius: 26))
-      .padding(4)
-      .activityBackgroundTint(.clear)
+      .foregroundStyle(.white)
+      .tint(.white)
+      .activityBackgroundTint(Color.black.opacity(0.32))
+      .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.center) {
@@ -60,17 +61,18 @@ struct DownloadsLiveActivity: Widget {
             Text("Downloading").font(.headline)
           }
           Spacer()
-          Text("\(context.state.completed) of \(context.state.total)").font(.subheadline).foregroundStyle(.secondary)
+          Text("\(context.state.completed) of \(context.state.total)").font(.subheadline).foregroundStyle(.white.opacity(0.7))
         }
         ProgressView(value: context.state.fraction)
         if !context.state.current.isEmpty && !context.state.finished {
-          Text(context.state.current).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+          Text(context.state.current).font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
         }
       }
       .padding(16)
-      .glassEffect(.regular, in: .rect(cornerRadius: 26))
-      .padding(4)
-      .activityBackgroundTint(.clear)
+      .foregroundStyle(.white)
+      .tint(.white)
+      .activityBackgroundTint(Color.black.opacity(0.32))
+      .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {

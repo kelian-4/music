@@ -2307,6 +2307,216 @@
         }
       }
     },
+    "Sources": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources"
+          }
+        }
+      }
+    },
+    "Account & Integrations": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte et intégrations"
+          }
+        }
+      }
+    },
+    "Sound & Quality": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son et qualité"
+          }
+        }
+      }
+    },
+    "Downloads & Storage": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements et stockage"
+          }
+        }
+      }
+    },
+    "Playback": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparence"
+          }
+        }
+      }
+    },
+    "Your Data & Backup": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes données et sauvegarde"
+          }
+        }
+      }
+    },
+    "Advanced Options": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options avancées"
+          }
+        }
+      }
+    },
+    "Audio sources and their order": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources audio et leur ordre"
+          }
+        }
+      }
+    },
+    "Effects, speed and pitch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effets, vitesse et hauteur"
+          }
+        }
+      }
+    },
+    "Autoplay, haptics and queue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture auto, haptique et file"
+          }
+        }
+      }
+    },
+    "Offline downloads and storage": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements hors ligne et stockage"
+          }
+        }
+      }
+    },
+    "Theme, player and lyrics": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thème, lecteur et paroles"
+          }
+        }
+      }
+    },
+    "Sign-in and connected services": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion et services liés"
+          }
+        }
+      }
+    },
+    "Diagnostics": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics"
+          }
+        }
+      }
+    },
+    "Library transfer and replay": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfert de bibliothèque et Replay"
+          }
+        }
+      }
+    },
+    "Installed version": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version installée"
+          }
+        }
+      }
+    },
+    "New Release Notifications": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications de nouvelles sorties"
+          }
+        }
+      }
+    },
+    "Get notified when an artist you follow releases something new. Checked on Wi-Fi only": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sois prévenu quand un artiste que tu suis sort quelque chose. Vérifié en Wi-Fi uniquement"
+          }
+        }
+      }
+    },
+    "New release: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle sortie : %@"
+          }
+        }
+      }
+    },
+    "%lld new releases": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nouvelles sorties"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {

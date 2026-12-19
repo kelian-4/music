@@ -25,6 +25,7 @@ final class LiveActivityController {
   private var lyricsFailedAt = Date.distantPast
   private var lyricsSuppressed = false
   private var pausedSince: Date?
+  private var requestedLyrics: String?
   private var downloads: Activity<DownloadsActivityAttributes>?
   private var downloadsState: DownloadsActivityAttributes.ContentState?
   private var downloadsFailedAt = Date.distantPast
@@ -62,6 +63,10 @@ final class LiveActivityController {
       return
     }
     if lyrics == nil && !player.isPlaying { return }
+    if !app.lyricsBelong(to: song), requestedLyrics != song.id, !app.lyricsLoading {
+      requestedLyrics = song.id
+      Task { await app.loadLyrics(for: song) }
+    }
     let state = lyricsState(app: app, player: player, song: song)
     guard state != lyricsState else { return }
     lyricsState = state

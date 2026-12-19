@@ -7,7 +7,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     DEVELOPMENT_TEAM: ""
-    MARKETING_VERSION: "1.0.15"
+    MARKETING_VERSION: "1.0.16"
     CURRENT_PROJECT_VERSION: "17"
     AMBER_BUILD_REVISION: "unknown"
 targets:
@@ -35,8 +35,8 @@ targets:
         NSSupportsLiveActivities: true
         NSSupportsLiveActivitiesFrequentUpdates: true
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
-        UIBackgroundModes: [audio, processing]
-        BGTaskSchedulerPermittedIdentifiers: ["app.amber.Amber.library-import.*", "app.amber.Amber.library-download"]
+        UIBackgroundModes: [audio, processing, fetch]
+        BGTaskSchedulerPermittedIdentifiers: ["app.amber.Amber.library-import.*", "app.amber.Amber.library-download", "app.amber.newreleases"]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
     settings:

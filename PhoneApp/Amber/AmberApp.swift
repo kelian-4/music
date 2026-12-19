@@ -8,6 +8,8 @@ import AVFoundation
 struct AmberApp: App {
   @Environment(\.scenePhase) private var scenePhase
   @State private var app: AppModel = makeAppModel()
+
+  init() { NewReleaseNotifier.registerBackgroundTask() }
   #if DEBUG
     private static var didPrepareTestPreferences = false
   #endif
@@ -334,6 +336,7 @@ struct AmberApp: App {
       app.setAccountSyncActive(phase != .background)
       player.setAppInBackground(phase == .background)
       if phase == .inactive { player.savePlaybackCheckpoint() }
+      if phase == .active { Task { await NewReleaseNotifier.shared.checkIfDue() } }
       player.musicHaptics.setForeground(phase == .active)
     }
   }

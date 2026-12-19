@@ -15,6 +15,7 @@ struct SettingsView: View {
   @State private var query = ""
   @State private var searchFocused = false
   @State private var showLibraryTransfer = false
+  @State private var newReleases = NewReleaseNotifier.shared.enabled
   var effectsOnly = false
   var onClose: (() -> Void)? = nil
 
@@ -29,28 +30,94 @@ struct SettingsView: View {
       } + [SettingsCardGroup(id: "effects-reset", title: nil, controls: [.resetAudio])])
         .compactMap { $0.filtered(by: query) }
     }
+    let sections = AmberSettingsSection.allCases.flatMap { section in
+      sectionGroups(section).compactMap { group in
+        SettingsCardGroup(id: group.id, title: section.title, controls: group.controls)
+          .filtered(by: query)
+      }
+    }
+    return sections
+  }
+
+  private var browsing: Bool {
+    !effectsOnly && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
+  private func sectionGroups(_ section: AmberSettingsSection) -> [SettingsCardGroup] {
     let appearance: [SettingsControl] =
       [
         .theme, .accentColor, .reduceAnimation, .reduceBlur, .fullBleedArtwork, .animatedCanvas,
       ] + (app.settings.animatedCanvas ? [.canvasOverCellular] : [])
       + [.syncedLyrics]
       + (app.settings.syncedLyrics ? [.lyricsBlur, .lyricsSources] : [])
-    return [
-      SettingsCardGroup(id: "account", title: nil, controls: [.account]),
-      SettingsCardGroup(id: "quality", title: "Audio quality", controls: [.sources]),
-      SettingsCardGroup(
-        id: "download-settings", title: "Downloads", controls: [.wifiOnlyDownloads]),
-      SettingsCardGroup(id: "playback", title: "Playback", controls:
-        UIDevice.current.userInterfaceIdiom == .pad ? [.autoplay] : [.autoplay, .musicHaptics]),
-      SettingsCardGroup(
-        id: "musicplay", title: "Effects", controls: [.audioEffects]),
-      SettingsCardGroup(id: "appearance", title: "Appearance", controls: appearance),
-      SettingsCardGroup(id: "storage", title: "Storage", controls: [.downloads, .clearCache]),
-      SettingsCardGroup(id: "data", title: "Your data", controls: [.libraryTransfer, .replay]),
-      SettingsCardGroup(
-        id: "misc", title: "Miscellaneous", controls: [.swipeToNext, .hideVolumeBar]),
-      SettingsCardGroup(id: "advanced", title: "Advanced options", controls: [.showNerdStats]),
-    ].compactMap { $0.filtered(by: query) }
+      + [.hideVolumeBar]
+    let playback: [SettingsControl] =
+      (UIDevice.current.userInterfaceIdiom == .pad ? [.autoplay] : [.autoplay, .musicHaptics])
+      + [.swipeToNext]
+    switch section {
+    case .sources: return [SettingsCardGroup(id: "quality", title: nil, controls: [.sources])]
+    case .audioQuality: return [SettingsCardGroup(id: "musicplay", title: nil, controls: [.audioEffects])]
+    case .playback: return [SettingsCardGroup(id: "playback", title: nil, controls: playback)]
+    case .downloads:
+      return [
+        SettingsCardGroup(id: "download-settings", title: nil, controls: [.wifiOnlyDownloads]),
+        SettingsCardGroup(id: "storage", title: nil, controls: [.downloads, .clearCache]),
+      ]
+    case .appearance: return [SettingsCardGroup(id: "appearance", title: nil, controls: appearance)]
+    case .account: return [SettingsCardGroup(id: "account", title: nil, controls: [.account])]
+    case .yourData:
+      return [SettingsCardGroup(id: "data", title: nil, controls: [.libraryTransfer, .replay])]
+    case .advanced: return [SettingsCardGroup(id: "advanced", title: nil, controls: [.showNerdStats])]
+    case .about: return []
+    }
+  }
+
+  private var versionText: String {
+    "Amber " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+  }
+
+  private func sectionPage(_ section: AmberSettingsSection) -> some View {
+    Form {
+      ForEach(sectionGroups(section)) { group in settingsGroup(group) }
+      if section == .account {
+        Section {
+          Toggle(isOn: $newReleases) {
+            VStack(alignment: .leading, spacing: 2) {
+              Text("New Release Notifications")
+              Text("Get notified when an artist you follow releases something new. Checked on Wi-Fi only")
+                .font(.footnote).foregroundStyle(.secondary)
+            }
+          }
+          .onChange(of: newReleases) { _, value in
+            Task { newReleases = await NewReleaseNotifier.shared.setEnabled(value) }
+          }
+        }
+      }
+      if section == .about {
+        Section {
+          Text(versionText).accessibilityIdentifier("appVersion")
+        }
+      }
+    }
+    .navigationTitle(LocalizedStringKey(section.title))
+    .navigationBarTitleDisplayMode(.inline)
+    .navigationDestination(isPresented: $showLibraryTransfer) { LibraryTransferSettingsView() }
+    .onDisappear { app.save() }
+  }
+
+  private var sectionList: some View {
+    Section {
+      ForEach(AmberSettingsSection.allCases) { section in
+        NavigationLink { sectionPage(section) } label: {
+          Label {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(LocalizedStringKey(section.title))
+              Text(LocalizedStringKey(section.summary)).font(.footnote).foregroundStyle(.secondary)
+            }
+          } icon: { Image(systemName: section.systemImage) }
+        }.accessibilityIdentifier("settings-section-" + section.rawValue)
+      }
+    }
   }
 
   var body: some View {
@@ -59,16 +126,11 @@ struct SettingsView: View {
         placeholder: effectsOnly ? "Search audio effects" : "Search settings")
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
         .listRowBackground(Color.clear)
-      ForEach(groups) { group in settingsGroup(group) }
-      if groups.isEmpty { ContentUnavailableView.search(text: query) }
-      if !effectsOnly && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-        Section {
-          VStack(spacing: 8) {
-            Text("Amber " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"))
-              .accessibilityIdentifier("appVersion")
-          }.font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-        }.listRowBackground(Color.clear)
+      if browsing {
+        sectionList
+      } else {
+        ForEach(groups) { group in settingsGroup(group) }
+        if groups.isEmpty { ContentUnavailableView.search(text: query) }
       }
     }
     .scrollDismissesKeyboard(.interactively)
@@ -347,6 +409,50 @@ private struct AccentColorSettingsView: View {
   private func selected(_ preset: Preset) -> Bool {
     if preset == .blue { return app.settings.accentColor == nil }
     return app.settings.accentColor == AppAccentColor(color: preset.color)
+  }
+}
+
+enum AmberSettingsSection: String, CaseIterable, Identifiable {
+  case sources, audioQuality, playback, downloads, appearance, account, advanced, yourData, about
+  var id: String { rawValue }
+  var title: String {
+    switch self {
+    case .sources: "Sources"
+    case .account: "Account & Integrations"
+    case .audioQuality: "Sound & Quality"
+    case .downloads: "Downloads & Storage"
+    case .playback: "Playback"
+    case .appearance: "Appearance"
+    case .yourData: "Your Data & Backup"
+    case .advanced: "Advanced Options"
+    case .about: "About"
+    }
+  }
+  var summary: String {
+    switch self {
+    case .sources: "Audio sources and their order"
+    case .audioQuality: "Effects, speed and pitch"
+    case .playback: "Autoplay, haptics and queue"
+    case .downloads: "Offline downloads and storage"
+    case .appearance: "Theme, player and lyrics"
+    case .account: "Sign-in and connected services"
+    case .advanced: "Diagnostics"
+    case .yourData: "Library transfer and replay"
+    case .about: "Installed version"
+    }
+  }
+  var systemImage: String {
+    switch self {
+    case .sources: "square.stack.3d.up"
+    case .account: "person.crop.circle"
+    case .audioQuality: "waveform"
+    case .downloads: "arrow.down.circle"
+    case .playback: "play.circle"
+    case .appearance: "paintbrush"
+    case .yourData: "externaldrive"
+    case .advanced: "gearshape.2"
+    case .about: "info.circle"
+    }
   }
 }
 

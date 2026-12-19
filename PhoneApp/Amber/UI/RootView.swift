@@ -985,16 +985,16 @@ struct RootView: View {
       TabView(selection: tabSelection) {
         Tab("Home", systemImage: "house.fill", value: 0) { homeTab }
         Tab("New", systemImage: "square.grid.2x2.fill", value: 1) { newTab }
-        Tab("Library", systemImage: "music.note.square.stack", value: 2) { libraryTab }
         Tab("Podcasts", systemImage: "mic.fill", value: 5) { podcastsTab }
+        Tab("Library", systemImage: "music.note.square.stack", value: 2) { libraryTab }
         Tab("Search", systemImage: "magnifyingglass", value: 3, role: .search) { searchTab }
       }
     } else {
       TabView(selection: tabSelection) {
         homeTab.tabItem { Label("Home", systemImage: "house.fill") }.tag(0)
         newTab.tabItem { Label("New", systemImage: "square.grid.2x2.fill") }.tag(1)
-        libraryTab.tabItem { Label("Library", systemImage: "music.note.square.stack") }.tag(2)
         podcastsTab.tabItem { Label("Podcasts", systemImage: "mic.fill") }.tag(5)
+        libraryTab.tabItem { Label("Library", systemImage: "music.note.square.stack") }.tag(2)
         searchTab.tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(3)
       }
     }
