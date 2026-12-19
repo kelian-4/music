@@ -2157,6 +2157,16 @@
         }
       }
     },
+    "Local Files": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichiers locaux"
+          }
+        }
+      }
+    },
     "Local Music": {
       "extractionState": "stale",
       "localizations": {

@@ -135,9 +135,6 @@ struct MusicLibraryView: View {
                 }
               }
               Divider()
-              NavigationLink(value: LibraryDestination(.imports)) {
-                Label("Local Music", systemImage: "folder")
-              }
               NavigationLink { ReplayView() } label: { Label("Replay", systemImage: "clock.arrow.circlepath") }
               NavigationLink(value: CatalogueDestination(id: "FEmusic_history")) {
                 Label("History", systemImage: "clock")
@@ -230,6 +227,10 @@ struct MusicLibraryView: View {
     case .songs: folder(section.title, icon: section.symbol, destination: .songs)
     case .downloads:
       NavigationLink { DownloadsView(onAccount: onAccount) } label: {
+        folderLabel(section.title, icon: section.symbol)
+      }.buttonStyle(.plain)
+    case .localFiles:
+      NavigationLink(value: LibraryDestination(.imports)) {
         folderLabel(section.title, icon: section.symbol)
       }.buttonStyle(.plain)
     }
