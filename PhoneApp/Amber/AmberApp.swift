@@ -265,6 +265,7 @@ struct AmberApp: App {
     return AppModel()
   }
   @State private var player = makePlayerModel()
+  @State private var liveActivities = LiveActivityController()
 
   private static func makePlayerModel() -> PlayerModel {
     #if DEBUG
@@ -320,6 +321,7 @@ struct AmberApp: App {
         .font(.amber(size: 16))
         .preferredColorScheme(displayScheme)
         .tint(app.accentColor)
+        .task { await liveActivities.run(app: app, player: player) }
         .task {
           #if DEBUG
             if LiveContainerPlaybackStress.enabled {

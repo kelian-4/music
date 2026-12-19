@@ -77,7 +77,7 @@ find "$stage/package/Payload/Amber.app" -name embedded.mobileprovision -type f -
 find "$stage/package/Payload/Amber.app" -name embedded.provisionprofile -type f -delete
 while IFS= read -r -d '' nested; do
   codesign --force --sign - "$nested"
-done < <(find "$staged_app" \( -name '*.framework' -o -name '*.dylib' \) -print0)
+done < <(find "$staged_app" \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0)
 codesign --force --sign - "$staged_app"
 # zip updates an existing archive instead of clearing entries that disappeared
 # from a rebuilt app, so start fresh when the caller explicitly allows overwrite.

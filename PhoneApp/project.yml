@@ -7,15 +7,16 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     DEVELOPMENT_TEAM: ""
-    MARKETING_VERSION: "1.0.9"
+    MARKETING_VERSION: "1.0.10"
     CURRENT_PROJECT_VERSION: "17"
     AMBER_BUILD_REVISION: "unknown"
 targets:
   Amber:
     type: application
     platform: iOS
-    sources: [Amber]
+    sources: [Amber, Shared]
     dependencies:
+      - target: AmberActivities
       - framework: SabrBridge/AmberSabr.xcframework
       - framework: AudioCore/AmberAudioCore.xcframework
     info:
@@ -31,6 +32,8 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         UIApplicationSupportsIndirectInputEvents: true
         UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
         UIBackgroundModes: [audio, processing]
         BGTaskSchedulerPermittedIdentifiers: ["app.amber.Amber.library-import.*", "app.amber.Amber.library-download"]
@@ -46,3 +49,22 @@ targets:
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Amber/Support/Simulator.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_BRIDGING_HEADER: Amber/Support/Amber-Bridging-Header.h
+  AmberActivities:
+    type: app-extension
+    platform: iOS
+    sources: [Activities, Shared]
+    info:
+      path: Activities/Info.plist
+      properties:
+        CFBundleDisplayName: Amber
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.amber.Amber.activities
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]: YES
+        CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: "-"
+        SKIP_INSTALL: YES
