@@ -121,6 +121,7 @@ Amber is built on the work of others, and this section keeps the notices their l
 
 - **BitChord**, the Android and shared client by [Kushagra Singh](https://github.com/kushagrasinghx/BitChord) and contributors, licensed under GPLv3. Amber's Android app and shared Kotlin core are derived from it.
 - **BitChord for Apple**, the Apple-platform port by [Martin BAGUMA](https://github.com/bagumamartin/BitChord), licensed under GPLv3. Amber's SwiftUI app, Rust audio engine and Automix are derived from it.
+- **BitchPlay iOS**, an iPhone and iPad adaptation of BitChord by [P4mui](https://github.com/P4mui/BitchPlay_iOS_Source), licensed under GPLv3 (source commit `5e8ec02cc376a461db1cdcb0d0986bf61161c008`). Amber's iOS app in `PhoneApp/` (SwiftUI interface, Kotlin audio core, Rust Sabr bridge) is derived from it. Per-file details are in [`docs/ui-port-attribution.md`](docs/ui-port-attribution.md).
 - Amber's own changes are Copyright © 2026 Kelian, also under GPLv3.
 - The upstream source is pinned as a Git submodule in `vendor/bitchord-upstream`, with its source, per-file notices and license, for comparison and attribution.
 - YouTube stream extraction uses [InnerTubeX](https://github.com/MetrolistGroup/innertubex), vendored in `vendor/innertubex` with its GPLv3 license and notices.

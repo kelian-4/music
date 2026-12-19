@@ -40,10 +40,10 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - name: Install Rust target and XcodeGen
+      - name: Install Rust target, protoc and XcodeGen
         run: |
-          rustup target add aarch64-apple-darwin aarch64-apple-ios
-          brew install xcodegen
+          rustup target add aarch64-apple-ios
+          brew install xcodegen protobuf
 
       - uses: actions/cache@v4
         with:
@@ -51,20 +51,40 @@ jobs:
             ~/.konan
             ~/.cargo/registry
             ~/.cargo/git
-            native-core/target
-          key: build-${{ runner.os }}-${{ hashFiles('native-core/Cargo.lock', '*.gradle.kts', 'shared/*.gradle.kts','gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: build-${{ runner.os }}-
+            PhoneApp/SabrBridge/target
+          key: build-phone-${{ runner.os }}-${{ hashFiles('PhoneApp/SabrBridge/Cargo.lock', 'PhoneApp/AudioCore/*.kts', 'PhoneApp/AudioCore/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: build-phone-${{ runner.os }}-
+
+      - name: Build the audio core framework
+        working-directory: PhoneApp/AudioCore
+        run: |
+          rm -rf AmberAudioCore.xcframework
+          sh gradlew linkReleaseFrameworkIosArm64
+          xcodebuild -create-xcframework \
+            -framework "$PWD/build/bin/iosArm64/releaseFramework/AmberAudioCore.framework" \
+            -output "$PWD/AmberAudioCore.xcframework"
+
+      - name: Build the Sabr bridge framework
+        working-directory: PhoneApp/SabrBridge
+        run: |
+          rm -rf AmberSabr.xcframework
+          export CARGO_TARGET_DIR="$PWD/target"
+          cargo build --locked --release --target aarch64-apple-ios
+          rm -rf target/Headers
+          mkdir -p target/Headers
+          cp ../Amber/Support/SabrBridge.h target/Headers/
+          xcodebuild -create-xcframework \
+            -library "$PWD/target/aarch64-apple-ios/release/libamber_sabr.a" \
+            -headers "$PWD/target/Headers" \
+            -output "$PWD/AmberSabr.xcframework"
 
       - name: Build the unsigned IPA
         run: |
-          version="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' AppleApp/project.yml | head -1)"
-          # The host slice is needed by the UniFFI bindgen step.
-          NATIVE_TARGETS="aarch64-apple-darwin aarch64-apple-ios" scripts/build-native-core.sh
-          CONFIG=release scripts/build-shared-framework.sh
-          sed -i '' "s/CURRENT_PROJECT_VERSION: \"[0-9]*\"/CURRENT_PROJECT_VERSION: \"$GITHUB_RUN_NUMBER\"/" AppleApp/project.yml
-          (cd AppleApp && xcodegen generate --spec project.yml)
+          version="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' PhoneApp/project.yml | head -1)"
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"[0-9]*\"/CURRENT_PROJECT_VERSION: \"$GITHUB_RUN_NUMBER\"/" PhoneApp/project.yml
+          (cd PhoneApp && xcodegen generate --spec project.yml)
           AMBER_BUILD_REVISION="$(git rev-parse --short=12 HEAD)" \
-            scripts/package-ios-ipa.sh "$version" --output-dir build/ipa --overwrite
+            scripts/package-phone-ipa.sh "$version" --output-dir build/ipa --overwrite
 
       - uses: actions/upload-artifact@v4
         with:
@@ -80,7 +100,7 @@ jobs:
         run: |
           ipa="$(ls build/ipa/*.ipa | head -1)"
           cp "$ipa" build/Amber.ipa
-          version="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' AppleApp/project.yml | head -1)"
+          version="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' PhoneApp/project.yml | head -1)"
           build="$(basename "$ipa" | sed -n 's/.*-build\([0-9]*\)-.*/\1/p')"
           size="$(stat -f%z build/Amber.ipa)"
           date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -115,7 +135,7 @@ jobs:
                       "localizedDescription": f"Build {run} ({sha})",
                       "downloadURL": f"{base}/Amber.ipa",
                       "size": int(size),
-                      "minOSVersion": "18.0",
+                      "minOSVersion": "26.0",
                   }],
                   "appPermissions": {"entitlements": [], "privacy": {}},
               }],

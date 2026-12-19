@@ -1,0 +1,48 @@
+name: Amber
+options:
+  bundleIdPrefix: app.amber
+  deploymentTarget: { iOS: "26.0" }
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "1.0.9"
+    CURRENT_PROJECT_VERSION: "17"
+    AMBER_BUILD_REVISION: "unknown"
+targets:
+  Amber:
+    type: application
+    platform: iOS
+    sources: [Amber]
+    dependencies:
+      - framework: SabrBridge/AmberSabr.xcframework
+      - framework: AudioCore/AmberAudioCore.xcframework
+    info:
+      path: Amber/Info.plist
+      properties:
+        CFBundleDisplayName: Amber
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        AmberRevision: "$(AMBER_BUILD_REVISION)"
+        LSApplicationCategoryType: public.app-category.music
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CADisableMinimumFrameDurationOnPhone: true
+        UIApplicationSupportsIndirectInputEvents: true
+        UILaunchScreen: {}
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        UIBackgroundModes: [audio, processing]
+        BGTaskSchedulerPermittedIdentifiers: ["app.amber.Amber.library-import.*", "app.amber.Amber.library-download"]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.amber.Amber
+        PRODUCT_NAME: Amber
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]: YES
+        CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: "-"
+        CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Amber/Support/Simulator.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: Amber/Support/Amber-Bridging-Header.h

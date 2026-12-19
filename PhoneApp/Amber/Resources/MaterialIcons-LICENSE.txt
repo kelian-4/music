@@ -1,0 +1,7 @@
+Material Icons Rounded paths, AndroidX Compose Material Icons 1.7.8
+Copyright 2025 The Android Open Source Project
+Licensed under Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Source artifact: https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-extended/1.7.8/material-icons-extended-1.7.8-sources.jar
+
+Additional core icons use the same AndroidX Apache-2.0 sources:
+https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-core/1.7.8/material-icons-core-1.7.8-sources.jar

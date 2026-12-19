@@ -1,0 +1,4015 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Here’s what stayed with you.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voici ce qui vous a marqué."
+          }
+        }
+      }
+    },
+    "You spent %@ listening on %@, your biggest day of the year.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre journée la plus musicale ? Le %2$@, avec %1$@ d’écoute."
+          }
+        }
+      }
+    },
+    "You played this song %lld times in %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez écouté ce morceau %lld fois en %@."
+          }
+        }
+      }
+    },
+    "Of the %lld artists you listened to, this one stayed with you the longest.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parmi les %lld artistes que vous avez écoutés, c’est à celui-ci que vous avez consacré le plus de temps."
+          }
+        }
+      }
+    },
+    "You spent %@ listening to them, or %@ of your year in music.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous lui avez consacré %@, soit %@ de votre temps d’écoute."
+          }
+        }
+      }
+    },
+    "This artist soundtracked the %@ of listening in your Replay.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet artiste a accompagné les %@ d’écoute de votre Replay."
+          }
+        }
+      }
+    },
+    "You listened to them in %lld different months.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous l’avez écouté sur %lld mois différents."
+          }
+        }
+      }
+    },
+    "You spent %@ with this album across %lld different tracks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez passé %@ avec cet album, en écoutant %lld titres différents."
+          }
+        }
+      }
+    },
+    "Your most listened-to artists": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos artistes les plus écoutés"
+          }
+        }
+      }
+    },
+    "Your top songs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos titres les plus écoutés"
+          }
+        }
+      }
+    },
+    "Listen to several tracks from the same album to see your ranking.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écoutez plusieurs titres d’un même album pour voir votre classement."
+          }
+        }
+      }
+    },
+    "You listened to %lld different songs.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One song made it into your Replay."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You listened to %lld different songs."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Un morceau figure dans votre Replay."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vous avez écouté %lld morceaux différents."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Which song did you play most in %@?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quel morceau avez-vous le plus écouté en %@ ?"
+          }
+        }
+      }
+    },
+    "Top Albums": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albums les plus écoutés"
+          }
+        }
+      }
+    },
+    "Your 2026 in music": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre année 2026 en musique"
+          }
+        }
+      }
+    },
+    "Time’s up. Here’s your most played track.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps écoulé. Voici votre morceau le plus écouté."
+          }
+        }
+      }
+    },
+    "%lld album tracks heard": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One album track heard"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld album tracks heard"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Un titre de l’album écouté"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld titres de l’album écoutés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Top artist": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artiste le plus écouté"
+          }
+        }
+      }
+    },
+    "Top album": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album le plus écouté"
+          }
+        }
+      }
+    },
+    "Every year has a soundtrack.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque année a sa bande-son."
+          }
+        }
+      }
+    },
+    "Here’s yours.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voici la vôtre."
+          }
+        }
+      }
+    },
+    "Most time on repeat that month": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le morceau le plus écouté ce mois-là"
+          }
+        }
+      }
+    },
+    "Mute Replay": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper le son du Replay"
+          }
+        }
+      }
+    },
+    "Unmute Replay": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablir le son du Replay"
+          }
+        }
+      }
+    },
+    "You kept coming back for another track.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous reveniez toujours pour un morceau de plus."
+          }
+        }
+      }
+    },
+    "Every listening day left a trace.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque jour d’écoute a laissé sa trace."
+          }
+        }
+      }
+    },
+    "One more time turned into a habit.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous deviez l’écouter une fois de plus. Puis encore une."
+          }
+        }
+      }
+    },
+    "Your year had a rhythm": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’année à votre rythme"
+          }
+        }
+      }
+    },
+    "The month you spent the most time listening.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mois où vous avez le plus écouté."
+          }
+        }
+      }
+    },
+    "Guess your most played track": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quel morceau avez-vous le plus écouté ?"
+          }
+        }
+      }
+    },
+    "You knew it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous l’aviez deviné."
+          }
+        }
+      }
+    },
+    "That one was close. Here’s the winner.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presque. Voici le titre gagnant."
+          }
+        }
+      }
+    },
+    "Ranked by time listened so far.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classé selon le temps d’écoute enregistré."
+          }
+        }
+      }
+    },
+    "Most listening time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le plus de temps d’écoute"
+          }
+        }
+      }
+    },
+    "%lld Replay tracks": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld song"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld songs"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld morceau"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld morceaux"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your year in music": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre année en musique"
+          }
+        }
+      }
+    },
+    "Your Replay playlist": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre playlist Replay"
+          }
+        }
+      }
+    },
+    "Your most played songs, in order.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos morceaux les plus écoutés, dans l’ordre."
+          }
+        }
+      }
+    },
+    "Resume story": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre la story"
+          }
+        }
+      }
+    },
+    "Pause story": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre la story en pause"
+          }
+        }
+      }
+    },
+    "Previous story": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Story précédente"
+          }
+        }
+      }
+    },
+    "Next story": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Story suivante"
+          }
+        }
+      }
+    },
+    "Replay from the beginning": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revoir depuis le début"
+          }
+        }
+      }
+    },
+    "Your Replay will appear here as you listen.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre Replay apparaîtra ici au fil de vos écoutes."
+          }
+        }
+      }
+    },
+    "Replay uses listening history saved by Amber on this device.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay utilise l’historique d’écoute enregistré par Amber sur cet appareil."
+          }
+        }
+      }
+    },
+    "Time spent listening": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps d’écoute"
+          }
+        }
+      }
+    },
+    "Most played song": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceau le plus écouté"
+          }
+        }
+      }
+    },
+    "%lld listening plays": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld play"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld plays"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld écoute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld écoutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld listening days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld listening day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld listening days"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jour d’écoute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jours d’écoute"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld listening minutes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minute listened"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minutes listened"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minute d’écoute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minutes d’écoute"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    " · ": {},
+    "%@": {},
+    "%@ %%": {},
+    "%@ %@%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ %2$@%3$@"
+          }
+        }
+      }
+    },
+    "%@ / %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "%@ selected": {},
+    "%@ songs": {},
+    "%@ songs need review": {},
+    "%@ tracks": {},
+    "%@%%": {},
+    "%lld songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld song"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld songs"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld morceau"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld morceaux"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos"
+          }
+        }
+      }
+    },
+    "Accent color": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleur d’accent"
+          }
+        }
+      }
+    },
+    "Add": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter"
+          }
+        }
+      }
+    },
+    "Add Music": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter de la musique"
+          }
+        }
+      }
+    },
+    "Add album to Library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter l’album à la bibliothèque"
+          }
+        }
+      }
+    },
+    "Add album to playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter l’album à la playlist"
+          }
+        }
+      }
+    },
+    "Add music · %lld selected": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter de la musique · %lld sélectionnés"
+          }
+        }
+      }
+    },
+    "Add songs and albums from their menus to find them in your library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez des morceaux et des albums depuis leurs menus pour les retrouver dans votre bibliothèque."
+          }
+        }
+      }
+    },
+    "Add to Library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à la bibliothèque"
+          }
+        }
+      }
+    },
+    "Add to Playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à une playlist"
+          }
+        }
+      }
+    },
+    "Add to playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à une playlist"
+          }
+        }
+      }
+    },
+    "Add to queue": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à la file d’attente"
+          }
+        }
+      }
+    },
+    "Add to “%@”": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à « %@ »"
+          }
+        }
+      }
+    },
+    "Added to Favorites": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté aux favoris"
+          }
+        }
+      }
+    },
+    "Added to Library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté à la bibliothèque"
+          }
+        }
+      }
+    },
+    "Album": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album"
+          }
+        }
+      }
+    },
+    "Album options": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options de l’album"
+          }
+        }
+      }
+    },
+    "Albums": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Albums"
+          }
+        }
+      }
+    },
+    "Albums in your library will appear here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les albums de votre bibliothèque apparaîtront ici."
+          }
+        }
+      }
+    },
+    "All Albums": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les albums"
+          }
+        }
+      }
+    },
+    "All Artists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les artistes"
+          }
+        }
+      }
+    },
+    "All Playlists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les playlists"
+          }
+        }
+      }
+    },
+    "All Songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les morceaux"
+          }
+        }
+      }
+    },
+    "All songs in your library and playlists will be downloaded. This can use a lot of storage, data and battery. Existing downloads are kept. You can cancel at any time from download progress.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les titres de votre bibliothèque et de vos playlists seront téléchargés. Cela peut utiliser beaucoup de stockage, de données et de batterie. Les téléchargements existants sont conservés. Vous pouvez annuler à tout moment depuis la progression des téléchargements."
+          }
+        }
+      }
+    },
+    "Always on": {},
+    "Artist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artiste"
+          }
+        }
+      }
+    },
+    "Artist information": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informations sur l’artiste"
+          }
+        }
+      }
+    },
+    "Artist options": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options de l’artiste"
+          }
+        }
+      }
+    },
+    "Artists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artistes"
+          }
+        }
+      }
+    },
+    "Artists in your library will appear here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les artistes de votre bibliothèque apparaîtront ici."
+          }
+        }
+      }
+    },
+    "Artists, songs, lyrics and more": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artistes, morceaux, paroles, etc."
+          }
+        }
+      }
+    },
+    "Artists, songs, lyrics, and more": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artistes, morceaux, paroles, etc."
+          }
+        }
+      }
+    },
+    "Audio effects": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effets audio"
+          }
+        }
+      }
+    },
+    "Autoplay": {},
+    "AMBER LISTENER": {},
+    "BLOCKING": {},
+    "Amber keeps the selected recording. A title match never replaces it automatically.": {},
+    "Blue": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleu"
+          }
+        }
+      }
+    },
+    "Browse Categories": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parcourir les catégories"
+          }
+        }
+      }
+    },
+    "Cached songs will stream again the next time you play them. Downloads and imported files will be kept.": {},
+    "Cancel": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        }
+      }
+    },
+    "Cancel Download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler le téléchargement"
+          }
+        }
+      }
+    },
+    "Cancel download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler le téléchargement"
+          }
+        }
+      }
+    },
+    "Cancelled": {},
+    "Catalogue": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalogue"
+          }
+        }
+      }
+    },
+    "Categories": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catégories"
+          }
+        }
+      }
+    },
+    "Changes apply immediately": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réglages s’appliquent immédiatement."
+          }
+        }
+      }
+    },
+    "Choose a Amber JSON export or a compatible library file. Review it before importing. Existing items are kept and duplicates are merged. Nothing is changed in your music accounts.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez un export JSON Amber ou un fichier de bibliothèque compatible. Vérifiez-le avant de l’importer. Les éléments existants sont conservés et les doublons fusionnés. Vos comptes musicaux ne sont pas modifiés."
+          }
+        }
+      }
+    },
+    "Choose lyrics provider": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir la source des paroles"
+          }
+        }
+      }
+    },
+    "Choose playlist artwork": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir la pochette de la playlist"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer"
+          }
+        }
+      }
+    },
+    "Connect an audio addon using its server address.": {},
+    "Continue Playing": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poursuivre la lecture"
+          }
+        }
+      }
+    },
+    "Couldn’t download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement impossible"
+          }
+        }
+      }
+    },
+    "Couldn’t load categories": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de charger les catégories"
+          }
+        }
+      }
+    },
+    "Couldn’t load music": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de charger la musique"
+          }
+        }
+      }
+    },
+    "Couldn’t prepare tactile playback.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de préparer la lecture tactile."
+          }
+        }
+      }
+    },
+    "Couldn’t start playback": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lancer la lecture"
+          }
+        }
+      }
+    },
+    "Couldn’t update library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de modifier la bibliothèque"
+          }
+        }
+      }
+    },
+    "Create": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer"
+          }
+        }
+      }
+    },
+    "Create Station": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer une station"
+          }
+        }
+      }
+    },
+    "Create and Add": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer et ajouter"
+          }
+        }
+      }
+    },
+    "Current provider": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source actuelle"
+          }
+        }
+      }
+    },
+    "Controls adjust your accent color for contrast. Neutral colors can switch between black and white.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les commandes ajustent la couleur d’accent pour rester lisibles. Les couleurs neutres peuvent basculer du noir au blanc."
+          }
+        }
+      }
+    },
+    "Custom color": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleur personnalisée"
+          }
+        }
+      }
+    },
+    "Date Added": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date de l’ajout"
+          }
+        }
+      }
+    },
+    "Decrease lyrics offset": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire le décalage des paroles"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par défaut"
+          }
+        }
+      }
+    },
+    "Delete": {},
+    "Delete download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le téléchargement"
+          }
+        }
+      }
+    },
+    "Delete download?": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le téléchargement ?"
+          }
+        }
+      }
+    },
+    "Delete from Library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer de la bibliothèque"
+          }
+        }
+      }
+    },
+    "Delete playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer la playlist"
+          }
+        }
+      }
+    },
+    "Delete this download?": {},
+    "Description": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description"
+          }
+        }
+      }
+    },
+    "Dislike": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moins de suggestions"
+          }
+        }
+      }
+    },
+    "Dismiss support message": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer le message de soutien"
+          }
+        }
+      }
+    },
+    "Do you want to remove this album from your downloads or delete it from your library?": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voulez-vous retirer cet album de vos téléchargements ou le supprimer de votre bibliothèque ?"
+          }
+        }
+      }
+    },
+    "Do you want to remove this playlist from your downloads or delete it from your library?": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voulez-vous retirer cette playlist de vos téléchargements ou la supprimer de votre bibliothèque ?"
+          }
+        }
+      }
+    },
+    "Done": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger"
+          }
+        }
+      }
+    },
+    "Download Entire Library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger toute la bibliothèque"
+          }
+        }
+      }
+    },
+    "Download Entire Library?": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger toute la bibliothèque ?"
+          }
+        }
+      }
+    },
+    "Download Failed Songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger les morceaux qui ont échoué"
+          }
+        }
+      }
+    },
+    "Download album": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger l’album"
+          }
+        }
+      }
+    },
+    "Download all": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout télécharger"
+          }
+        }
+      }
+    },
+    "Download cancelled": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement annulé"
+          }
+        }
+      }
+    },
+    "Download music to listen offline": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger la musique pour l’écouter hors ligne"
+          }
+        }
+      }
+    },
+    "Download options": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options des téléchargements"
+          }
+        }
+      }
+    },
+    "Download playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger la playlist"
+          }
+        }
+      }
+    },
+    "Download progress": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progression des téléchargements"
+          }
+        }
+      }
+    },
+    "Download unavailable": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement indisponible"
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargés"
+          }
+        }
+      }
+    },
+    "Downloaded files are removed from this device. Songs in your library and playlists are kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers téléchargés seront supprimés de cet appareil. Les morceaux de votre bibliothèque et de vos playlists sont conservés."
+          }
+        }
+      }
+    },
+    "Downloaded music will appear here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La musique téléchargée apparaîtra ici."
+          }
+        }
+      }
+    },
+    "Downloading library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement de la bibliothèque"
+          }
+        }
+      }
+    },
+    "Downloads": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements"
+          }
+        }
+      }
+    },
+    "Downloads finished": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements terminés"
+          }
+        }
+      }
+    },
+    "Edit Playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier la playlist"
+          }
+        }
+      }
+    },
+    "Edit Sections": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier les sections"
+          }
+        }
+      }
+    },
+    "Effects": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effets"
+          }
+        }
+      }
+    },
+    "Effects, speed & pitch": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effets, vitesse et tonalité"
+          }
+        }
+      }
+    },
+    "Enabled sources run in parallel. Priority decides which answer is used. Genius is only fetched when a fallback is still needed.": {},
+    "Energy": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Énergie"
+          }
+        }
+      }
+    },
+    "Export library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter la bibliothèque"
+          }
+        }
+      }
+    },
+    "Failed downloads": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements échoués"
+          }
+        }
+      }
+    },
+    "Favorite": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter aux favoris"
+          }
+        }
+      }
+    },
+    "Favorite Songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceaux favoris"
+          }
+        }
+      }
+    },
+    "Favorites": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoris"
+          }
+        }
+      }
+    },
+    "Feel the rhythm through tactile feedback": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ressentez le rythme grâce au retour tactile"
+          }
+        }
+      }
+    },
+    "Fetching lyrics…": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche des paroles…"
+          }
+        }
+      }
+    },
+    "Filter albums": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrer les albums"
+          }
+        }
+      }
+    },
+    "Filter artists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrer les artistes"
+          }
+        }
+      }
+    },
+    "Filter playlists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrer les playlists"
+          }
+        }
+      }
+    },
+    "Filter songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrer les morceaux"
+          }
+        }
+      }
+    },
+    "Generates tactile feedback from the music in Amber. Available on supported iPhones while the app is open.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Génère un retour tactile à partir de la musique dans Amber. Disponible sur les iPhone compatibles lorsque l’app est ouverte."
+          }
+        }
+      }
+    },
+    "Green": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vert"
+          }
+        }
+      }
+    },
+    "Grid": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grille"
+          }
+        }
+      }
+    },
+    "History": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historique"
+          }
+        }
+      }
+    },
+    "Home": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accueil"
+          }
+        }
+      }
+    },
+    "Import": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer"
+          }
+        }
+      }
+    },
+    "Import / Export": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer / Exporter"
+          }
+        }
+      }
+    },
+    "Import adds to your library. It never replaces existing items or modifies your music accounts.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’import complète votre bibliothèque. Il ne remplace aucun élément existant et ne modifie pas vos comptes musicaux."
+          }
+        }
+      }
+    },
+    "Import audio files to listen on this device.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importez des fichiers audio pour les écouter sur cet appareil."
+          }
+        }
+      }
+    },
+    "Import cancelled": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import annulé"
+          }
+        }
+      }
+    },
+    "Import library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer la bibliothèque"
+          }
+        }
+      }
+    },
+    "Importing audio files": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importation des fichiers audio"
+          }
+        }
+      }
+    },
+    "Importing library": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import de la bibliothèque"
+          }
+        }
+      }
+    },
+    "Increase lyrics offset": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Augmenter le décalage des paroles"
+          }
+        }
+      }
+    },
+    "Item Pinned": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Élément épinglé"
+          }
+        }
+      }
+    },
+    "Item Unpinned": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Élément détaché"
+          }
+        }
+      }
+    },
+    "Keep looking for word and syllable timings when a higher-priority source only has whole-line timings.": {},
+    "Library": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bibliothèque"
+          }
+        }
+      }
+    },
+    "Library Downloads": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements de la bibliothèque"
+          }
+        }
+      }
+    },
+    "Library imported": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bibliothèque importée"
+          }
+        }
+      }
+    },
+    "Library options": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options de la bibliothèque"
+          }
+        }
+      }
+    },
+    "Library synchronization": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation de la bibliothèque"
+          }
+        }
+      }
+    },
+    "Library transfer failed": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec du transfert de bibliothèque"
+          }
+        }
+      }
+    },
+    "Like": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoris"
+          }
+        }
+      }
+    },
+    "List": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chargement…"
+          }
+        }
+      }
+    },
+    "Local Music": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musique locale"
+          }
+        }
+      }
+    },
+    "Local Music options": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options de musique locale"
+          }
+        }
+      }
+    },
+    "Local audio files are not included. Import those files separately on this device.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers audio locaux ne sont pas inclus. Importez ces fichiers séparément sur cet appareil."
+          }
+        }
+      }
+    },
+    "Lyrics by %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paroles par %@"
+          }
+        }
+      }
+    },
+    "Lyrics found · Tap to use": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paroles disponibles · Toucher pour utiliser"
+          }
+        }
+      }
+    },
+    "Lyrics not found": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paroles introuvables"
+          }
+        }
+      }
+    },
+    "Lyrics offset": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décalage des paroles"
+          }
+        }
+      }
+    },
+    "MEMBER SINCE": {},
+    "Matching songs…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche des correspondances…"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus"
+          }
+        }
+      }
+    },
+    "Music Haptics": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musique tactile"
+          }
+        }
+      }
+    },
+    "Music Haptics Paused": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musique tactile en pause"
+          }
+        }
+      }
+    },
+    "Music Haptics requires an iPhone with haptic feedback support.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La musique tactile nécessite un iPhone prenant en charge le retour haptique."
+          }
+        }
+      }
+    },
+    "Music Videos": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clips vidéo"
+          }
+        }
+      }
+    },
+    "New": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés"
+          }
+        }
+      }
+    },
+    "New Playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle playlist"
+          }
+        }
+      }
+    },
+    "New playlist on this device": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle playlist sur cet appareil"
+          }
+        }
+      }
+    },
+    "Newest First": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus récents d’abord"
+          }
+        }
+      }
+    },
+    "No Albums": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun album"
+          }
+        }
+      }
+    },
+    "No Artists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun artiste"
+          }
+        }
+      }
+    },
+    "No Downloaded Playlists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune playlist téléchargée"
+          }
+        }
+      }
+    },
+    "No Downloaded Songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun morceau téléchargé"
+          }
+        }
+      }
+    },
+    "No Favorite Playlists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune playlist favorite"
+          }
+        }
+      }
+    },
+    "No Favorite Songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun morceau favori"
+          }
+        }
+      }
+    },
+    "No Songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun morceau"
+          }
+        }
+      }
+    },
+    "No exact match - not imported": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune correspondance exacte - non importé"
+          }
+        }
+      }
+    },
+    "No local music": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune musique locale"
+          }
+        }
+      }
+    },
+    "No lyrics for this track": {},
+    "No matching songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun morceau correspondant"
+          }
+        }
+      }
+    },
+    "No playlists yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune playlist pour le moment"
+          }
+        }
+      }
+    },
+    "Off": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé"
+          }
+        }
+      }
+    },
+    "Oldest First": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus anciens d’abord"
+          }
+        }
+      }
+    },
+    "On": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé"
+          }
+        }
+      }
+    },
+    "On device": {},
+    "On this device": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur cet appareil"
+          }
+        }
+      }
+    },
+    "Only Remove Download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer uniquement le téléchargement"
+          }
+        }
+      }
+    },
+    "Open album": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher l’album"
+          }
+        }
+      }
+    },
+    "Open artist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher l’artiste"
+          }
+        }
+      }
+    },
+    "Open page": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher la page"
+          }
+        }
+      }
+    },
+    "Open playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher la playlist"
+          }
+        }
+      }
+    },
+    "Orange": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        }
+      }
+    },
+    "Paste your ListenBrainz user token to enable scrobbling.": {},
+    "Paused": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En pause"
+          }
+        }
+      }
+    },
+    "Personalized recommendations": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des recommandations personnalisées"
+          }
+        }
+      }
+    },
+    "Pin": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épingler"
+          }
+        }
+      }
+    },
+    "Pin Album": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épingler l’album"
+          }
+        }
+      }
+    },
+    "Pin Playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épingler la playlist"
+          }
+        }
+      }
+    },
+    "Pink": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rose"
+          }
+        }
+      }
+    },
+    "Pitch": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonalité"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire"
+          }
+        }
+      }
+    },
+    "Play next": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire ensuite"
+          }
+        }
+      }
+    },
+    "Playlist": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlist"
+          }
+        }
+      }
+    },
+    "Playlist artwork style %lld": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style de pochette %lld"
+          }
+        }
+      }
+    },
+    "Playlist name": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom de la playlist"
+          }
+        }
+      }
+    },
+    "Playlists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlists"
+          }
+        }
+      }
+    },
+    "Playlists matching this library filter will appear here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les playlists correspondant à ce filtre apparaîtront ici."
+          }
+        }
+      }
+    },
+    "Positive values show lyrics later": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les valeurs positives affichent les paroles plus tard"
+          }
+        }
+      }
+    },
+    "Preparing download…": {},
+    "Preparing…": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation…"
+          }
+        }
+      }
+    },
+    "Purple": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violet"
+          }
+        }
+      }
+    },
+    "Radio": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radio"
+          }
+        }
+      }
+    },
+    "Recent searches": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherches récentes"
+          }
+        }
+      }
+    },
+    "Recently Added": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouts récents"
+          }
+        }
+      }
+    },
+    "Red": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rouge"
+          }
+        }
+      }
+    },
+    "Remove Download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer le téléchargement"
+          }
+        }
+      }
+    },
+    "Remove from Library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer de la bibliothèque"
+          }
+        }
+      }
+    },
+    "Remove from Library?": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer de la bibliothèque ?"
+          }
+        }
+      }
+    },
+    "Remove from Playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer de la playlist"
+          }
+        }
+      }
+    },
+    "Remove from Playlist?": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer de la playlist ?"
+          }
+        }
+      }
+    },
+    "Remove from Queue": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer de la file d’attente"
+          }
+        }
+      }
+    },
+    "Remove from recent searches": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer des recherches récentes"
+          }
+        }
+      }
+    },
+    "Remove selected songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer les morceaux sélectionnés"
+          }
+        }
+      }
+    },
+    "Removed from Favorites": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retiré des favoris"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer"
+          }
+        }
+      }
+    },
+    "Rename playlist": {},
+    "Replay": {},
+    "Reset": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser"
+          }
+        }
+      }
+    },
+    "Reset audio settings": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser les réglages audio"
+          }
+        }
+      }
+    },
+    "Reset sound": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser les réglages audio"
+          }
+        }
+      }
+    },
+    "Reset to blue": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablir le bleu"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
+          }
+        }
+      }
+    },
+    "Retry download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer le téléchargement"
+          }
+        }
+      }
+    },
+    "Retry synchronization": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer la synchronisation"
+          }
+        }
+      }
+    },
+    "Review import": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifier l’import"
+          }
+        }
+      }
+    },
+    "Save name": {},
+    "Save or merge your music library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarder ou fusionner votre bibliothèque musicale"
+          }
+        }
+      }
+    },
+    "Saves the library stored on this device: songs, albums, playlists, favorites and pins. Audio files, custom images and account credentials are not included.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarde la bibliothèque enregistrée sur cet appareil : titres, albums, playlists, favoris et épingles. Les fichiers audio, les images personnalisées et les identifiants de connexion ne sont pas inclus."
+          }
+        }
+      }
+    },
+    "Scrobble your listens to ListenBrainz.": {},
+    "Scrobbling": {},
+    "Search": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche"
+          }
+        }
+      }
+    },
+    "Search albums": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des albums"
+          }
+        }
+      }
+    },
+    "Search artists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des artistes"
+          }
+        }
+      }
+    },
+    "Search audio effects": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des effets audio"
+          }
+        }
+      }
+    },
+    "Search failed": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la recherche"
+          }
+        }
+      }
+    },
+    "Search in": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans"
+          }
+        }
+      }
+    },
+    "Search playlists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des playlists"
+          }
+        }
+      }
+    },
+    "Search songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher des morceaux"
+          }
+        }
+      }
+    },
+    "Search this list": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans la liste"
+          }
+        }
+      }
+    },
+    "Search unavailable - not imported": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche indisponible - non importé"
+          }
+        }
+      }
+    },
+    "Search your library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans la bibliothèque"
+          }
+        }
+      }
+    },
+    "Select": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sélectionner"
+          }
+        }
+      }
+    },
+    "Select all": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout sélectionner"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages"
+          }
+        }
+      }
+    },
+    "Share": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager"
+          }
+        }
+      }
+    },
+    "Show All Results": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher tous les résultats"
+          }
+        }
+      }
+    },
+    "Show effects in player": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les effets dans le lecteur"
+          }
+        }
+      }
+    },
+    "Shows the Audio shortcut in the player. Your audio settings stay active.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche le raccourci Audio dans le lecteur. Vos réglages audio restent actifs."
+          }
+        }
+      }
+    },
+    "Shuffle": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aléatoire"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter"
+          }
+        }
+      }
+    },
+    "Sign in to YouTube Music": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion à YouTube Music"
+          }
+        }
+      }
+    },
+    "Sign in to add songs to your YouTube Music playlists.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous pour ajouter des morceaux à vos playlists YouTube Music."
+          }
+        }
+      }
+    },
+    "Sign in to YouTube Music again to update your library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnectez-vous à YouTube Music pour actualiser votre bibliothèque."
+          }
+        }
+      }
+    },
+    "Sign out of YouTube Music? Your downloads and local files will stay on this device.": {},
+    "Sign-in temporarily unavailable": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion temporairement indisponible"
+          }
+        }
+      }
+    },
+    "Song": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceau"
+          }
+        }
+      }
+    },
+    "Songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceaux"
+          }
+        }
+      }
+    },
+    "Songs awaiting synchronization": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceaux en attente de synchronisation"
+          }
+        }
+      }
+    },
+    "Songs downloaded": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titres téléchargés"
+          }
+        }
+      }
+    },
+    "Songs matching this library filter will appear here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les morceaux correspondant à ce filtre apparaîtront ici."
+          }
+        }
+      }
+    },
+    "Sort": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trier"
+          }
+        }
+      }
+    },
+    "Sort albums": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trier les albums"
+          }
+        }
+      }
+    },
+    "Sort library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trier la bibliothèque"
+          }
+        }
+      }
+    },
+    "Sort playlists": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trier les playlists"
+          }
+        }
+      }
+    },
+    "Sort songs": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trier les morceaux"
+          }
+        }
+      }
+    },
+    "Sources in priority order": {},
+    "Sources, tried in this order": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources, utilisées dans cet ordre"
+          }
+        }
+      }
+    },
+    "Speed": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        }
+      }
+    },
+    "Speed & pitch": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse et tonalité"
+          }
+        }
+      }
+    },
+    "Start radio": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer une station"
+          }
+        }
+      }
+    },
+    "Stations from your music": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stations de votre musique"
+          }
+        }
+      }
+    },
+    "Status": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "État"
+          }
+        }
+      }
+    },
+    "Suggest Less": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggérer moins souvent"
+          }
+        }
+      }
+    },
+    "Suggested Songs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morceaux suggérés"
+          }
+        }
+      }
+    },
+    "Tactile playback isn’t available for this track yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lecture tactile n’est pas encore disponible pour ce morceau."
+          }
+        }
+      }
+    },
+    "Tap Action": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action au toucher"
+          }
+        }
+      }
+    },
+    "Tap to fetch": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toucher pour rechercher"
+          }
+        }
+      }
+    },
+    "Teal": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turquoise"
+          }
+        }
+      }
+    },
+    "The Spotify and Musixmatch routes require a key. The original Apple Music route works without one.": {},
+    "The library file must be smaller than 32 MB.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier de bibliothèque doit faire moins de 32 Mo."
+          }
+        }
+      }
+    },
+    "The library was imported. Your existing items have been kept.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La bibliothèque a été importée. Vos éléments existants ont été conservés."
+          }
+        }
+      }
+    },
+    "The song stays in your library and any other playlists.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce morceau reste dans votre bibliothèque et vos autres playlists."
+          }
+        }
+      }
+    },
+    "These recordings remain in Amber. YouTube Music has not confirmed their addition to your library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces morceaux restent dans Amber. YouTube Music n’a pas confirmé leur ajout à votre bibliothèque."
+          }
+        }
+      }
+    },
+    "These songs stay in your export file. Try importing it again later without duplicating the songs already added.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces titres restent dans votre fichier d’export. Vous pouvez le réimporter ultérieurement sans dupliquer les titres déjà ajoutés."
+          }
+        }
+      }
+    },
+    "This deletes the playlist. Songs in your library and downloaded files are kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette playlist sera supprimée. Les morceaux de votre bibliothèque et les fichiers téléchargés sont conservés."
+          }
+        }
+      }
+    },
+    "This is not a valid Amber library file.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier n’est pas une bibliothèque Amber valide."
+          }
+        }
+      }
+    },
+    "This library file needs a newer version of Amber.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier de bibliothèque nécessite une version plus récente de Amber."
+          }
+        }
+      }
+    },
+    "This removes the album from your library. Your downloaded files and local imports are kept.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’album sera supprimé de votre bibliothèque. Les fichiers téléchargés et importés sont conservés."
+          }
+        }
+      }
+    },
+    "This removes the playlist from your library. Your downloaded files are kept.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette playlist sera retirée de votre bibliothèque. Les fichiers téléchargés sont conservés."
+          }
+        }
+      }
+    },
+    "This removes the song from your library. Your downloaded files and local imports are kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le morceau sera supprimé de votre bibliothèque. Les fichiers téléchargés et importés sont conservés."
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titre"
+          }
+        }
+      }
+    },
+    "Tools": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outils"
+          }
+        }
+      }
+    },
+    "Top Results": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meilleurs résultats"
+          }
+        }
+      }
+    },
+    "Top Songs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titres populaires"
+          }
+        }
+      }
+    },
+    "Tracks already downloaded stay on this device.": {},
+    "Unavailable for this track": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indisponible pour ce morceau"
+          }
+        }
+      }
+    },
+    "Unavailable on this device": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indisponible sur cet appareil"
+          }
+        }
+      }
+    },
+    "Undo Favorite": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer des favoris"
+          }
+        }
+      }
+    },
+    "Unmatched songs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titres sans correspondance"
+          }
+        }
+      }
+    },
+    "Unpin": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désépingler"
+          }
+        }
+      }
+    },
+    "Unpin Album": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détacher l’album"
+          }
+        }
+      }
+    },
+    "Unpin Playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détacher la playlist"
+          }
+        }
+      }
+    },
+    "Vibe": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambiances"
+          }
+        }
+      }
+    },
+    "View Album": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir l’album"
+          }
+        }
+      }
+    },
+    "View Artist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir l’artiste"
+          }
+        }
+      }
+    },
+    "View album": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir l’album"
+          }
+        }
+      }
+    },
+    "View artist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir l’artiste"
+          }
+        }
+      }
+    },
+    "View artist in catalogue": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir l’artiste dans le catalogue"
+          }
+        }
+      }
+    },
+    "View in catalogue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir dans le catalogue"
+          }
+        }
+      }
+    },
+    "View playlist": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir la playlist"
+          }
+        }
+      }
+    },
+    "Waiting to download": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente de téléchargement"
+          }
+        }
+      }
+    },
+    "Would you like to support me?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous souhaitez me soutenir ?"
+          }
+        }
+      }
+    },
+    "YOUR LISTENING EXPERIENCE": {},
+    "Year": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Année"
+          }
+        }
+      }
+    },
+    "Yellow": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jaune"
+          }
+        }
+      }
+    },
+    "You can do so on my Buy Me a Coffee page!": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez le faire depuis ma page Buymeacoffee !"
+          }
+        }
+      }
+    },
+    "You can keep using the app. Keep Amber open until downloads finish.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez continuer à utiliser l’app. Gardez Amber ouverte jusqu’à la fin des téléchargements."
+          }
+        }
+      }
+    },
+    "You can leave the app. Progress is also shown in the Live Activity.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez quitter l’app. La progression est également affichée dans l’activité en direct."
+          }
+        }
+      }
+    },
+    "You can leave this page while your library is imported.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez quitter cette page pendant l’import de votre bibliothèque."
+          }
+        }
+      }
+    },
+    "You can pin up to %@ playlists. Unpin one to add another.": {},
+    "You can start again to retry missing songs. Completed downloads will be kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez relancer le téléchargement pour réessayer les titres manquants. Les téléchargements terminés seront conservés."
+          }
+        }
+      }
+    },
+    "YouTube Music did not accept the browser on this iPad.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube Music n’a pas accepté le navigateur de cet iPad."
+          }
+        }
+      }
+    },
+    "YouTube Music library": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bibliothèque YouTube Music"
+          }
+        }
+      }
+    },
+    "YouTube requires age verification for this track.": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube exige une vérification de l’âge pour ce morceau."
+          }
+        }
+      }
+    },
+    "Your Playlists": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos playlists"
+          }
+        }
+      }
+    },
+    "Your downloads are up to date.": {},
+    "Your listening story will appear here.": {},
+    "Your music belongs here": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre musique vous attend ici"
+          }
+        }
+      }
+    },
+    "Your stations": {
+      "extractionState": "stale",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos stations"
+          }
+        }
+      }
+    },
+    "“%@” will be deleted from your YouTube Music account.": {}
+  },
+  "version": "1.0"
+}

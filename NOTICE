@@ -1,0 +1,11 @@
+Amber
+Copyright (C) 2026 Kelian. Distributed under the GNU GPL version 3 (LICENSE).
+
+Amber is derived from:
+- BitChord by Kushagra Singh and contributors (GPLv3), https://github.com/kushagrasinghx/BitChord
+- BitChord for Apple by Martin BAGUMA (GPLv3), https://github.com/bagumamartin/BitChord
+- BitchPlay iOS by P4mui (GPLv3), https://github.com/P4mui/BitchPlay_iOS_Source,
+  source commit 5e8ec02cc376a461db1cdcb0d0986bf61161c008, used in PhoneApp/
+
+Third-party components keep their own licenses. See THIRD_PARTY_NOTICES.md and
+docs/ui-port-attribution.md.
