@@ -49,6 +49,7 @@ extension View {
     }
     .navigationDestination(for: LibraryDestination.self) { LibraryDestinationView(destination: $0, onAccount: onAccount) }
     .navigationDestination(for: ArtistSongsDestination.self) { ArtistSongsView(destination: $0) }
+    .navigationDestination(for: WebDavDestination.self) { _ in WebDavView() }
     .navigationDestination(for: CatalogueShelfDestination.self) { NewMusicShelfContents(shelf: $0.shelf) }
     .navigationDestination(for: MoodGenre.self) { MoodGenreView(category: $0).id($0.id) }
   }

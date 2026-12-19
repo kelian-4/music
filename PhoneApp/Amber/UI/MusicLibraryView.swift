@@ -233,6 +233,10 @@ struct MusicLibraryView: View {
       NavigationLink(value: LibraryDestination(.imports)) {
         folderLabel(section.title, icon: section.symbol)
       }.buttonStyle(.plain)
+    case .webdav:
+      NavigationLink(value: WebDavDestination()) {
+        folderLabel(section.title, icon: section.symbol)
+      }.buttonStyle(.plain)
     }
   }
   private var sectionsEditor: some View {

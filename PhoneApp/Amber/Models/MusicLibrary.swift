@@ -1,7 +1,7 @@
 import Foundation
 
 enum LibraryRootSection: String, CaseIterable, Identifiable, Sendable {
-  case playlists, artists, albums, songs, downloads, localFiles
+  case playlists, artists, albums, songs, downloads, localFiles, webdav
   var id: String { rawValue }
   var title: String {
     switch self {
@@ -11,6 +11,7 @@ enum LibraryRootSection: String, CaseIterable, Identifiable, Sendable {
     case .songs: "Songs"
     case .downloads: "Downloads"
     case .localFiles: "Local Files"
+    case .webdav: "WebDAV"
     }
   }
   var symbol: String {
@@ -21,6 +22,7 @@ enum LibraryRootSection: String, CaseIterable, Identifiable, Sendable {
     case .songs: "music.note"
     case .downloads: "arrow.down.circle"
     case .localFiles: "folder"
+    case .webdav: "externaldrive.connected.to.line.below"
     }
   }
 }

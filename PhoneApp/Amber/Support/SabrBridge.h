@@ -10,4 +10,6 @@ void amber_file_stream_update(int32_t port, int64_t available, int32_t finished)
 int32_t amber_sabr_stream_status(int32_t port);
 void amber_sabr_stream_cancel(int32_t token);
 int32_t amber_sabr_download_start(const char *video_id, const char *output);
+char *amber_webdav_list(const char *base, const char *user, const char *password);
+void amber_webdav_free(char *pointer);
 #endif

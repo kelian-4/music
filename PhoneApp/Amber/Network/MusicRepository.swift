@@ -275,6 +275,7 @@ actor MusicRepository {
   func stream(_ id: String, prepareFirstRange: Bool = false) async throws -> ResolvedStream {
     if id.hasPrefix("src:") {
       guard let key = SourceTrackKey(id) else { throw AudioSourceFailure.missing }
+      if key.sourceID == WebDavSource.sourceID { return try WebDavSource.stream(key) }
       let stream = try await AudioSourceRegistry.shared.stream(key)
       return try stream.resolved()
     }
@@ -283,6 +284,7 @@ actor MusicRepository {
   func downloadStream(_ id: String) async throws -> ResolvedStream {
     if id.hasPrefix("src:") {
       guard let key = SourceTrackKey(id) else { throw AudioSourceFailure.missing }
+      if key.sourceID == WebDavSource.sourceID { return try WebDavSource.stream(key) }
       return try await AudioSourceRegistry.shared.stream(key, download: true).resolved()
     }
     return try await api.downloadStream(for: id)

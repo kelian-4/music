@@ -541,7 +541,8 @@ final class PlayerModel {
     soundPreferences: UserDefaults? = .standard,
     playbackPreferences: UserDefaults? = nil,
     addonStream: @escaping @Sendable (SourceTrackKey) async throws -> ResolvedStream = {
-      try await AudioSourceRegistry.shared.stream($0).resolved()
+      if $0.sourceID == WebDavSource.sourceID { return try WebDavSource.stream($0) }
+      return try await AudioSourceRegistry.shared.stream($0).resolved()
     },
     addonDownload: @escaping @Sendable (ResolvedStream) async throws -> URL = {
       try await NetworkAudioDownloader.downloadAddon($0)

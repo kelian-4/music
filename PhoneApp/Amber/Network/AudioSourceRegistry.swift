@@ -85,6 +85,7 @@ final class AudioSourceRegistry {
   }
   func downloadRefusal(for song: Song) -> String? {
     guard let key = SourceTrackKey(song.id) else { return nil }
+    if key.sourceID == WebDavSource.sourceID { return nil }
     guard let config = configuration(for: key.sourceID) else {
       return AudioSourceFailure.missing.localizedDescription
     }
