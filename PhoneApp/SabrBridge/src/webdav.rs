@@ -10,7 +10,7 @@ const MAX_FILES: usize = 20_000;
 const MAX_FOLDERS: usize = 4_000;
 const MAX_DEPTH: usize = 12;
 
-fn runtime() -> &'static tokio::runtime::Runtime {
+pub(crate) fn runtime() -> &'static tokio::runtime::Runtime {
     static RT: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
     RT.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()

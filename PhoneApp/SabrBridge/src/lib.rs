@@ -1,3 +1,4 @@
+mod spotify;
 mod webdav;
 use std::ffi::{c_char, CStr};
 use std::fs::File;

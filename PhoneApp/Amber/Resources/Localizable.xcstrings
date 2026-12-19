@@ -2517,6 +2517,66 @@
         }
       }
     },
+    "Import from Spotify": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer depuis Spotify"
+          }
+        }
+      }
+    },
+    "Spotify playlist link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lien de la playlist Spotify"
+          }
+        }
+      }
+    },
+    "Load Playlist": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charger la playlist"
+          }
+        }
+      }
+    },
+    "Paste the link of a public Spotify playlist. Each track is matched with a song on YouTube Music.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colle le lien d’une playlist Spotify publique. Chaque titre est associé à un morceau de YouTube Music."
+          }
+        }
+      }
+    },
+    "Matching tracks…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Association des titres…"
+          }
+        }
+      }
+    },
+    "%lld matched, %lld to check, %lld not found": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld associés, %2$lld à vérifier, %3$lld introuvables"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {

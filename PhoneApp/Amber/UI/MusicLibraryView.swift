@@ -93,6 +93,7 @@ struct MusicLibraryView: View {
   @State private var sectionOrder = LibraryRootSection.allCases
   @State private var selectedSections = Set(LibraryRootSection.allCases)
   @State private var creatingPlaylist = false
+  @State private var importingSpotify = false
   @State private var confirmingDownload = false
   @State private var showingLibraryDownload = false
   private var tablet: Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -118,6 +119,7 @@ struct MusicLibraryView: View {
           ToolbarItem(placement: .topBarTrailing) {
             Menu {
               Button { creatingPlaylist = true } label: { Label("New Playlist", systemImage: "text.badge.plus") }
+              Button { importingSpotify = true } label: { Label("Import from Spotify", systemImage: "square.and.arrow.down") }
               Button(action: beginEditingSections) { Label("Edit Sections", systemImage: "checklist") }
               Divider()
               if app.libraryDownload.active {
@@ -148,6 +150,7 @@ struct MusicLibraryView: View {
         }
       }
       .sheet(isPresented: $creatingPlaylist) { NavigationStack { NewMusicPlaylistView() }.tint(app.accentColor) }
+      .sheet(isPresented: $importingSpotify) { SpotifyImportView() }
       .alert("Download Entire Library?", isPresented: $confirmingDownload) {
         Button("Cancel", role: .cancel) {}
         Button("Download") {
