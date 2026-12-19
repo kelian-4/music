@@ -1,54 +1,24 @@
-# Plan de portage de l'UI iOS
+# Portage iOS : interface et moteur de Source dans Amber
 
-Branche de travail : `feat/ios-amber` (tête au moment de l'audit : `5cd5de6bb3c155644ba9c308dbf0afb36cf510dd`).
-Source : `P4mui/BitchPlay_iOS_Source`, commit `5e8ec02cc376a461db1cdcb0d0986bf61161c008`.
+Stratégie retenue : la cible iOS de `PhoneApp/` repose sur l'interface SwiftUI et le moteur de Source (`AudioCore` Kotlin + `SabrBridge` Rust, couche réseau Innertube identique à l'upstream). `AppleApp` reste utilisé pour macOS. iOS minimum : 26.
 
-## Licences
+## Fait
+- Import de Source dans `PhoneApp/`, renommage complet en Amber (types, identifiants, packages Kotlin, symboles C), icône d'app d'Amber, marque retirée de l'interface.
+- Section « Fichiers locaux » dans Bibliothèque.
+- Live Activities (paroles et téléchargements), en Liquid Glass.
+- Onglet Podcasts (bibliothèque YouTube Music, connexion requise).
+- Version `MARKETING_VERSION` incrémentée à chaque push pour SideStore.
 
-- Source : GPL-3 (`LICENSE`), `NOTICE` renvoyant vers le projet amont (GPL-3). Amber : GPL-3. Compatible.
-- Aucun fichier Swift de la source n'a d'en-tête de copyright : l'attribution se fait au niveau du dépôt.
-- Icônes `Android*` : Material Icons Rounded, Apache-2.0 (compatible GPL-3), texte conservé dans `MaterialIcons-LICENSE.txt`.
-- `AndroidGridView`, `AndroidListView`, `AndroidShuffle` : tracés issus du projet amont (GPL).
-- Sans licence indiquée, NON repris : `AppIcon`, `ReplayAppIcon`, `BrandMark`, `Tab*`, `Player*`, `Audio*`.
-- Polices : système iOS uniquement.
+## À valider sur appareil
+- Lancement de l'IPA, lecture, Live Activities, ouverture d'une fiche podcast (le parseur de détail n'a pas été vérifié sur les pages de podcasts).
 
-## Écarts
+## Fonctions d'Amber absentes de Source (nombre de fichiers Swift concernés côté Amber)
+WebDAV (24), Automix (38), Dolby / spatial (24 / 15), Listen Together (16), Spotify import (16), Discord (12), widgets (13), égaliseur (7), nouvelles sorties (6), sauvegarde des réglages (2), diagnostics de crash (4), cache de réponses, message VPN (`YouTubeReachability`), `PlaybackFailure` avec relance, onboarding, Siri / App Intents, CarPlay.
 
-- iOS minimum : source 26.0, Amber 18.0. API iOS 26 de la source : `glassEffect`, `buttonStyle(.glass)`, `tabViewBottomAccessory`, `tabBarMinimizeBehavior`, `ToolbarSpacer`, `navigationTransition`, `matchedTransitionSource`. Tout derrière `#available(iOS 26, *)` avec repli.
-- Modèles : source `PlayerModel`, `MusicLibrary`, `QueueCoordinator` ; Amber `PlaybackController`, `PageRequests`, `DownloadStore`, `QueueEntry`, `LocalLibrary`. Une couche d'adaptation par écran.
-- Branding à remplacer : textes de `SettingsView`, `FeedViews`, `MusicLibraryView`.
-- Hors périmètre : `AudioCore`, `SabrBridge`, `Network`, `Playback`.
+Ces fonctions dépendent du moteur d'Amber (`PlaybackController`, `DownloadStore`, etc.). Les reprendre sur le moteur de Source demande une réécriture par fonction, pas un copier-coller.
 
-## Correspondance des écrans
-
-| Source | Amber |
-| --- | --- |
-| `RootView` | `App`, `UI/RootView` |
-| `FeedViews` | `UI/FeedViews`, `UI/Library/HomeView`, `ExploreView` |
-| `SearchView`, `NativeSearchBar` | `UI/SearchView` |
-| `LibraryView`, `MusicLibraryView` | `UI/Library/*` |
-| `DetailView`, `CatalogueArtistView`, `CatalogueShelfView` | `UI/DetailView` |
-| `NowPlayingView`, `PlayerBackdrop`, `ArtworkBlur` | `UI/NowPlaying/*` |
-| `PlayerQueueView` | `UI/NowPlaying/UpNextPane` |
-| `SongOptionsDrawer` | `UI/ActionMenus` |
-| `SettingsView` | `UI/Settings/*` |
-| paroles (`TimedLyricText`, `LyricRowMotion`, `SweptLyricText`) | `UI/NowPlaying/LyricsRows`, `LyricsPane` |
-
-## Ordre
-
-1. Socle : `Theme`, typographie, cartes, boutons, matériaux, avec repli iOS 18.
-2. Navigation et mini-lecteur.
-3. Accueil et explorer.
-4. Recherche.
-5. Pages détail.
-6. Bibliothèque et téléchargements.
-7. Lecteur plein écran et file.
-8. Réglages.
-9. Finition : chaînes (catalogue par modification de texte), accessibilité, clair/sombre, iPad, `docs/ui-port-attribution.md`, README et `NOTICE`.
-
-## Risques
-
-- Mémoire : lecteur plein écran (130 vers 400 Mo) et bibliothèque (1,3 Go). Les flous et fonds animés de la source peuvent aggraver ; mesurer avant/après.
-- Régressions à surveiller : `showsLoading`, `YouTubeReachability`, `PlaybackFailure`, toasts, regroupement `ArtistName`, `ResponseCache`.
-- Pas de Xcode ici : chaque lot coûte un run CI d'environ 30 à 35 minutes.
-- Fichiers de 1 000 à 2 000 lignes : portage par morceaux.
+## Réglages
+La page Réglages d'Amber (~3900 lignes) est liée à ces fonctions. Options à trancher :
+1. Garder les Réglages de Source et y ajouter les sections d'Amber au fur et à mesure que chaque fonction est portée.
+2. Reprendre l'organisation d'Amber dès maintenant avec uniquement les lignes que le moteur de Source sait honorer.
+3. Rapatrier le moteur d'Amber sur iOS (abandon du choix « moteur de Source »).
