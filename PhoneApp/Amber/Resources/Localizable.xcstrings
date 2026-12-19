@@ -2577,6 +2577,106 @@
         }
       }
     },
+    "Sign in to Discord. Amber reads the token Discord stores locally, never your password.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecte-toi à Discord. Amber lit le jeton que Discord stocke localement, jamais ton mot de passe."
+          }
+        }
+      }
+    },
+    "Signed in as %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecté en tant que %@"
+          }
+        }
+      }
+    },
+    "Token rejected.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeton refusé."
+          }
+        }
+      }
+    },
+    "Discord Rich Presence": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Présence Discord"
+          }
+        }
+      }
+    },
+    "Show artist first": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher l’artiste en premier"
+          }
+        }
+      }
+    },
+    "Sign out of Discord (%@)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se déconnecter de Discord (%@)"
+          }
+        }
+      }
+    },
+    "Sign in to Discord": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter à Discord"
+          }
+        }
+      }
+    },
+    "Discord": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord"
+          }
+        }
+      }
+    },
+    "Discord does not allow signing in this way and can suspend an account that does. Use it at your own risk.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discord n’autorise pas cette méthode de connexion et peut suspendre un compte qui l’utilise. À tes risques."
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {
