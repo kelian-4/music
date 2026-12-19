@@ -1,6 +1,23 @@
 import ActivityKit
 import UIKit
 
+private struct ActivityHandle<A: ActivityAttributes>: @unchecked Sendable where A.ContentState: Sendable {
+  let activity: Activity<A>
+
+  func update(_ state: A.ContentState) async {
+    await activity.update(ActivityContent(state: state, staleDate: nil))
+  }
+
+  func end(_ state: A.ContentState?, dismissAfter: Date?) async {
+    let content = state.map { ActivityContent(state: $0, staleDate: nil) }
+    if let dismissAfter {
+      await activity.end(content, dismissalPolicy: .after(dismissAfter))
+    } else {
+      await activity.end(content, dismissalPolicy: .immediate)
+    }
+  }
+}
+
 @MainActor
 final class LiveActivityController {
   private var lyrics: Activity<LyricsActivityAttributes>?
@@ -49,7 +66,8 @@ final class LiveActivityController {
     guard state != lyricsState else { return }
     lyricsState = state
     if let activity = lyrics {
-      Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
+      let handle = ActivityHandle(activity: activity)
+      Task { await handle.update(state) }
     } else if foreground, Date().timeIntervalSince(lyricsFailedAt) > 5 {
       do {
         lyrics = try Activity.request(
@@ -86,7 +104,8 @@ final class LiveActivityController {
     guard let activity = lyrics else { return }
     lyrics = nil
     lyricsState = nil
-    Task { await activity.end(nil, dismissalPolicy: .immediate) }
+    let handle = ActivityHandle(activity: activity)
+    Task { await handle.end(nil, dismissAfter: nil) }
   }
 
   private func isLive(_ status: DownloadStatus?) -> Bool {
@@ -149,10 +168,12 @@ final class LiveActivityController {
         batch = []
         downloads = nil
         downloadsState = nil
-        let content = ActivityContent(state: state, staleDate: nil)
-        Task { await activity.end(content, dismissalPolicy: .after(Date().addingTimeInterval(8))) }
+        let handle = ActivityHandle(activity: activity)
+        let dismissAt = Date().addingTimeInterval(8)
+        Task { await handle.end(state, dismissAfter: dismissAt) }
       } else {
-        Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
+        let handle = ActivityHandle(activity: activity)
+        Task { await handle.update(state) }
       }
     } else if finished {
       batch = []
@@ -178,6 +199,7 @@ final class LiveActivityController {
     }
     downloads = nil
     downloadsState = nil
-    Task { await activity.end(nil, dismissalPolicy: .immediate) }
+    let handle = ActivityHandle(activity: activity)
+    Task { await handle.end(nil, dismissAfter: nil) }
   }
 }
