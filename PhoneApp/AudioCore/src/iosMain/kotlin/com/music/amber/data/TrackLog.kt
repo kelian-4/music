@@ -1,4 +1,4 @@
-package com.music.bitchord.data
+package com.music.amber.data
 
 object TrackLog {
     var sink: ((String) -> Unit)? = null

@@ -39,12 +39,12 @@ struct LibraryTransferPins: Codable, Sendable {
 }
 
 struct LibraryTransferArchive: Codable, Sendable {
-  static let formatName = "bitchplay-library"
+  static let formatName = "amber-library"
   static let maximumBytes = 32 * 1024 * 1024
   var format = formatName
   var version = 1
   var exportedAt = Date()
-  var source = "bitchplay"
+  var source = "amber"
   var library: MusicLibrary?
   var playlists: [UserPlaylist]?
   var pins: LibraryTransferPins?
@@ -83,7 +83,7 @@ struct LibraryTransferArchive: Codable, Sendable {
     catch { throw LibraryTransferError.invalidFile }
     guard archive.format == formatName else { throw LibraryTransferError.invalidFile }
     guard archive.version == 1 else { throw LibraryTransferError.unsupportedVersion }
-    guard ["bitchplay", "appleMusic"].contains(archive.source),
+    guard ["amber", "appleMusic"].contains(archive.source),
       archive.library != nil || archive.catalogueTracks != nil || archive.catalogueAlbums != nil,
       (archive.catalogueTracks?.count ?? 0) <= 100_000,
       (archive.playlists?.count ?? 0) <= 10_000 else { throw LibraryTransferError.invalidFile }

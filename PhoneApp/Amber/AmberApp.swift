@@ -614,7 +614,7 @@ private final class PlaybackStressJournal: @unchecked Sendable {
 #endif
 
 extension Color {
-  static let bitchRed = Color(red: 1, green: 0.16, blue: 0.28)
+  static let amberRed = Color(red: 1, green: 0.16, blue: 0.28)
 }
 
 extension AppAccentColor {

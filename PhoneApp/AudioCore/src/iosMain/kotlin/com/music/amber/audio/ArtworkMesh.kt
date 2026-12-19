@@ -1,4 +1,4 @@
-package com.music.bitchplay.audio
+package com.music.amber.audio
 
 import kotlin.math.floor
 import kotlin.math.roundToInt

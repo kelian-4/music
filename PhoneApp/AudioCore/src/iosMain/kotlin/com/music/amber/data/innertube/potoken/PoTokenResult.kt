@@ -1,4 +1,4 @@
-package com.music.bitchord.data.innertube.potoken
+package com.music.amber.data.innertube.potoken
 
 class PoTokenResult(
     val playerRequestPoToken: String,

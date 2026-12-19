@@ -1,4 +1,4 @@
-package com.music.bitchplay.audio
+package com.music.amber.audio
 
 fun fullArtworkBlur(pixels: IntArray, width: Int, height: Int): IntArray {
     if (width < 2 || height < 2 || pixels.size != width * height) return pixels

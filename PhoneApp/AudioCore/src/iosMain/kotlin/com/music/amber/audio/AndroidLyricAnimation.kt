@@ -1,11 +1,11 @@
-package com.music.bitchplay.audio
+package com.music.amber.audio
 
-import com.music.bitchord.data.lyrics.LyricLine
-import com.music.bitchord.data.lyrics.LyricWord
+import com.music.amber.data.lyrics.LyricLine
+import com.music.amber.data.lyrics.LyricWord
 
 class AndroidLyricAnimation(text: String, words: List<LyricWord>) {
     private val line = LyricLine(words.firstOrNull()?.startMs ?: 0, text, words)
-    private val growth = com.music.bitchord.data.lyrics.CharGrowth()
+    private val growth = com.music.amber.data.lyrics.CharGrowth()
     fun sample(positionMs: Long): FloatArray {
         val result = FloatArray(1 + line.text.length * 4)
         result[0] = line.revealedChars(positionMs)

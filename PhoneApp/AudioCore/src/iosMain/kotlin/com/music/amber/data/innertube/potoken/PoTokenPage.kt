@@ -1,4 +1,4 @@
-package com.music.bitchord.data.innertube.potoken
+package com.music.amber.data.innertube.potoken
 
 const val PO_TOKEN_HTML = """<!DOCTYPE html>
 <html lang="en"><head><title></title><script>

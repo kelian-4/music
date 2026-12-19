@@ -859,7 +859,7 @@ struct NowPlayingView: View {
           Scrubber(tint: tint).disabled(true).opacity(0.55).offset(y: compact ? -5 : 0)
         } else if case .failed(let message) = p.loadState {
           HStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.bitchRed)
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.amberRed)
             Text(message).font(.footnote).lineLimit(2)
             Spacer()
             Button("Retry", action: p.retry).buttonStyle(.bordered)
@@ -1664,7 +1664,7 @@ struct SheetRow: View {
       Image(systemName: icon).font(.title3).frame(width: 28)
       Text(label).font(.title3)
       Spacer()
-      Text(trailing).foregroundStyle(Color.bitchRed)
+      Text(trailing).foregroundStyle(Color.amberRed)
       if chevron { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
     }.foregroundStyle(.primary).padding(.horizontal, 20).frame(height: 62)
   }

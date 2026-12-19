@@ -1,4 +1,4 @@
-package com.music.bitchord.data.lyrics
+package com.music.amber.data.lyrics
 
 data class LyricWord(
     val startMs: Long,

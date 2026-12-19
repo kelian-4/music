@@ -1,11 +1,11 @@
-package com.music.bitchplay.audio
+package com.music.amber.audio
 
-import com.music.bitchord.data.innertube.potoken.PO_TOKEN_HTML
-import com.music.bitchord.data.innertube.potoken.PoTokenMinter
-import com.music.bitchord.data.innertube.potoken.PoTokenException
-import com.music.bitchord.data.innertube.potoken.parseChallengeData
-import com.music.bitchord.data.innertube.potoken.parseIntegrityTokenData
-import com.music.bitchord.data.innertube.potoken.stringToU8
+import com.music.amber.data.innertube.potoken.PO_TOKEN_HTML
+import com.music.amber.data.innertube.potoken.PoTokenMinter
+import com.music.amber.data.innertube.potoken.PoTokenException
+import com.music.amber.data.innertube.potoken.parseChallengeData
+import com.music.amber.data.innertube.potoken.parseIntegrityTokenData
+import com.music.amber.data.innertube.potoken.stringToU8
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi

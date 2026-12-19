@@ -26,6 +26,9 @@ struct LyricsLiveActivity: Widget {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(16)
+      .glassEffect(.regular, in: .rect(cornerRadius: 26))
+      .padding(4)
+      .activityBackgroundTint(.clear)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.center) {
@@ -65,6 +68,9 @@ struct DownloadsLiveActivity: Widget {
         }
       }
       .padding(16)
+      .glassEffect(.regular, in: .rect(cornerRadius: 26))
+      .padding(4)
+      .activityBackgroundTint(.clear)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {

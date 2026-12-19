@@ -1,4 +1,4 @@
-package com.music.bitchplay.audio
+package com.music.amber.audio
 
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.InnerTubeLogger
@@ -12,9 +12,9 @@ import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeLocale
-import com.music.bitchord.data.innertube.potoken.BadWebViewException
-import com.music.bitchord.data.innertube.potoken.PoTokenException
-import com.music.bitchord.data.innertube.potoken.PoTokenGenerator
+import com.music.amber.data.innertube.potoken.BadWebViewException
+import com.music.amber.data.innertube.potoken.PoTokenException
+import com.music.amber.data.innertube.potoken.PoTokenGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
 import io.ktor.client.plugins.HttpResponseValidator
