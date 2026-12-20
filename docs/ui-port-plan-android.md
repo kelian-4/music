@@ -72,3 +72,7 @@ Reference: FeedViews.swift (ShelfView, MediaCard), checked against HomeScreen.kt
 | Hero cards (3:4, 12 radius, black gradient at 68 %) | to do |
 | Browse Categories row on Explore, update and support banners | to do |
 | "Show all" link on shelf headers | kept: Amber only |
+
+| Home column rows (NewMusicSongRow): artwork 48 with radius 4 (was 7), title 16 regular, subtitle 13 with 1 between, row height 56 | applied to CompactTrackRow |
+| Row options button: horizontal ellipsis, 18 | applied to RowMoreButton, so every row that uses it changes |
+| Song list rows (SongRow): artwork 54 with radius 9 (52 and 8 in search), title 16 medium, artist 14, duration 12 medium, 40 x 48 menu | to do |
