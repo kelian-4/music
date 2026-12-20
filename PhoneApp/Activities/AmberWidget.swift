@@ -6,7 +6,7 @@ import CoreImage
 import CoreImage.CIFilterBuiltins
 import UIKit
 
-private let groupDefaults = UserDefaults(suiteName: AppGroup.id)
+private func groupDefaults() -> UserDefaults? { UserDefaults(suiteName: AppGroup.id) }
 
 struct MediaWidgetEntry: TimelineEntry, Sendable {
     let date: Date
@@ -43,7 +43,7 @@ struct MediaWidgetProvider: TimelineProvider {
                 artwork: nil, hasSession: false
             )
         }
-        guard let defaults = groupDefaults, let title = defaults.string(forKey: "widget.title") else {
+        guard let defaults = groupDefaults(), let title = defaults.string(forKey: "widget.title") else {
             return .empty
         }
         return MediaWidgetEntry(
