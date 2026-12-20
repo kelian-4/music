@@ -96,6 +96,11 @@ struct SettingsView: View {
           Text("Discord does not allow signing in this way and can suspend an account that does. Use it at your own risk.")
         }
         Section {
+          NavigationLink("Listen Together") { ListenTogetherView() }
+        } footer: {
+          Text("Share a code and play the same music, in time")
+        }
+        Section {
           Toggle(isOn: $newReleases) {
             VStack(alignment: .leading, spacing: 2) {
               Text("New Release Notifications")
