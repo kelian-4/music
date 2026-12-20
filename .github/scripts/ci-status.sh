@@ -5,6 +5,7 @@ repo=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}
 run_id=${GITHUB_RUN_ID:?GITHUB_RUN_ID is not set}
 branch=${STATUS_BRANCH:-ci-status}
 self=${STATUS_SELF:-Report}
+file=${STATUS_FILE:-ci-status.md}
 tail_lines=${STATUS_TAIL_LINES:-200}
 ok_tail_lines=${STATUS_OK_TAIL_LINES:-15}
 remote=${STATUS_REMOTE:-https://x-access-token:${GH_TOKEN:?GH_TOKEN is not set}@github.com/${repo}.git}
@@ -13,7 +14,7 @@ author_email=${STATUS_AUTHOR_EMAIL:-41898282+github-actions[bot]@users.noreply.g
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-report="$work/ci-status.md"
+report="$work/$file"
 clone="$work/clone"
 
 jobs_json=$(gh api "repos/$repo/actions/runs/$run_id/jobs?per_page=100")
@@ -76,8 +77,8 @@ prepare_clone() {
 }
 
 commit_report() {
-  cp "$report" "$clone/ci-status.md"
-  git -C "$clone" add ci-status.md
+  cp "$report" "$clone/$file"
+  git -C "$clone" add "$file"
   if git -C "$clone" diff --cached --quiet; then
     return 1
   fi
