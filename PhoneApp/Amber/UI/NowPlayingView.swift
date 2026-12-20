@@ -860,7 +860,7 @@ struct NowPlayingView: View {
         } else if case .failed(let message) = p.loadState {
           HStack(spacing: 12) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.amberRed)
-            Text(message).font(.footnote).lineLimit(2)
+            Text(PlaybackFailure.friendly(message, title: p.current?.title)).font(.footnote).lineLimit(2)
             Spacer()
             Button("Retry", action: p.retry).buttonStyle(.bordered)
           }

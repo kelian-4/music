@@ -161,6 +161,9 @@ struct RootView: View {
       return true
     #endif
   }
+  @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
+  @State private var onboardingPresented = false
+
   var body: some View {
     #if DEBUG
     let _ = Self.traceRendering()
@@ -172,6 +175,12 @@ struct RootView: View {
         .modifier(NativeStatusBarScheme(scheme: playerOpen ? .dark : chromeScheme))
         .accessibilityHidden(playerOpen)
     }
+      .task {
+        guard !onboardingDone else { return }
+        try? await Task.sleep(for: .milliseconds(700))
+        if app.signedIn || player.current != nil { onboardingDone = true } else { onboardingPresented = true }
+      }
+      .fullScreenCover(isPresented: $onboardingPresented) { OnboardingView(onSignIn: { login = true }) }
       .onReceive(
         NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)
       ) { _ in

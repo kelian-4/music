@@ -108,6 +108,7 @@ struct SettingsView: View {
           }
         }
       }
+      if section == .yourData { SettingsBackupSection() }
       if section == .about {
         Section {
           Text(versionText).accessibilityIdentifier("appVersion")

@@ -2747,6 +2747,236 @@
         }
       }
     },
+    "Export Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter les réglages"
+          }
+        }
+      }
+    },
+    "Import Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer les réglages"
+          }
+        }
+      }
+    },
+    "Settings as one JSON file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réglages dans un seul fichier JSON"
+          }
+        }
+      }
+    },
+    "The file could not be saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas pu être enregistré."
+          }
+        }
+      }
+    },
+    "Settings exported.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages exportés."
+          }
+        }
+      }
+    },
+    "That file is not an Amber settings backup.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier n’est pas une sauvegarde de réglages Amber."
+          }
+        }
+      }
+    },
+    "Settings restored.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages restaurés."
+          }
+        }
+      }
+    },
+    "Network problem: “%@” couldn't load. Check your connection and try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problème réseau : « %@ » n’a pas pu se charger. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
+    "Couldn't play “%@”. Try again in a moment.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire « %@ ». Réessaie dans un instant."
+          }
+        }
+      }
+    },
+    "Millions of songs, played properly": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des millions de titres, bien joués"
+          }
+        }
+      }
+    },
+    "Lyrics in time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paroles en rythme"
+          }
+        }
+      }
+    },
+    "Synced lyrics in the player and on the Lock Screen.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paroles synchronisées dans le lecteur et sur l’écran verrouillé."
+          }
+        }
+      }
+    },
+    "Keep your music offline, with live progress.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garde ta musique hors ligne, avec la progression en direct."
+          }
+        }
+      }
+    },
+    "Your own music": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta propre musique"
+          }
+        }
+      }
+    },
+    "Play files from a WebDAV share or import a Spotify playlist.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lis des fichiers depuis un partage WebDAV ou importe une playlist Spotify."
+          }
+        }
+      }
+    },
+    "New releases": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelles sorties"
+          }
+        }
+      }
+    },
+    "Hear about new music from the artists you follow.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sois prévenu des nouveautés des artistes que tu suis."
+          }
+        }
+      }
+    },
+    "Get Started": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer"
+          }
+        }
+      }
+    },
+    "Connect your YouTube Music account": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecte ton compte YouTube Music"
+          }
+        }
+      }
+    },
+    "Bring your library, playlists and mixes with you.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrouve ta bibliothèque, tes playlists et tes mixes."
+          }
+        }
+      }
+    },
+    "Sign In with Google": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter avec Google"
+          }
+        }
+      }
+    },
+    "Not Now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {
