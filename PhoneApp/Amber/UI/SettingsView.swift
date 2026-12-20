@@ -108,6 +108,9 @@ struct SettingsView: View {
           }
         }
       }
+      if section == .audioQuality {
+        Section { NavigationLink("Equalizer") { EqualizerView() } }
+      }
       if section == .yourData { SettingsBackupSection() }
       if section == .about {
         Section {

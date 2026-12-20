@@ -473,6 +473,7 @@ final class PlayerModel {
   private var upcomingScheduled = false
   private let upcomingAudioRequest: (@Sendable (Song) async throws -> URL)?
   private let androidDSP = AndroidDSPFactory.make()
+  private let equalizer = AVAudioUnitEQ(numberOfBands: 7)
   private var backdropMeterEnabled = false
   private var engineBackdropMeter: PlaybackBackdropMeter? {
     (androidDSP.auAudioUnit as? AndroidDSPAudioUnit)?.backdropMeter
@@ -568,12 +569,13 @@ final class PlayerModel {
     self.scrobblePreferences = scrobblePreferences
     self.soundPreferences = soundPreferences
     self.playbackPreferences = playbackPreferences
-    [node, standbyNode, sourceMixer, androidDSP, pitchUnit, varispeed].forEach(engine.attach)
+    [node, standbyNode, sourceMixer, androidDSP, equalizer, pitchUnit, varispeed].forEach(engine.attach)
     let sourceFormat = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
     engine.connect(node, to: sourceMixer, fromBus: 0, toBus: 0, format: sourceFormat)
     engine.connect(standbyNode, to: sourceMixer, fromBus: 0, toBus: 1, format: sourceFormat)
     engine.connect(sourceMixer, to: androidDSP, format: sourceFormat)
-    engine.connect(androidDSP, to: pitchUnit, format: nil)
+    engine.connect(androidDSP, to: equalizer, format: nil)
+    engine.connect(equalizer, to: pitchUnit, format: nil)
     engine.connect(pitchUnit, to: varispeed, format: nil)
     engine.connect(varispeed, to: engine.mainMixerNode, format: nil)
     let savedSpeed = soundPreferences?.object(forKey: "sound_speed") as? Float ?? 1
@@ -582,8 +584,12 @@ final class PlayerModel {
     speed = savedSpeed
     pitch = savedPitch
     effects = savedEffects
+    equalizerEnabled = soundPreferences?.bool(forKey: "equalizer_enabled") ?? false
+    let savedBands = (soundPreferences?.string(forKey: "equalizer_bands") ?? "").split(separator: ",").compactMap { Double($0) }
+    if savedBands.count == Self.equalizerFrequencies.count { equalizerBands = savedBands }
     restoringSound = false
     applySound()
+    applyEqualizer()
     engine.mainMixerNode.outputVolume = volume
     musicHaptics.clock = { [weak self] in
       guard let self else { return .init(position: 0, rate: 1, running: false) }
@@ -997,6 +1003,36 @@ final class PlayerModel {
     }
   }
   func toggleEffect(_ id: String) { effects.formSymmetricDifference([id]) }
+
+  static let equalizerFrequencies: [Float] = [60, 150, 400, 1000, 2500, 6000, 14000]
+  static let equalizerRange = 12.0
+
+  var equalizerEnabled = false {
+    didSet { if !restoringSound { applyEqualizer(); persistEqualizer() } }
+  }
+  var equalizerBands: [Double] = Array(repeating: 0, count: 7) {
+    didSet { if !restoringSound { applyEqualizer(); persistEqualizer() } }
+  }
+
+  private func applyEqualizer() {
+    let limit = Self.equalizerRange
+    for (index, band) in equalizer.bands.enumerated() where index < Self.equalizerFrequencies.count {
+      let gain = index < equalizerBands.count ? min(max(equalizerBands[index], -limit), limit) : 0
+      band.filterType = .parametric
+      band.frequency = Self.equalizerFrequencies[index]
+      band.bandwidth = 1.0
+      band.gain = Float(gain)
+      band.bypass = false
+    }
+    let boost = max(equalizerBands.max() ?? 0, 0)
+    equalizer.globalGain = Float(-boost)
+    equalizer.bypass = !equalizerEnabled
+  }
+
+  private func persistEqualizer() {
+    soundPreferences?.set(equalizerEnabled, forKey: "equalizer_enabled")
+    soundPreferences?.set(equalizerBands.map { String($0) }.joined(separator: ","), forKey: "equalizer_bands")
+  }
   func resetSound() {
     speed = 1
     pitch = 0
