@@ -1,46 +1,36 @@
-# UI port to Android: audit
+# UI port to Android: plan
 
-Status: audit only. No source code has been ported.
+## Direction
 
-## Finding that shapes the work
+The source interface (BitchPlay/UI, 35 SwiftUI files, about 19,700 lines) is the base. Each screen is translated to Compose from the SwiftUI code, then Amber's engine and features are plugged back in: Listen Together, equaliser, multiple lyrics sources, downloads, response cache, VPN message, reachability banner, queue notices. Where the source lacks something Amber has, the screen keeps it. Podcasts and local music return as sections of Library, as on the iOS branch (feat/ios-amber: PodcastsView, LocalMusicView).
 
-The source interface (about 19,700 lines of SwiftUI in BitchPlay/UI, 35 files) is a rewrite of BitChord's Android Compose interface, as its own icon notice says. Amber Android descends from the same Compose interface and already has about 29,000 lines of it in sharedUi (shared with the desktop app) and app. Most source screens therefore already have an Amber counterpart. Translating SwiftUI back into Compose file by file would duplicate existing screens and would change the desktop app, which compiles sharedUi.
+Android minSdk is 33. The desktop is being rewritten separately and is not a constraint; sharedUi may change freely.
 
-## Counterparts (matched by name and role; not compared visually)
+Liquid glass keeps using Backdrop (Kyant0), already vendored in the app.
 
-| Source (BitchPlay/UI) | Lines | Amber Android counterpart |
+## Steps and status
+
+| Step | Scope | Status |
 | --- | --- | --- |
-| RootView | 1665 | app: MainActivity, AndroidAppUiHost, navigation/, GlassNavBar, FloatingBottomBar, MiniPlayer |
-| NowPlayingView | 1992 | sharedUi: player/NowPlayingScreen (4248), PlayerControls (1979), PlayerDrawer |
-| TabletLyricsView, TimedLyricText, SweptLyricText, LyricRowMotion, LyricsLoadingView | 1565 + 367 + 695 + 71 + 38 | sharedUi: player/PlayerLyrics (3282), LyricClock |
-| LyricsOffsetSheet | 53 | sharedUi: player/LyricsOffsetSheet |
-| LyricsProviderSheet, LyricsSourcesSettingsView | 82 + 69 | app: components/LyricsSourcesDialog |
-| PlayerBackdrop, ArtworkBlur | 501 + 301 | sharedUi: player/ArtworkMeshBackdrop, MeshGradient, theme/ArtworkPalette |
-| CanvasView | 371 | app: player/CanvasArtworkPlayer |
-| PlayerQueueView | 192 | sharedUi: player/PlayerQueue (825) |
-| PlayerMarqueeText | 70 | sharedUi: player/PlayerControls |
-| ReplayView | 1249 | app: replay/*; sharedUi: replay/ReplayCard |
-| SettingsView | 1310 | app: screens/SettingsSheet |
-| DetailView, CatalogueArtistView | 1284 + 584 | app: screens/DetailScreen |
-| LibraryView, MusicLibraryView | 902 + 2062 | sharedUi: screens/LibraryScreen; app: LibraryPhoneParts, LocalFolder |
-| FeedViews, CatalogueShelfView | 882 + 139 | sharedUi: screens/HomeScreen, TopPicksShelf, ExploreScreen |
-| SearchView, NativeSearchBar | 594 + 167 | sharedUi: screens/SearchScreen |
-| SongOptionsDrawer, NativeContextMenu | 799 + 540 | app: components/SongActionsMenu, BrowseActionsMenu, IosMenu, HeldContextMenu |
-| PlaylistMusicPicker, MusicPlaylistEditor | 379 + 211 | app: components/PlaylistPickerSheet, ReorderPlaylistPage |
-| MusicHapticsView | 66 | sharedUi: haptics/Haptics.android |
+| 0 | CI report for Android (ci-status-android.md) | done |
+| 1 | Playback indicator on artwork (PlaybackWaveform) | done, not tested on device |
+| 2 | Design tokens and common components | to do |
+| 3 | Now Playing, backdrop, queue, effects, canvas | to do |
+| 4 | Lyrics | to do |
+| 5 | Library with Podcasts and Local music sections, downloads | to do |
+| 6 | Home, Explore, Search, detail pages | to do |
+| 7 | Navigation, mini player, menus, settings, Replay | to do |
+| 8 | Library transfer (export and import) | to do |
 
-## No counterpart found by name (to confirm by reading the code)
+## Step 1: playback indicator
 
-- LibraryTransferSettingsView with Models/LibraryTransfer and LibraryImportOperation (library export and import). Searching Amber Android for the same words gives no result.
-- PlayerEffectsSheet (111 lines) and PlaybackWaveform (48 lines). Amber has EqualizerScreen, AudioPipelineDialog and AudioOutputSheet; whether they cover the same ground has not been checked.
-
-## What is not known
-
-- What the two apps look like next to each other. The audit compares file names and roles, not rendering. Design values extracted from NowPlayingView and NowPlayingScreen use different idioms and do not settle it.
-- Which differences the user wants. A faithful port needs screenshots of the source app and of Amber Android on the same screens.
-
-## Proposed order once the target is known
-
-1. Design values that differ (font sizes, corner radii, spacing, opacities, materials), applied in the theme and common components.
-2. Screens one at a time, starting with Now Playing, then Library, then Home. sharedUi is also built by the desktop app: every change there is checked on the desktop CI as well.
-3. The features without a counterpart, if the user wants them.
+| Difference | Status |
+| --- | --- |
+| 24 dp black plate at 52 % with 3 thick bars, only while playing | applied: the artwork is darkened at 18 % black in its own corner shape for the current track, playing or not |
+| 3 bars | applied: 5 capsules, 1.75 dp wide and apart, in a 15.75 x 13 dp box |
+| Bar motion | applied: height 1.75 dp + activity x envelope x (0.25 + 0.75 x wave), with the source's envelopes, phases and frequencies |
+| Pause | applied: activity eases to 0 over 0.2 s, the bars fall to dots and time stops |
+| Reduce animation | applied: LocalReduceAnimation (app setting or system animator scale 0) makes activity jump to its final value |
+| Track-number slot | applied: waveform alone, no darkening |
+| Local folder grid icon for current and paused | applied: replaced by the overlay with dots |
+| Hit testing | applied: the overlay has no pointer input |

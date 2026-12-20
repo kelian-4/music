@@ -81,7 +81,7 @@ import com.music.amber.ui.components.RowMoreButton
 import com.music.amber.ui.components.PullToRefresh
 import com.music.amber.ui.components.SHELF_CARD_WIDTH
 import com.music.amber.ui.components.VideoThumbnails
-import com.music.amber.ui.components.SearchPlayingBars
+import com.music.amber.ui.components.PlaybackArtworkOverlay
 import com.music.amber.ui.components.SignInBanner
 import com.music.amber.ui.components.feedMoreSkeleton
 import com.music.amber.ui.components.feedSkeleton
@@ -428,7 +428,7 @@ fun CompactTrackRow(
                     .thumbnailBorder(RoundedCornerShape(7.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(7.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -808,7 +808,7 @@ fun VideoShelfCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(12.dp))
         }
         Spacer(Modifier.height(10.dp))
         Text(
@@ -1002,7 +1002,7 @@ internal fun ShelfCard(
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+                    PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(12.dp))
                 }
             }
         }

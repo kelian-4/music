@@ -10,7 +10,10 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -30,6 +33,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.delay
+import kotlin.math.sin
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -60,6 +64,7 @@ import com.music.amber.ui.haptics.rememberHaptics
 import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -532,7 +537,7 @@ private fun SongRowContent(
                 contentAlignment = Alignment.Center,
             ) {
                 if (searchPlayingStyle && isCurrent && isPlaying) {
-                    SearchPlayingBars()
+                    PlaybackWaveform(playing = true)
                 } else if (isCurrent) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
@@ -561,8 +566,8 @@ private fun SongRowContent(
                         .thumbnailBorder(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
-                if (searchPlayingStyle && isCurrent && isPlaying) {
-                    SearchPlayingBars(Modifier.align(Alignment.Center))
+                if (searchPlayingStyle) {
+                    PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(8.dp))
                 }
             }
         }
@@ -717,67 +722,69 @@ const val MOTION_FRAME_GAP_MS = 25L
  */
 val LocalPlayingBarsMotion = compositionLocalOf { true }
 
-/** Each bar's lowest point; all three peak at full height. */
-private val PLAYING_BAR_MINIMUMS = floatArrayOf(0.38f, 0.78f, 0.52f)
+val LocalReduceAnimation = compositionLocalOf { false }
 
-/**
- * Bar [index]'s height at [ms]: up from [minimum] to full and back down over
- * its own period, then the same again in reverse, so the three drift in and
- * out of step rather than marching.
- */
-private fun playingBarHeight(index: Int, minimum: Float, ms: Long): Float {
-    val duration = 520 + index * 130
-    val peak = 260 + index * 50
-    var t = (ms % (2L * duration)).toInt()
-    if (t > duration) t = 2 * duration - t
-    return if (t <= peak) {
-        minimum + (1f - minimum) * t / peak
-    } else {
-        1f - (1f - minimum) * (t - peak) / (duration - peak)
-    }
+private val WAVEFORM_ENVELOPES = floatArrayOf(2.2f, 9.2f, 8.0f, 9.2f, 2.2f)
+
+private fun waveformExcursion(index: Int, seconds: Double): Float {
+    val phase = index * 1.9
+    val wave = (sin(seconds * (7.2 + index * 0.9) + phase) + sin(seconds * (4.3 + index * 0.6) - phase) + 2.0) / 4.0
+    return WAVEFORM_ENVELOPES[index] * (0.25f + 0.75f * wave.toFloat())
 }
 
 @Composable
-fun SearchPlayingBars(modifier: Modifier = Modifier) {
-    // Time in motion rather than an animation per bar: read only in the draw
-    // below, so a frame of it redraws this canvas and never recomposes or
-    // re-lays out the row it sits in.
+fun PlaybackWaveform(playing: Boolean, modifier: Modifier = Modifier) {
+    val reduce = LocalReduceAnimation.current
+    val visible = LocalPlayingBarsMotion.current
+    val animates = playing && visible && !reduce
+    val activity = remember { Animatable(if (playing) 1f else 0f) }
+    LaunchedEffect(playing, reduce) {
+        val target = if (playing) 1f else 0f
+        if (reduce) activity.snapTo(target) else activity.animateTo(target, tween(200, easing = EaseOut))
+    }
     val elapsedNanos = remember { mutableLongStateOf(0L) }
-    val running = LocalPlayingBarsMotion.current
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
+    LaunchedEffect(animates) {
+        if (!animates) return@LaunchedEffect
         var last = Long.MIN_VALUE
         while (true) {
             withFrameNanos { now ->
                 if (last != Long.MIN_VALUE) elapsedNanos.longValue += now - last
                 last = now
             }
-            delay(MOTION_FRAME_GAP_MS)
         }
     }
-    // The plate is a fixed square so only the bars move, never the box around them.
+    Canvas(modifier.size(width = 15.75.dp, height = 13.dp)) {
+        val unit = 1.75.dp.toPx()
+        val seconds = elapsedNanos.longValue / 1_000_000_000.0
+        val level = activity.value
+        for (index in 0 until 5) {
+            val height = unit + level * waveformExcursion(index, seconds).dp.toPx()
+            drawRoundRect(
+                color = Color.White,
+                topLeft = Offset(index * 2 * unit, (size.height - height) / 2f),
+                size = Size(unit, height),
+                cornerRadius = CornerRadius(unit / 2f),
+            )
+        }
+    }
+}
+
+@Composable
+fun BoxScope.PlaybackArtworkOverlay(
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
+    if (!isCurrent) return
     Box(
         modifier = modifier
-            .size(24.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black.copy(alpha = 0.52f)),
+            .matchParentSize()
+            .clip(shape)
+            .background(Color.Black.copy(alpha = 0.18f)),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(width = 13.dp, height = 14.dp)) {
-            val barWidth = 3.dp.toPx()
-            val step = barWidth + 2.dp.toPx()
-            val corner = CornerRadius(minOf(2.dp.toPx(), barWidth / 2f))
-            val ms = elapsedNanos.longValue / 1_000_000L
-            PLAYING_BAR_MINIMUMS.forEachIndexed { index, minimum ->
-                val height = size.height * playingBarHeight(index, minimum, ms)
-                drawRoundRect(
-                    color = Color.White,
-                    topLeft = Offset(index * step, size.height - height),
-                    size = Size(barWidth, height),
-                    cornerRadius = corner,
-                )
-            }
-        }
+        PlaybackWaveform(playing = isPlaying)
     }
 }
 

@@ -154,3 +154,7 @@ BitChord is an independent, community-driven third-party audio player and client
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
 
 </div>
+
+## Interface credits
+
+The Android interface is rebuilt on the SwiftUI interface of [BitchPlay_iOS_Source](https://github.com/P4mui/BitchPlay_iOS_Source) by P4mui, an adaptation for iPhone and iPad of [BitChord](https://github.com/kushagrasinghx/BitChord) by kushagrasinghx, and translated to Jetpack Compose. Liquid glass uses [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) by Kyant0. Details are in [NOTICE](NOTICE) and [docs/ui-port-attribution.md](docs/ui-port-attribution.md).

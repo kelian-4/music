@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
@@ -170,6 +171,7 @@ import com.music.amber.ui.components.AccountProfileSelector
 import com.music.amber.ui.components.DacVolumeHud
 import com.music.amber.ui.components.DacVolumeKeys
 import com.music.amber.ui.components.LocalPlayingBarsMotion
+import com.music.amber.ui.components.LocalReduceAnimation
 import com.music.amber.ui.components.handleDacVolumeKey
 import com.music.amber.ui.components.VolumeHud
 import com.music.amber.ui.navigation.AppDestination
@@ -610,6 +612,12 @@ private fun AmberApp(
     // takes part in the docking asks for [activeDock] / this, never for the
     // dock or the motion directly.
     val reducePlayerMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val animationContext = LocalContext.current
+    val systemAnimationsOff = remember(animationContext) {
+        runCatching {
+            Settings.Global.getFloat(animationContext.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }.getOrDefault(false)
+    }
     val activeDock = playerDock.takeIf { !reducePlayerMotion }
     playerSheetMotion.flingVelocity = with(LocalDensity.current) { PLAYER_PULL_FLING_VELOCITY.toPx() }
     // How the app takes the player down, whatever for: a back press, or a page
@@ -3761,7 +3769,10 @@ private fun AmberApp(
                     // the background, or this page on its way out: each frame of
                     // them redraws the page under the glass, for nobody.
                     val barsMotion = artworkMotion && transition.targetState == EnterExitState.Visible
-                    CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
+                    CompositionLocalProvider(
+                        LocalPlayingBarsMotion provides barsMotion,
+                        LocalReduceAnimation provides (reducePlayerMotion || systemAnimationsOff),
+                    ) {
                         if (destination is AppDestination.Tab) {
                             pageContent()
                         } else {

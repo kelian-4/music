@@ -23,7 +23,8 @@ Amber is GPL-3 (LICENSE at the root). GPL-3 code may be adapted into a GPL-3 pro
 
 ## Files taken from the source
 
-None so far.
+Taken so far: see the table below.
 
 | Source file | Source commit | License | Amber file | Changes |
 | --- | --- | --- | --- | --- |
+| BitchPlay/UI/PlaybackWaveform.swift | 5e8ec02cc376a461db1cdcb0d0986bf61161c008 | GPL-3 | sharedUi/.../components/Common.kt (PlaybackWaveform, PlaybackArtworkOverlay) | Translated from SwiftUI to Compose; the overlay shows on the current track whether or not it plays, with the bars dropping to dots on pause |

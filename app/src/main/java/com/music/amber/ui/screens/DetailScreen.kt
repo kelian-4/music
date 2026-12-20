@@ -169,7 +169,7 @@ import com.music.amber.ui.components.RowMoreButton
 import com.music.amber.ui.components.ROW_DIVIDER_INSET
 import com.music.amber.ui.components.SHELF_CARD_WIDTH
 import com.music.amber.ui.components.SongRow
-import com.music.amber.ui.components.SearchPlayingBars
+import com.music.amber.ui.components.PlaybackArtworkOverlay
 import com.music.amber.ui.components.libraryGrid
 import com.music.amber.ui.components.lightweightLiquidGlass
 import com.music.amber.ui.components.thumbnailBorder
@@ -2065,7 +2065,7 @@ private fun CompactSongRow(
                     .thumbnailBorder(RoundedCornerShape(7.dp))
                     .background(palette.elevated),
             )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(7.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -2129,7 +2129,7 @@ private fun SuggestedSongRow(
                     .thumbnailBorder(RoundedCornerShape(8.dp))
                     .background(palette.elevated),
             )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(8.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

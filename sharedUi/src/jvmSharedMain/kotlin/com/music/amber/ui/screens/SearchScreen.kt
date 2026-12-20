@@ -84,7 +84,7 @@ import com.music.amber.ui.components.RowMoreButton
 import com.music.amber.ui.components.ROW_DIVIDER_INSET
 import com.music.amber.ui.components.SearchField
 import com.music.amber.ui.components.SongRow
-import com.music.amber.ui.components.SearchPlayingBars
+import com.music.amber.ui.components.PlaybackArtworkOverlay
 import com.music.amber.ui.components.thumbnailBorder
 import com.music.amber.ui.components.songListSkeleton
 import java.util.Locale
@@ -771,7 +771,7 @@ private fun TypeaheadSongRow(
                     .thumbnailBorder(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(8.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -965,9 +965,7 @@ private fun RecentSearchEntityRow(
                         .thumbnailBorder(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
-                if (isCurrent && isPlaying) {
-                    SearchPlayingBars(Modifier.align(Alignment.Center))
-                }
+                PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(8.dp))
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {

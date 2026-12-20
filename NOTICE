@@ -1,0 +1,11 @@
+Amber
+
+Amber is distributed under the GNU General Public License version 3 (see LICENSE).
+
+Upstream project: BitChord by kushagrasinghx, https://github.com/kushagrasinghx/BitChord (GPL-3).
+
+User interface: the Android interface is being rebuilt on the SwiftUI interface of BitchPlay_iOS_Source by P4mui, https://github.com/P4mui/BitchPlay_iOS_Source, an adaptation of BitChord for iPhone and iPad, translated to Jetpack Compose. The files taken and their changes are listed in docs/ui-port-attribution.md.
+
+Liquid glass rendering: Backdrop by Kyant0, https://github.com/Kyant0/AndroidLiquidGlass (Apache License 2.0), vendored in app/src/main/java/com/music/amber/ui/components/backdrop.
+
+Material Icons Rounded: Apache License 2.0.

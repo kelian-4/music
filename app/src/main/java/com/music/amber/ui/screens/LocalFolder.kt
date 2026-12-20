@@ -85,7 +85,7 @@ import com.music.amber.ui.components.LIBRARY_GRID_SPACING
 import com.music.amber.ui.components.MessageState
 import com.music.amber.ui.components.PAGE_GUTTER
 import com.music.amber.ui.components.ROW_DIVIDER_INSET
-import com.music.amber.ui.components.SearchPlayingBars
+import com.music.amber.ui.components.PlaybackArtworkOverlay
 import com.music.amber.ui.components.SongRow
 import com.music.amber.ui.components.longPressMenuClickable
 import com.music.amber.ui.components.rememberRemoteArtworkUrl
@@ -525,16 +525,7 @@ private fun SongGridCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            if (isCurrent && isPlaying) {
-                SearchPlayingBars(Modifier.align(Alignment.Center))
-            } else if (isCurrent) {
-                Icon(
-                    Icons.Rounded.GraphicEq,
-                    contentDescription = stringResource(R.string.now_playing),
-                    tint = palette.accent,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
+            PlaybackArtworkOverlay(isCurrent, isPlaying, CARD_SHAPE)
         }
         Spacer(Modifier.height(8.dp))
         ExplicitSongTitle(
