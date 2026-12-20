@@ -53,3 +53,22 @@ Reference: PlayerQueueView.swift and NowPlayingView.swift (bottom bar), checked 
 | Amber's history and "Now playing" rows, queue locking during a party, drag handling | kept: Amber only |
 | Lit state of the lyrics and queue buttons (source: black glyph on a white 88 % disc, 40 dp) | to do: Amber draws a cut-out tile |
 | "Continue Playing" heading (17 sp semibold) | to do |
+
+## Step 6: Home shelves and cards
+
+Reference: FeedViews.swift (ShelfView, MediaCard), checked against HomeScreen.kt (SectionHeader, Shelf, ShelfCard).
+
+| Difference | Status |
+| --- | --- |
+| Shelf title 20 bold, subtitle 15 secondary 3 apart, 20 side padding, 12 to the row | applied |
+| Gap between shelves 32 | applied (was 26 plus 10 of header padding) |
+| Card width max(140, min(224, 40 % of the screen width)); Amber used a fixed 150 | applied on home shelves; other carousels keep 150 |
+| Card spacing 12 | applied (was 14) |
+| Artwork radius 5, circle for artist cards (browse id starting with UC); Amber used 12 | applied for artwork cards; Amber's service cards (downloads, local, WebDAV, SMB) keep 12 |
+| Gap between artwork and title 5 (was 10) | applied |
+| Card title and subtitle 13 (were 16 and 14) | applied |
+| Pin icon 11 and 3 from the title | applied |
+| Border 0.5 at 12 % of the primary colour; Amber's shared thumbnail border is 1 dp at 15 % | to do |
+| Hero cards (3:4, 12 radius, black gradient at 68 %) | to do |
+| Browse Categories row on Explore, update and support banners | to do |
+| "Show all" link on shelf headers | kept: Amber only |
