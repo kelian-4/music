@@ -7,6 +7,7 @@ struct AmberActivitiesBundle: WidgetBundle {
   var body: some Widget {
     LyricsLiveActivity()
     DownloadsLiveActivity()
+    AmberMediaWidget()
   }
 }
 

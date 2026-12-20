@@ -331,6 +331,7 @@ struct AmberApp: App {
         .task { await discordPresence.run(player: player) }
         .task { PlayerBridge.shared.attach(player: player) }
         .task { ListenTogether.shared.attach(player: player) }
+        .task { await WidgetPublisher.shared.run(player: player) }
         .task {
           #if DEBUG
             if LiveContainerPlaybackStress.enabled {

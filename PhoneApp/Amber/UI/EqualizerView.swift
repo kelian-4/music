@@ -80,3 +80,24 @@ struct EqualizerView: View {
     .navigationBarTitleDisplayMode(.inline)
   }
 }
+
+struct CrossfadeSection: View {
+  @Environment(PlayerModel.self) private var player
+
+  var body: some View {
+    @Bindable var player = player
+    Section {
+      VStack(alignment: .leading, spacing: 4) {
+        HStack {
+          Text("Crossfade")
+          Spacer()
+          Text(player.crossfadeSeconds == 0 ? String(localized: "Off") : String(format: "%.0f s", player.crossfadeSeconds))
+            .foregroundStyle(.secondary).monospacedDigit()
+        }
+        Slider(value: $player.crossfadeSeconds, in: 0...12, step: 1)
+      }
+    } footer: {
+      Text("Overlaps the end of a song with the start of the next one. Beat matching is not available.")
+    }
+  }
+}

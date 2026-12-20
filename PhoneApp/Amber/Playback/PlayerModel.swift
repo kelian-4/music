@@ -585,6 +585,7 @@ final class PlayerModel {
     pitch = savedPitch
     effects = savedEffects
     equalizerEnabled = soundPreferences?.bool(forKey: "equalizer_enabled") ?? false
+    crossfadeSeconds = soundPreferences?.double(forKey: "crossfade_seconds") ?? 0
     let savedBands = (soundPreferences?.string(forKey: "equalizer_bands") ?? "").split(separator: ",").compactMap { Double($0) }
     if savedBands.count == Self.equalizerFrequencies.count { equalizerBands = savedBands }
     restoringSound = false
@@ -1012,6 +1013,40 @@ final class PlayerModel {
   }
   var equalizerBands: [Double] = Array(repeating: 0, count: 7) {
     didSet { if !restoringSound { applyEqualizer(); persistEqualizer() } }
+  }
+
+  var crossfadeSeconds = 0.0 {
+    didSet { if !restoringSound { soundPreferences?.set(crossfadeSeconds, forKey: "crossfade_seconds") } }
+  }
+  @ObservationIgnored private var crossfadeTask: Task<Void, Never>?
+
+  private func resetCrossfade() {
+    crossfadeTask?.cancel()
+    crossfadeTask = nil
+    node.volume = 1
+    standbyNode.volume = 1
+  }
+
+  private func startCrossfadeRamp(seconds: Double) {
+    crossfadeTask?.cancel()
+    let incoming = standbyNode
+    let outgoing = node
+    incoming.volume = 0
+    crossfadeTask = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(40))
+        guard self != nil, !Task.isCancelled else { return }
+        guard let time = incoming.lastRenderTime, let player = incoming.playerTime(forNodeTime: time),
+          player.isSampleTimeValid, player.sampleRate > 0
+        else { continue }
+        let elapsed = Double(player.sampleTime) / player.sampleRate
+        if elapsed < 0 { continue }
+        let progress = min(1, elapsed / seconds)
+        outgoing.volume = Float(cos(progress * .pi / 2))
+        incoming.volume = Float(sin(progress * .pi / 2))
+        if progress >= 1 { return }
+      }
+    }
   }
 
   private func applyEqualizer() {
@@ -2146,6 +2181,7 @@ final class PlayerModel {
     guard upcomingScheduled else { return }
     standbyNode.stop()
     upcomingScheduled = false
+    resetCrossfade()
   }
   private func prepareUpcoming(whileResolving: Bool = false) {
     guard loadState == .ready || (whileResolving && loadState == .resolving),
@@ -2246,9 +2282,13 @@ final class PlayerModel {
     let rate = node.outputFormat(forBus: 0).sampleRate
     let ending = passage(for: current, duration: Double(currentFile.length) / currentFile.processingFormat.sampleRate)?.upperBound
     let remainingFrames = (ending.map { AVAudioFramePosition($0 * currentFile.processingFormat.sampleRate) } ?? currentFile.length) - startFrame
+    let remainingSeconds = Double(remainingFrames) / currentFile.processingFormat.sampleRate
+    let incomingSeconds = Double(prepared.file.length) / prepared.file.processingFormat.sampleRate
+    let overlap = crossfadeSeconds > 0 && remainingSeconds > crossfadeSeconds + 1 && incomingSeconds > crossfadeSeconds * 2
+      ? crossfadeSeconds : 0
     guard remainingFrames > 0, rate > 0,
       let boundary = node.nodeTime(forPlayerTime: AVAudioTime(
-        sampleTime: AVAudioFramePosition((Double(remainingFrames) / currentFile.processingFormat.sampleRate * rate).rounded()),
+        sampleTime: AVAudioFramePosition(((remainingSeconds - overlap) * rate).rounded()),
         atRate: rate)), boundary.isSampleTimeValid else { return }
     standbyNode.stop()
     let beginning = passage(for: prepared.song, duration: Double(prepared.file.length) / prepared.file.processingFormat.sampleRate)?.lowerBound ?? 0
@@ -2256,6 +2296,7 @@ final class PlayerModel {
       playerNode: standbyNode, song: prepared.song, targetIndex: identity.index)
     standbyNode.play(at: boundary)
     upcomingScheduled = true
+    if overlap > 0 { startCrossfadeRamp(seconds: overlap) }
   }
   private func commitUpcoming() -> Bool {
     guard upcomingScheduled, let identity = upcomingIdentity,
@@ -2274,6 +2315,7 @@ final class PlayerModel {
     node = standbyNode
     standbyNode = previous
     standbyNode.stop()
+    resetCrossfade()
     index = identity.index
     queue[index] = prepared.song
     for target in QueueCoordinator.consumedManualIndices(in: queue, index: index).reversed() {

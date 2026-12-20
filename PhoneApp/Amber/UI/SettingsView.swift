@@ -116,6 +116,7 @@ struct SettingsView: View {
       if section == .audioQuality {
         Section { NavigationLink("Equalizer") { EqualizerView() } }
       }
+      if section == .playback { CrossfadeSection() }
       if section == .yourData { SettingsBackupSection() }
       if section == .about {
         Section {

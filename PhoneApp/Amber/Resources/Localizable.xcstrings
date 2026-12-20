@@ -3817,6 +3817,26 @@
         }
       }
     },
+    "Crossfade": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fondu enchaîné"
+          }
+        }
+      }
+    },
+    "Overlaps the end of a song with the start of the next one. Beat matching is not available.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superpose la fin d’un morceau et le début du suivant. L’alignement sur le rythme n’est pas disponible."
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {
