@@ -15,9 +15,9 @@ Liquid glass keeps using Backdrop (Kyant0), already vendored in the app.
 | 0 | CI report for Android (ci-status-android.md) | done |
 | 1 | Playback indicator on artwork (PlaybackWaveform) | done, not tested on device |
 | 2 | Design tokens and common components | to do |
-| 3 | Now Playing, backdrop, queue, effects, canvas | to do |
+| 3 | Now Playing, backdrop, queue, effects, canvas | read; seek bar already matches the source (same Compose ancestry), remaining diffs to do |
 | 4 | Lyrics | to do |
-| 5 | Library with Podcasts and Local music sections, downloads | to do |
+| 5 | Library with Podcasts and Local music sections, downloads | Podcasts moved from a tab to a Library section (route AppRoute.Podcasts); Local music already a section; rest to do |
 | 6 | Home, Explore, Search, detail pages | to do |
 | 7 | Navigation, mini player, menus, settings, Replay | to do |
 | 8 | Library transfer (export and import) | to do |
@@ -34,3 +34,7 @@ Liquid glass keeps using Backdrop (Kyant0), already vendored in the app.
 | Track-number slot | applied: waveform alone, no darkening |
 | Local folder grid icon for current and paused | applied: replaced by the overlay with dots |
 | Hit testing | applied: the overlay has no pointer input |
+
+## Navigation
+
+The source tab bar has four tabs: Home, New, Library, Search. Amber Android now has the same four; Podcasts is a folder in the Library list, above Local Music, opening the account's podcasts grid on its own page. The "Podcasts" shelf is hidden from the Library page itself so it does not appear twice.

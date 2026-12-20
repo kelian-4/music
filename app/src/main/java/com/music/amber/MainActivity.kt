@@ -188,6 +188,7 @@ import com.music.amber.ui.screens.EqualizerScreen
 import com.music.amber.ui.screens.HistoryScreen
 import com.music.amber.ui.screens.LibraryReplayEntry
 import com.music.amber.ui.screens.libraryDeviceItems
+import com.music.amber.ui.screens.PODCASTS_BROWSE_ID
 import com.music.amber.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.amber.ui.screens.libraryLinks
 import com.music.amber.ui.screens.CACHE_FOLDER_BROWSE_ID
@@ -1242,7 +1243,6 @@ private fun AmberApp(
     val exploreListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
-    val podcastsListState = rememberLazyListState()
     val podcastsGridState = rememberLazyGridState()
     val historyListState = rememberLazyListState()
     val libraryShowAllGridState = rememberLazyGridState()
@@ -1252,7 +1252,6 @@ private fun AmberApp(
         TAB_HOME -> homeListState
         TAB_EXPLORE -> if (selectedMoodGenre == null) exploreListState else moodGenreListState
         TAB_LIBRARY -> libraryListState
-        TAB_PODCASTS -> podcastsListState
         else -> searchListState
     }
 
@@ -1266,7 +1265,7 @@ private fun AmberApp(
         route != null || detail != null -> null
         selectedTab == TAB_HOME -> MainViewModel.Feed.HOME
         selectedTab == TAB_EXPLORE -> MainViewModel.Feed.EXPLORE
-        selectedTab == TAB_LIBRARY || selectedTab == TAB_PODCASTS -> MainViewModel.Feed.LIBRARY
+        selectedTab == TAB_LIBRARY -> MainViewModel.Feed.LIBRARY
         else -> null
     }
     // The lead shelf is listening history, so opening Home after playing
@@ -1361,18 +1360,16 @@ private fun AmberApp(
     val playLabel = stringResource(R.string.play)
     val exploreLabel = stringResource(R.string.explore)
     val libraryLabel = stringResource(R.string.library)
-    val podcastsLabel = stringResource(R.string.podcasts)
     val searchLabel = stringResource(R.string.search)
     val historyLabel = stringResource(R.string.history)
     val replayLabel = stringResource(R.string.replay)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, podcastsLabel, libraryLabel, searchLabel) {
+    val tabs = remember(homeLabel, exploreLabel, libraryLabel, searchLabel) {
         listOf(
             BottomTab(homeLabel, AmberIcons.Home),
             BottomTab(exploreLabel, AmberIcons.TabExplore),
-            BottomTab(podcastsLabel, Icons.Rounded.Mic),
             BottomTab(libraryLabel, AmberIcons.TabLibrary),
             BottomTab(searchLabel, AmberIcons.TabSearch),
         )
@@ -2273,6 +2270,10 @@ private fun AmberApp(
                 navigator.push(AppRoute.Spotify)
                 return@let
             }
+            if (id == PODCASTS_BROWSE_ID) {
+                navigator.push(AppRoute.Podcasts)
+                return@let
+            }
             if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
                 mediaPermissionLauncher.launch(mediaPermission)
             }
@@ -3008,6 +3009,38 @@ private fun AmberApp(
                                     contentPadding = listPadding,
                                 )
                             }
+                        } else if (pageRoute == AppRoute.Podcasts) {
+                            val podcastShelf = (libraryState as? UiState.Success)?.data?.shelves
+                                ?.firstOrNull { it.title == "Podcasts" }
+                            when {
+                                !signedIn -> MessageState(
+                                    message = stringResource(R.string.podcasts_sign_in),
+                                    actionLabel = stringResource(R.string.sign_in),
+                                    onAction = { webSession = WebSessionMode.SIGN_IN },
+                                    modifier = Modifier.padding(listPadding),
+                                )
+                                libraryState is UiState.Loading -> Box(
+                                    Modifier.fillMaxSize().padding(listPadding),
+                                    contentAlignment = Alignment.Center,
+                                ) { CircularProgressIndicator() }
+                                libraryState is UiState.Error -> MessageState(
+                                    message = (libraryState as UiState.Error).message,
+                                    actionLabel = stringResource(R.string.retry),
+                                    onAction = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
+                                    modifier = Modifier.padding(listPadding),
+                                )
+                                podcastShelf == null || podcastShelf.items.isEmpty() -> MessageState(
+                                    message = stringResource(R.string.podcasts_empty),
+                                    modifier = Modifier.padding(listPadding),
+                                )
+                                else -> LibraryGridPage(
+                                    shelf = podcastShelf,
+                                    gridState = podcastsGridState,
+                                    onItemClick = onLibraryItemClick,
+                                    onItemLongPress = onBrowseLongPress,
+                                    contentPadding = listPadding,
+                                )
+                            }
                         } else if (pageRoute == AppRoute.Moods) {
                             MoodGridPage(
                                 gridState = moodsGridState,
@@ -3508,39 +3541,6 @@ private fun AmberApp(
                                 pullState = explorePull,
                                 contentPadding = listPadding,
                             )
-                            TAB_PODCASTS -> {
-                                val podcastShelf = (libraryState as? UiState.Success)?.data?.shelves
-                                    ?.firstOrNull { it.title == "Podcasts" }
-                                when {
-                                    !signedIn -> MessageState(
-                                        message = stringResource(R.string.podcasts_sign_in),
-                                        actionLabel = stringResource(R.string.sign_in),
-                                        onAction = { webSession = WebSessionMode.SIGN_IN },
-                                        modifier = Modifier.padding(listPadding),
-                                    )
-                                    libraryState is UiState.Loading -> Box(
-                                        Modifier.fillMaxSize().padding(listPadding),
-                                        contentAlignment = Alignment.Center,
-                                    ) { CircularProgressIndicator() }
-                                    libraryState is UiState.Error -> MessageState(
-                                        message = (libraryState as UiState.Error).message,
-                                        actionLabel = stringResource(R.string.retry),
-                                        onAction = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
-                                        modifier = Modifier.padding(listPadding),
-                                    )
-                                    podcastShelf == null || podcastShelf.items.isEmpty() -> MessageState(
-                                        message = stringResource(R.string.podcasts_empty),
-                                        modifier = Modifier.padding(listPadding),
-                                    )
-                                    else -> LibraryGridPage(
-                                        shelf = podcastShelf,
-                                        gridState = podcastsGridState,
-                                        onItemClick = onLibraryItemClick,
-                                        onItemLongPress = onBrowseLongPress,
-                                        contentPadding = listPadding,
-                                    )
-                                }
-                            }
                             TAB_SEARCH -> SearchScreen(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
@@ -3757,6 +3757,7 @@ private fun AmberApp(
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
                                 deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                hidePodcastsShelf = true,
                             )
                         }
                     }
@@ -3851,6 +3852,7 @@ private fun AmberApp(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
+                        AppRoute.Podcasts -> stringResource(R.string.podcasts)
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
@@ -6458,6 +6460,5 @@ private object PlayerSheetShape : Shape {
 
 private const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1
-private const val TAB_PODCASTS = 2
-private const val TAB_LIBRARY = 3
-private const val TAB_SEARCH = 4
+private const val TAB_LIBRARY = 2
+private const val TAB_SEARCH = 3
