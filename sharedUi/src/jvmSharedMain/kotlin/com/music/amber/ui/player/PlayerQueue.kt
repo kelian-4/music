@@ -9,7 +9,18 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.music.amber.ui.components.LocalReduceAnimation
+import com.music.amber.ui.haptics.Haptic
+import com.music.amber.ui.haptics.rememberHaptics
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +58,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,6 +75,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -148,6 +161,94 @@ internal fun Modifier.fadingEdges(): Modifier = this
         )
     }
 
+internal class QueueModes(
+    val shuffle: Boolean,
+    val repeatMode: Int,
+    val autoplay: Boolean,
+    val onShuffle: () -> Unit,
+    val onRepeat: () -> Unit,
+    val onAutoplay: () -> Unit,
+    val onAudio: (() -> Unit)?,
+)
+
+@Composable
+private fun QueueModeRow(modes: QueueModes) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        QueueModeButton(
+            icon = AmberIcons.Shuffle,
+            active = modes.shuffle,
+            haptic = if (modes.shuffle) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+            onClick = modes.onShuffle,
+        )
+        QueueModeButton(
+            icon = AmberIcons.Repeat,
+            active = modes.repeatMode != RepeatModes.OFF,
+            badge = if (modes.repeatMode == RepeatModes.ONE) "1" else null,
+            haptic = when (modes.repeatMode) {
+                RepeatModes.OFF -> Haptic.ToggleOn
+                RepeatModes.ONE -> Haptic.ToggleOff
+                else -> Haptic.Select
+            },
+            onClick = modes.onRepeat,
+        )
+        QueueModeButton(
+            icon = AmberIcons.Infinity,
+            active = modes.autoplay,
+            haptic = if (modes.autoplay) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+            onClick = modes.onAutoplay,
+        )
+        modes.onAudio?.let { onAudio ->
+            QueueModeButton(icon = Icons.Rounded.GraphicEq, active = false, haptic = Haptic.Tap, onClick = onAudio)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.QueueModeButton(
+    icon: ImageVector,
+    active: Boolean,
+    haptic: Haptic,
+    onClick: () -> Unit,
+    badge: String? = null,
+    tapWindowMs: Long = 0L,
+) {
+    val haptics = rememberHaptics()
+    val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val reduced = LocalReduceAnimation.current
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduced) 0.94f else 1f,
+        animationSpec = tween(if (reduced) 0 else 220),
+        label = "queueModeScale",
+    )
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .height(38.dp)
+            .scale(scale)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(Color.White.copy(alpha = if (active) 0.6f else 0.12f))
+            .clickable(interactionSource = source, indication = null) {
+                val now = uptimeMillis()
+                if (now - lastTap.longValue >= tapWindowMs) {
+                    lastTap.longValue = now
+                    haptics.play(haptic)
+                    onClick()
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        val tint = if (active) Color.Black.copy(alpha = 0.7f) else Color.White
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        if (badge != null) {
+            Text(badge, color = tint, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 /** One track in [InlineQueue], and where it sits in the player's timeline. */
 internal data class QueueTrack(val timelineIndex: Int, val song: Song, val key: String)
 
@@ -229,6 +330,7 @@ internal fun InlineQueue(
     onRemove: (Int) -> Unit,
     onMove: (Int, Int) -> Unit,
     onClear: () -> Unit,
+    modes: QueueModes? = null,
     onScrollingChange: (Boolean) -> Unit = {},
     onDragActiveChange: (Boolean) -> Unit = {},
     /** Phone only: let queue scrolling dismiss/restore the lower half player. */
@@ -274,21 +376,26 @@ internal fun InlineQueue(
     }
 
     Column(modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.queue),
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-                modifier = Modifier.weight(1f),
-            )
-            if (tracks.user.isNotEmpty()) {
-                QueueClearButton(MaterialTheme.typography.titleMedium, controlsLocked, onClear)
+        if (modes != null) {
+            QueueModeRow(modes)
+            Spacer(Modifier.height(20.dp))
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(Res.string.queue),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f),
+                )
+                if (tracks.user.isNotEmpty()) {
+                    QueueClearButton(MaterialTheme.typography.titleMedium, controlsLocked, onClear)
+                }
             }
+            Spacer(Modifier.height(4.dp))
         }
-        Spacer(Modifier.height(4.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()

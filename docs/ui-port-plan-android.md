@@ -38,3 +38,18 @@ Liquid glass keeps using Backdrop (Kyant0), already vendored in the app.
 ## Navigation
 
 Amber Android keeps Podcasts as a tab in the bottom bar (decision by Kelian), so it has five tabs where the source has four. Local music stays a folder in the Library list.
+
+## Step 3: Now Playing, queue panel
+
+Reference: PlayerQueueView.swift and NowPlayingView.swift (bottom bar), checked against PlayerQueue.kt and PlayerControls.kt. The iOS Amber UI (PhoneApp/Amber/UI on feat/ios-amber) is identical to the source for these two files apart from a few lines.
+
+| Difference | Status |
+| --- | --- |
+| Queue panel opens with a row of mode buttons (shuffle, repeat, autoplay, audio effects), 38 dp capsules, 12 dp apart, 20 dp icons; active is black at 70 % on white at 60 %, inactive white on white at 12 %; pressed scales to 0.94 over 0.22 s | applied |
+| Gap between the mode row and the list is 20 dp | applied |
+| Amber's "Queue" title and Clear in the panel header | applied: replaced by the mode row; Clear remains on the "Next in queue" heading, as in the source |
+| Bottom bar swaps its capsule for the three modes while the queue is open | applied: output and Listen Together capsule always shown, as in the source |
+| Repeat badge on the queue button when the queue is closed and repeat is on (20 dp circle, white 12 %, offset 7 / -7) | applied |
+| Amber's history and "Now playing" rows, queue locking during a party, drag handling | kept: Amber only |
+| Lit state of the lyrics and queue buttons (source: black glyph on a white 88 % disc, 40 dp) | to do: Amber draws a cut-out tile |
+| "Continue Playing" heading (17 sp semibold) | to do |
