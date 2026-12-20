@@ -12,4 +12,4 @@
 - **Siri / Raccourcis** : lecture/pause, suivant, précédent, jouer un titre.
 - **Live Activities** : paroles et téléchargements.
 
-Pas d'import depuis Discord : Discord n'a pas de playlists à importer, l'intégration est uniquement la présence.
+Import de bibliothèque complète : voir `library-import.md`. Pas d'import depuis Discord (il ne fournit aucune bibliothèque).
