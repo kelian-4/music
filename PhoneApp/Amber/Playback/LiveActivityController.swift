@@ -4,12 +4,12 @@ import UIKit
 private struct ActivityHandle<A: ActivityAttributes>: @unchecked Sendable where A.ContentState: Sendable {
   let activity: Activity<A>
 
-  func update(_ state: A.ContentState) async {
-    await activity.update(ActivityContent(state: state, staleDate: nil))
+  func update(_ state: A.ContentState, relevance: Double) async {
+    await activity.update(ActivityContent(state: state, staleDate: nil, relevanceScore: relevance))
   }
 
   func end(_ state: A.ContentState?, dismissAfter: Date?) async {
-    let content = state.map { ActivityContent(state: $0, staleDate: nil) }
+    let content = state.map { ActivityContent(state: $0, staleDate: nil, relevanceScore: 0) }
     if let dismissAfter {
       await activity.end(content, dismissalPolicy: .after(dismissAfter))
     } else {
@@ -26,6 +26,8 @@ final class LiveActivityController {
   private var lyricsSuppressed = false
   private var pausedSince: Date?
   private var requestedLyrics: String?
+  private var lyricsUpdate: Task<Void, Never>?
+  private var progressAnchor: Date?
   private var downloads: Activity<DownloadsActivityAttributes>?
   private var downloadsState: DownloadsActivityAttributes.ContentState?
   private var downloadsFailedAt = Date.distantPast
@@ -51,7 +53,7 @@ final class LiveActivityController {
       endLyrics()
       return
     }
-    if let activity = lyrics, activity.activityState != .active {
+    if let activity = lyrics, activity.activityState == .ended || activity.activityState == .dismissed {
       lyrics = nil
       lyricsState = nil
       lyricsSuppressed = true
@@ -72,12 +74,16 @@ final class LiveActivityController {
     lyricsState = state
     if let activity = lyrics {
       let handle = ActivityHandle(activity: activity)
-      Task { await handle.update(state) }
+      let previous = lyricsUpdate
+      lyricsUpdate = Task {
+        await previous?.value
+        await handle.update(state, relevance: 50)
+      }
     } else if foreground, Date().timeIntervalSince(lyricsFailedAt) > 5 {
       do {
         lyrics = try Activity.request(
           attributes: LyricsActivityAttributes(name: "lyrics"),
-          content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+          content: ActivityContent(state: state, staleDate: nil, relevanceScore: 50), pushType: nil)
       } catch {
         lyricsFailedAt = Date()
         lyricsState = nil
@@ -91,18 +97,35 @@ final class LiveActivityController {
     let lines = app.lyricsBelong(to: song) ? app.playerLyrics : []
     var line = ""
     var next = ""
+    var previous = ""
     if app.settings.syncedLyrics, lines.contains(where: { $0.time > 0 }) {
       let elapsed = player.isPlaying ? min(Date.now.timeIntervalSince(player.positionSampledAt), 1.5) : 0
       let position = app.settings.adjustedLyricsPosition(player.position + elapsed)
       if let index = LyricTiming.activeRows(lines, position: position).last {
         line = lines[index].text
+        previous = lines[..<index].last(where: { !$0.isGap })?.text ?? ""
         next = lines[(index + 1)...].first(where: { !$0.isGap })?.text ?? ""
       } else {
         next = lines.first(where: { !$0.isGap })?.text ?? ""
       }
     }
+    var start: Date?
+    var end: Date?
+    if player.isPlaying, player.duration > 0 {
+      let wanted = Date.now.addingTimeInterval(-player.position)
+      if let anchor = progressAnchor, abs(anchor.timeIntervalSince(wanted)) < 2.5 {
+        start = anchor
+      } else {
+        start = wanted
+        progressAnchor = wanted
+      }
+      end = start?.addingTimeInterval(player.duration)
+    } else {
+      progressAnchor = nil
+    }
     return LyricsActivityAttributes.ContentState(
-      title: song.title, artist: song.artist, line: line, nextLine: next, isPlaying: player.isPlaying)
+      title: song.title, artist: song.artist, line: line, nextLine: next, previousLine: previous,
+      isPlaying: player.isPlaying, progressStart: start, progressEnd: end)
   }
 
   private func endLyrics() {
@@ -178,7 +201,7 @@ final class LiveActivityController {
         Task { await handle.end(state, dismissAfter: dismissAt) }
       } else {
         let handle = ActivityHandle(activity: activity)
-        Task { await handle.update(state) }
+        Task { await handle.update(state, relevance: 100) }
       }
     } else if finished {
       batch = []
@@ -187,7 +210,7 @@ final class LiveActivityController {
       do {
         downloads = try Activity.request(
           attributes: DownloadsActivityAttributes(name: "downloads"),
-          content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+          content: ActivityContent(state: state, staleDate: nil, relevanceScore: 100), pushType: nil)
       } catch {
         downloadsFailedAt = Date()
         downloadsState = nil

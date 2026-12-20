@@ -7,7 +7,10 @@ struct LyricsActivityAttributes: ActivityAttributes {
     var artist: String
     var line: String
     var nextLine: String
+    var previousLine: String = ""
     var isPlaying: Bool
+    var progressStart: Date? = nil
+    var progressEnd: Date? = nil
   }
   var name: String
 }

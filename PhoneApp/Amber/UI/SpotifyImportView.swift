@@ -1,6 +1,11 @@
 import SwiftUI
 
+enum ImportPlatform: Sendable {
+  case spotify, appleMusic
+}
+
 struct SpotifyImportView: View {
+  var platform: ImportPlatform = .spotify
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
 
@@ -28,13 +33,13 @@ struct SpotifyImportView: View {
       List {
         if rows.isEmpty {
           Section {
-            TextField("Spotify playlist link", text: $input)
+            TextField(platform == .spotify ? "Spotify playlist link" : "Apple Music playlist link", text: $input)
               .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
             Button("Load Playlist") { load() }
               .disabled(loading || input.trimmingCharacters(in: .whitespaces).isEmpty)
             if loading { ProgressView() }
           } footer: {
-            Text("Paste the link of a public Spotify playlist. Each track is matched with a song on YouTube Music.")
+            Text(platform == .spotify ? "Paste the link of a public Spotify playlist. Each track is matched with a song on YouTube Music." : "Paste the link of a public Apple Music playlist. Each track is matched with a song on YouTube Music.")
           }
           if let error { Section { Text(error).foregroundStyle(.red) } }
         } else {
@@ -58,7 +63,7 @@ struct SpotifyImportView: View {
           }
         }
       }
-      .navigationTitle(Text("Import from Spotify"))
+      .navigationTitle(Text(platform == .spotify ? "Import from Spotify" : "Import from Apple Music"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -92,9 +97,10 @@ struct SpotifyImportView: View {
     error = nil
     loading = true
     let link = input
+    let source = platform
     task = Task {
       do {
-        let playlist = try await SpotifyImport.playlist(link)
+        let playlist = source == .spotify ? try await SpotifyImport.playlist(link) : try await AppleMusicImport.playlist(link)
         guard !Task.isCancelled else { return }
         name = playlist.name
         rows = playlist.tracks.enumerated().map { Row(id: $0.offset, track: $0.element) }

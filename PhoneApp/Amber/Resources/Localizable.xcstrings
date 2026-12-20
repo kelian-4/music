@@ -3247,6 +3247,176 @@
         }
       }
     },
+    "Play Next on Swipe": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire ensuite en glissant"
+          }
+        }
+      }
+    },
+    "Hide Volume Bar": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer la barre de volume"
+          }
+        }
+      }
+    },
+    "Download over Wi-Fi Only": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger en Wi-Fi uniquement"
+          }
+        }
+      }
+    },
+    "Clear Song Cache": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider le cache des morceaux"
+          }
+        }
+      }
+    },
+    "Full-Screen Cover Art": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pochette plein écran"
+          }
+        }
+      }
+    },
+    "Animated Cover Art": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pochette animée"
+          }
+        }
+      }
+    },
+    "Play Animated Cover over Cellular": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire la pochette animée en données mobiles"
+          }
+        }
+      }
+    },
+    "Synced Lyrics": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paroles synchronisées"
+          }
+        }
+      }
+    },
+    "Blur Unfocused Lyrics": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flouter les paroles hors focus"
+          }
+        }
+      }
+    },
+    "Lyrics Sources": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources des paroles"
+          }
+        }
+      }
+    },
+    "Reduce Animation": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire les animations"
+          }
+        }
+      }
+    },
+    "Reduce Dynamic Blur": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire le flou dynamique"
+          }
+        }
+      }
+    },
+    "Playback Speed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse de lecture"
+          }
+        }
+      }
+    },
+    "Import from Apple Music": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer depuis Apple Music"
+          }
+        }
+      }
+    },
+    "Apple Music playlist link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lien de la playlist Apple Music"
+          }
+        }
+      }
+    },
+    "Paste the link of a public Apple Music playlist. Each track is matched with a song on YouTube Music.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colle le lien d’une playlist Apple Music publique. Chaque titre est associé à un morceau de YouTube Music."
+          }
+        }
+      }
+    },
+    "That is not an Apple Music link.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas un lien Apple Music."
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {

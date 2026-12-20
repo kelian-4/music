@@ -32,7 +32,7 @@ struct SettingsView: View {
       } + [SettingsCardGroup(id: "effects-reset", title: nil, controls: [.resetAudio])])
         .compactMap { $0.filtered(by: query) }
     }
-    let sections = AmberSettingsSection.allCases.flatMap { section in
+    let sections = AmberSettingsSection.visible.flatMap { section in
       sectionGroups(section).compactMap { group in
         SettingsCardGroup(id: group.id, title: section.title, controls: group.controls)
           .filtered(by: query)
@@ -69,7 +69,7 @@ struct SettingsView: View {
     case .account: return [SettingsCardGroup(id: "account", title: nil, controls: [.account])]
     case .yourData:
       return [SettingsCardGroup(id: "data", title: nil, controls: [.libraryTransfer, .replay])]
-    case .advanced: return [SettingsCardGroup(id: "advanced", title: nil, controls: [.showNerdStats])]
+    case .advanced: return []
     case .about: return []
     }
   }
@@ -128,7 +128,7 @@ struct SettingsView: View {
 
   private var sectionList: some View {
     Section {
-      ForEach(AmberSettingsSection.allCases) { section in
+      ForEach(AmberSettingsSection.visible) { section in
         NavigationLink { sectionPage(section) } label: {
           Label {
             VStack(alignment: .leading, spacing: 2) {
@@ -436,6 +436,7 @@ private struct AccentColorSettingsView: View {
 enum AmberSettingsSection: String, CaseIterable, Identifiable {
   case sources, audioQuality, playback, downloads, appearance, account, advanced, yourData, about
   var id: String { rawValue }
+  static var visible: [AmberSettingsSection] { allCases.filter { $0 != .advanced } }
   var title: String {
     switch self {
     case .sources: "Sources"
@@ -507,32 +508,32 @@ private enum SettingsControl: Hashable, Identifiable {
   }
   var title: String {
     switch self {
-    case .account: "Account & integrations"
+    case .account: "Account & Integrations"
     case .sources: "Sources"
     case .autoplay: "Autoplay"
     case .musicHaptics: "Music Haptics"
     case .audioEffects: "Audio effects"
     case .effectsShortcut: "Show effects in player"
     case .resetAudio: "Reset audio settings"
-    case .speed: "Speed"
+    case .speed: "Playback Speed"
     case .pitch: "Pitch"
     case .theme: "Theme"
     case .accentColor: "Accent color"
-    case .reduceAnimation: "Reduce animation"
-    case .reduceBlur: "Reduce dynamic blur"
-    case .fullBleedArtwork: "Full-screen cover art"
-    case .animatedCanvas: "Animated cover art"
-    case .canvasOverCellular: "Play animated cover over cellular"
-    case .syncedLyrics: "Synced lyrics"
-    case .lyricsBlur: "Blur unfocused lyrics"
-    case .lyricsSources: "Lyrics sources"
+    case .reduceAnimation: "Reduce Animation"
+    case .reduceBlur: "Reduce Dynamic Blur"
+    case .fullBleedArtwork: "Full-Screen Cover Art"
+    case .animatedCanvas: "Animated Cover Art"
+    case .canvasOverCellular: "Play Animated Cover over Cellular"
+    case .syncedLyrics: "Synced Lyrics"
+    case .lyricsBlur: "Blur Unfocused Lyrics"
+    case .lyricsSources: "Lyrics Sources"
     case .downloads: "Downloads"
-    case .wifiOnlyDownloads: "Download over Wi-Fi only"
-    case .clearCache: "Clear song cache"
+    case .wifiOnlyDownloads: "Download over Wi-Fi Only"
+    case .clearCache: "Clear Song Cache"
     case .replay: "Replay"
     case .libraryTransfer: "Import / Export"
-    case .swipeToNext: "Play next on swipe"
-    case .hideVolumeBar: "Hide volume bar"
+    case .swipeToNext: "Play Next on Swipe"
+    case .hideVolumeBar: "Hide Volume Bar"
     case .showNerdStats: "Show stats for nerds"
     case .effect(let effect): effect.label
     }
@@ -776,7 +777,7 @@ private struct AccountIntegrationsSettingsView: View {
       } header: { Text("Scrobbling") }
       footer: { Text("Scrobble your listens to ListenBrainz.") }
     }
-    .navigationTitle("Account & integrations").navigationBarTitleDisplayMode(.large)
+    .navigationTitle("Account & Integrations").navigationBarTitleDisplayMode(.large)
     .fullScreenCover(isPresented: $showLogin) { YouTubeLoginView() }
     .task(id: app.signedIn) { await app.loadAccount() }
     .alert("Sign out?", isPresented: $confirmSignOut) {
