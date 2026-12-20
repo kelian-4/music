@@ -3417,6 +3417,156 @@
         }
       }
     },
+    "Account": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte"
+          }
+        }
+      }
+    },
+    "Show my playlists": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher mes playlists"
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se déconnecter"
+          }
+        }
+      }
+    },
+    "Imports your own playlists and liked songs, private ones included. This uses the website’s session and is not an official connection, so it can stop working.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importe tes propres playlists et titres aimés, privés compris. Utilise la session du site et n’est pas une connexion officielle : elle peut cesser de fonctionner."
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier"
+          }
+        }
+      }
+    },
+    "Import from export file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer depuis un fichier d’export"
+          }
+        }
+      }
+    },
+    "Open the JSON or CSV files from your data export. Unzip the archive in Files first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre les fichiers JSON ou CSV de ton export de données. Décompresse d’abord l’archive dans Fichiers."
+          }
+        }
+      }
+    },
+    "Your library": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bibliothèque"
+          }
+        }
+      }
+    },
+    "Liked Songs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titres aimés"
+          }
+        }
+      }
+    },
+    "Library Songs": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titres de la bibliothèque"
+          }
+        }
+      }
+    },
+    "No tracks were found in that file.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun titre trouvé dans ce fichier."
+          }
+        }
+      }
+    },
+    "Sign in. Amber keeps the session the site stores, never your password.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecte-toi. Amber garde la session que le site stocke, jamais ton mot de passe."
+          }
+        }
+      }
+    },
+    "Spotify refused the session. Sign in again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify a refusé la session. Reconnecte-toi."
+          }
+        }
+      }
+    },
+    "Apple Music refused the session. Sign in again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music a refusé la session. Reconnecte-toi."
+          }
+        }
+      }
+    },
+    "Apple Music": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Music"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {

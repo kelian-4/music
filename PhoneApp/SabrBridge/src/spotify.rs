@@ -8,7 +8,7 @@ const EMBED_LIMIT: usize = 100;
 const PAGE: usize = 100;
 const PATHFINDER: &str = "https://api-partner.spotify.com/pathfinder/v1/query";
 const FETCH_HASH: &str = "19ff1327c29e99c208c86d7a9d8f1929cfdf3d3202a0ff4253c821f1901aa94d";
-const BROWSER_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+pub(crate) const BROWSER_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const MATCH_CONFIDENCE: f64 = 0.78;
 const PLAUSIBLE_CONFIDENCE: f64 = 0.50;
 const TITLE_CONFIDENCE: f64 = 0.80;
@@ -141,7 +141,7 @@ pub fn pathfinder_page(body: &Value) -> (Vec<Track>, usize, Option<usize>) {
     (tracks, items.len(), total)
 }
 
-fn track_json(track: &Track) -> Value {
+pub(crate) fn track_json(track: &Track) -> Value {
     json!({"title": track.title, "artists": track.artists, "durationMs": track.duration_ms, "album": track.album})
 }
 
@@ -425,14 +425,14 @@ pub fn best_match(track: &Track, candidates: &[Value]) -> Value {
     }
 }
 
-unsafe fn text(pointer: *const c_char) -> String {
+pub(crate) unsafe fn text(pointer: *const c_char) -> String {
     if pointer.is_null() {
         return String::new();
     }
     CStr::from_ptr(pointer).to_string_lossy().into_owned()
 }
 
-fn reply(value: Value) -> *mut c_char {
+pub(crate) fn reply(value: Value) -> *mut c_char {
     CString::new(value.to_string().replace('\0', "")).map(CString::into_raw).unwrap_or(std::ptr::null_mut())
 }
 

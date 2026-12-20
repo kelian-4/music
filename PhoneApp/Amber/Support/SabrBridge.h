@@ -14,5 +14,6 @@ char *amber_webdav_list(const char *base, const char *user, const char *password
 void amber_webdav_free(char *pointer);
 char *amber_spotify_playlist(const char *input);
 char *amber_spotify_match(const char *request);
+char *amber_spotify_account(const char *request);
 void amber_spotify_free(char *pointer);
 #endif
