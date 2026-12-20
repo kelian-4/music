@@ -121,7 +121,6 @@ fun LibraryScreen(
     deviceItems: List<ShelfItem>,
     /** The big "Library" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
-    hidePodcastsShelf: Boolean = false,
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val pinnedCards by AppUi.host.pinnedItems.collectAsStateWithLifecycle()
@@ -226,7 +225,7 @@ fun LibraryScreen(
                             )
                         }
                     }
-                    shelves.filterNot { hidePodcastsShelf && it.title == "Podcasts" }.forEach { shelf ->
+                    shelves.forEach { shelf ->
                         item(key = "shelf:${shelf.title}") {
                             if (shelf.title == PLAYLISTS) {
                                 val folders by AppUi.host.playlistFolders.collectAsStateWithLifecycle()
