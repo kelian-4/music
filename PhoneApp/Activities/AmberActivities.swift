@@ -93,12 +93,21 @@ struct LyricsLiveActivity: Widget {
       .glassActivityBackground()
     } dynamicIsland: { context in
       DynamicIsland {
-        DynamicIslandExpandedRegion(.center, priority: 1) {
-          Text(context.state.line.isEmpty ? "♪" : context.state.line)
-            .font(.headline).lineLimit(2).frame(maxWidth: .infinity)
+        DynamicIslandExpandedRegion(.leading) {
+          Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
+            .font(.title2)
         }
-        DynamicIslandExpandedRegion(.bottom) {
-          MiniPlayer(state: context.state)
+        DynamicIslandExpandedRegion(.center) {
+          VStack(alignment: .leading, spacing: 1) {
+            Text(context.state.line.isEmpty ? context.state.title : context.state.line)
+              .font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(context.state.title + " · " + context.state.artist)
+              .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          CompactProgress(state: context.state)
         }
       } compactLeading: {
         Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
@@ -136,17 +145,22 @@ struct DownloadsLiveActivity: Widget {
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           Image(systemName: context.state.finished ? "checkmark.circle.fill" : "arrow.down.circle.fill")
+            .font(.title2)
+        }
+        DynamicIslandExpandedRegion(.center) {
+          VStack(alignment: .leading, spacing: 1) {
+            Text(context.state.finished ? "Downloads finished" : "Downloading")
+              .font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(context.state.current.isEmpty ? "\(context.state.completed) of \(context.state.total)" : context.state.current)
+              .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Text("\(context.state.completed) of \(context.state.total)").font(.caption)
-        }
-        DynamicIslandExpandedRegion(.bottom) {
-          VStack(alignment: .leading, spacing: 4) {
-            ProgressView(value: context.state.fraction).tint(.primary)
-            if !context.state.current.isEmpty && !context.state.finished {
-              Text(context.state.current).font(.caption).lineLimit(1)
-            }
-          }
+          ProgressView(value: context.state.fraction)
+            .progressViewStyle(.circular)
+            .tint(.white)
+            .frame(width: 26, height: 26)
         }
       } compactLeading: {
         Image(systemName: context.state.finished ? "checkmark.circle.fill" : "arrow.down.circle.fill")
