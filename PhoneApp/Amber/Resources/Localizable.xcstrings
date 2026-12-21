@@ -4017,6 +4017,56 @@
         }
       }
     },
+    "Spotify Client ID": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client ID Spotify"
+          }
+        }
+      }
+    },
+    "Sign in with Spotify": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter avec Spotify"
+          }
+        }
+      }
+    },
+    "Enter the Spotify Client ID first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisis d’abord le Client ID Spotify."
+          }
+        }
+      }
+    },
+    "Sign in to Spotify first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecte-toi d’abord à Spotify."
+          }
+        }
+      }
+    },
+    "Spotify answered with an error (%lld).": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify a répondu par une erreur (%lld)."
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {

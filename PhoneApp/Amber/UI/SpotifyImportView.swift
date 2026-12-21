@@ -29,6 +29,7 @@ struct SpotifyImportView: View {
   @State private var signingIn = false
   @State private var pickingFile = false
   @State private var signedIn = false
+  @State private var clientID = SpotifyOAuth.clientID
 
   private var matched: [Song] { rows.compactMap { $0.status == "matched" ? $0.song : nil } }
   private var ambiguous: [Song] { rows.compactMap { $0.status == "ambiguous" ? $0.song : nil } }
@@ -53,7 +54,14 @@ struct SpotifyImportView: View {
                 .disabled(loadingEntries)
               Button("Sign out", role: .destructive) { signOut() }
             } else {
-              Button { signingIn = true } label: { Label("Sign in", systemImage: "person.crop.circle") }
+              if platform == .spotify {
+                TextField("Spotify Client ID", text: $clientID)
+                  .textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button { signInSpotify() } label: { Label("Sign in with Spotify", systemImage: "person.crop.circle") }
+                  .disabled(clientID.trimmingCharacters(in: .whitespaces).isEmpty)
+              } else {
+                Button { signingIn = true } label: { Label("Sign in", systemImage: "person.crop.circle") }
+              }
             }
             if loadingEntries { ProgressView() }
           } header: {
@@ -112,7 +120,7 @@ struct SpotifyImportView: View {
           }
         }
       }
-      .onAppear { signedIn = platform == .spotify ? SpotifyAccount.signedIn : AppleMusicAccount.signedIn }
+      .onAppear { signedIn = platform == .spotify ? SpotifyOAuth.signedIn : AppleMusicAccount.signedIn }
       .fullScreenCover(isPresented: $signingIn) {
         AccountLoginView(platform: platform) {
           signedIn = true
@@ -160,7 +168,7 @@ struct SpotifyImportView: View {
 
   private func signOut() {
     switch platform {
-    case .spotify: SpotifyAccount.store(nil)
+    case .spotify: SpotifyOAuth.signOut()
     case .appleMusic: AppleMusicAccount.store(nil)
     }
     signedIn = false
@@ -173,13 +181,27 @@ struct SpotifyImportView: View {
     let source = platform
     task = Task {
       do {
-        let list = source == .spotify ? try await SpotifyAccount.entries() : try await AppleMusicAccount.entries()
+        let list = source == .spotify ? try await SpotifyOAuth.entries() : try await AppleMusicAccount.entries()
         guard !Task.isCancelled else { return }
         entries = list
       } catch {
         self.error = error.localizedDescription
       }
       loadingEntries = false
+    }
+  }
+
+  private func signInSpotify() {
+    error = nil
+    SpotifyOAuth.clientID = clientID
+    task = Task {
+      do {
+        try await SpotifyOAuth.signIn()
+        signedIn = true
+        loadAccount()
+      } catch {
+        self.error = error.localizedDescription
+      }
     }
   }
 
