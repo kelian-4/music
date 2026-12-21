@@ -37,7 +37,7 @@ private struct CompactProgress: View {
         EmptyView()
       }
       .progressViewStyle(.circular)
-      .tint(.white)
+      .tint(Color(red: 0.98, green: 0.18, blue: 0.28))
       .frame(width: 22, height: 22)
     } else {
       Image(systemName: "music.note")
@@ -111,12 +111,14 @@ struct LyricsLiveActivity: Widget {
         }
       } compactLeading: {
         Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
+          .foregroundStyle(Color(red: 0.98, green: 0.18, blue: 0.28))
       } compactTrailing: {
         CompactProgress(state: context.state)
       } minimal: {
         Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
+          .foregroundStyle(Color(red: 0.98, green: 0.18, blue: 0.28))
       }
-      .keylineTint(.white)
+      .keylineTint(Color(red: 0.98, green: 0.18, blue: 0.28))
     }
   }
 }
@@ -164,11 +166,14 @@ struct DownloadsLiveActivity: Widget {
         }
       } compactLeading: {
         Image(systemName: context.state.finished ? "checkmark.circle.fill" : "arrow.down.circle.fill")
+          .foregroundStyle(Color(red: 0.98, green: 0.18, blue: 0.28))
       } compactTrailing: {
         Text("\(Int(context.state.fraction * 100))%").font(.caption2).monospacedDigit()
       } minimal: {
         Image(systemName: "arrow.down.circle")
+          .foregroundStyle(Color(red: 0.98, green: 0.18, blue: 0.28))
       }
+      .keylineTint(Color(red: 0.98, green: 0.18, blue: 0.28))
     }
   }
 }
