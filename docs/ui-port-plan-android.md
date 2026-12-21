@@ -105,3 +105,13 @@ Reference: MiniPlayer.phoneBody in RootView.swift, checked against MiniPlayer.kt
 | Title 16 semibold with -0.2 spacing, artist 13 | applied |
 | Next glyph 25 squashed to 0.85, 8 after the play button; swipe of 72 or more changes track; capsule edge at 10 % white | already identical |
 | Tablet mini player with the full transport row | to do |
+
+## Step 7: settings and search filters
+
+| Difference | Status |
+| --- | --- |
+| Search filters: plain text choices 16 apart, the selected one a filled capsule in the accent colour (15 semibold, 36 high, 12 side padding), hairline under the row, scrolls sideways | applied; Amber's pill segmented control is gone from search only |
+| Settings rows: minimum height 44 (Amber: 52) | applied |
+| Settings rows: icon 22, 14 to the text, title 17, subtitle 15 up to 5 lines | already identical |
+| Settings groups follow the system form list on iOS; Amber keeps its inset cards | kept |
+| Settings search field and the Audio effects sub-page | to do |

@@ -2610,8 +2610,8 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = ROW_INSET, vertical = 12.dp),
+            .heightIn(min = 44.dp)
+            .padding(horizontal = ROW_INSET, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconContent != null) {
