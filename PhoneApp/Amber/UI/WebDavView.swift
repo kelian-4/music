@@ -44,7 +44,7 @@ struct WebDavView: View {
       }
     }
     .navigationDestination(for: WebDavAlbum.self) { WebDavAlbumView(album: $0) }
-    .sheet(isPresented: $configuring, onDismiss: { Task { await store.load(force: true) } }) {
+    .fullScreenCover(isPresented: $configuring, onDismiss: { Task { await store.load(force: true) } }) {
       WebDavSettingsSheet(store: store)
     }
     .task { await store.load() }

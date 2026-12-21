@@ -70,7 +70,6 @@ final class NewReleaseNotifier {
 
   private func check() async {
     guard enabled, !running else { return }
-    if ConnectionCost.shared.isMetered == true { return }
     running = true
     defer { running = false }
 

@@ -139,7 +139,7 @@ struct MusicLibraryView: View {
                 }
               }
               Divider()
-              NavigationLink { ReplayView() } label: { Label("Replay", systemImage: "clock.arrow.circlepath") }
+              NavigationLink { ReplayScreen() } label: { Label("Replay", systemImage: "clock.arrow.circlepath") }
               NavigationLink(value: CatalogueDestination(id: "FEmusic_history")) {
                 Label("History", systemImage: "clock")
               }
@@ -152,8 +152,8 @@ struct MusicLibraryView: View {
         }
       }
       .sheet(isPresented: $creatingPlaylist) { NavigationStack { NewMusicPlaylistView() }.tint(app.accentColor) }
-      .sheet(isPresented: $importingSpotify) { SpotifyImportView() }
-      .sheet(isPresented: $importingAppleMusic) { SpotifyImportView(platform: .appleMusic) }
+      .fullScreenCover(isPresented: $importingSpotify) { SpotifyImportView() }
+      .fullScreenCover(isPresented: $importingAppleMusic) { SpotifyImportView(platform: .appleMusic) }
       .alert("Download Entire Library?", isPresented: $confirmingDownload) {
         Button("Cancel", role: .cancel) {}
         Button("Download") {

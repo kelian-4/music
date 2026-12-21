@@ -23,15 +23,7 @@ struct PodcastsView: View {
   }
 
   @ViewBuilder private var content: some View {
-    if !app.signedIn {
-      ContentUnavailableView {
-        Label("Podcasts", systemImage: "mic.fill")
-      } description: {
-        Text("Sign in to see the podcasts you follow.")
-      } actions: {
-        Button("Sign in", action: onSignIn).buttonStyle(.borderedProminent)
-      }
-    } else {
+    Group {
       switch app.podcasts {
       case .idle, .loading:
         ForEach(0..<3, id: \.self) { _ in ShelfSkeleton(hero: false) }

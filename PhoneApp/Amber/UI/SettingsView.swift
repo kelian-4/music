@@ -15,8 +15,6 @@ struct SettingsView: View {
   @State private var query = ""
   @State private var searchFocused = false
   @State private var showLibraryTransfer = false
-  @State private var discordLogin = false
-  @State private var discord = DiscordSession.shared
   @State private var newReleases = NewReleaseNotifier.shared.enabled
   var effectsOnly = false
   var onClose: (() -> Void)? = nil
@@ -83,19 +81,6 @@ struct SettingsView: View {
       ForEach(sectionGroups(section)) { group in settingsGroup(group) }
       if section == .account {
         Section {
-          if discord.signedIn {
-            Toggle("Discord Rich Presence", isOn: $discord.enabled)
-            Toggle("Show artist first", isOn: $discord.swapTitle)
-            Button("Sign out of Discord (\(discord.username ?? ""))", role: .destructive) { discord.signOut() }
-          } else {
-            Button("Sign in to Discord") { discordLogin = true }
-          }
-        } header: {
-          Text("Discord")
-        } footer: {
-          Text("Discord does not allow signing in this way and can suspend an account that does. Use it at your own risk.")
-        }
-        Section {
           NavigationLink("Listen Together") { ListenTogetherView() }
         } footer: {
           Text("Share a code and play the same music, in time")
@@ -128,7 +113,6 @@ struct SettingsView: View {
     .navigationTitle(LocalizedStringKey(section.title))
     .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $showLibraryTransfer) { LibraryTransferSettingsView() }
-    .sheet(isPresented: $discordLogin) { DiscordLoginView() }
     .onDisappear { app.save() }
   }
 
@@ -1034,7 +1018,7 @@ struct DownloadsView: View {
   var body: some View {
     DownloadedMusicView(initialCollectionID: initialCollectionID,
       onTransfers: hasTransfers ? { showTransfers = true } : nil)
-    .sheet(isPresented: $showTransfers) {
+    .fullScreenCover(isPresented: $showTransfers) {
       NavigationStack {
         DownloadTransfersView().toolbar {
           ToolbarItem(placement: .confirmationAction) {
@@ -1043,8 +1027,8 @@ struct DownloadsView: View {
         }
       }
     }
-    .sheet(isPresented: $showSettings) {
-      NavigationStack { SettingsView(showLogin: $showLogin) }
+    .fullScreenCover(isPresented: $showSettings) {
+      NavigationStack { SettingsView(showLogin: $showLogin, onClose: { showSettings = false }) }
     }
     .sheet(isPresented: $showLogin) { YouTubeLoginView() }
   }

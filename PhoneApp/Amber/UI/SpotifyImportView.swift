@@ -104,7 +104,7 @@ struct SpotifyImportView: View {
         }
       }
       .onAppear { signedIn = platform == .spotify ? SpotifyAccount.signedIn : AppleMusicAccount.signedIn }
-      .sheet(isPresented: $signingIn) {
+      .fullScreenCover(isPresented: $signingIn) {
         AccountLoginView(platform: platform) {
           signedIn = true
           loadAccount()

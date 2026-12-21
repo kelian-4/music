@@ -322,7 +322,7 @@ struct RootView: View {
       } message: {
         Text("This removes the song from your library. Your downloaded files and local imports are kept.")
       }
-      .sheet(isPresented: $settings) {
+      .fullScreenCover(isPresented: $settings) {
         NavigationStack { SettingsView(showLogin: $login, onClose: { settings = false }) }
       }.fullScreenCover(isPresented: $login) { YouTubeLoginView() }
       .onChange(of: miniPlayerDragActive) { wasActive, isActive in

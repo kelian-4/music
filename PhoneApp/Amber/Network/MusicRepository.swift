@@ -192,7 +192,18 @@ actor MusicRepository {
     InnertubeParser.home(try await api.browse("FEmusic_library_landing", requiresAccount: true))
   }
   func podcasts() async throws -> [HomeShelf] {
-    InnertubeParser.home(try await api.browse("FEmusic_library_non_music_audio", requiresAccount: true))
+    var shelves: [HomeShelf] = []
+    var failure: Error?
+    do {
+      let response = try await api.browse("FEmusic_library_non_music_audio_list", requiresAccount: true)
+      let page = InnertubeParser.catalogueShelf(response)
+      if !page.items.isEmpty { shelves.append(HomeShelf(title: String(localized: "Your Podcasts"), items: page.items)) }
+    } catch { failure = error }
+    do {
+      shelves += InnertubeParser.home(try await api.browse("FEmusic_non_music_audio"))
+    } catch { failure = failure ?? error }
+    if shelves.isEmpty, let failure { throw failure }
+    return shelves
   }
   func accountLibrarySongs() async throws -> MusicLibrary {
     async let added = librarySongPages("FEmusic_liked_videos")

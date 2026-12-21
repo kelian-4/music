@@ -5,79 +5,42 @@ import SwiftUI
 enum FeedKind { case home, explore }
 private enum ExploreDestination: Hashable { case categories }
 
-struct FeedView: View {
-  @Environment(AppModel.self) var app
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+struct ReplayEntrySection: View {
   @State private var replay: AnnualReplay?
   @State private var showReplayStories = false
   @State private var showReplayPlaylist = false
   @State private var replayPreview: UserPlaylist?
   @State private var openReplayPlaylistAfterStories = false
-  let kind: FeedKind
-  let onAccount: () -> Void
-  var onSignIn: () -> Void = {}
+
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 0) {
-        LazyVStack(alignment: .leading, spacing: 32) {
-          if kind == .home, let replay {
-            AnnualReplayHome(replay: replay, openStories: {
-              updateReplay()
-              showReplayStories = true
-            }, openPlaylist: {
-              updateReplay()
-              openReplayPlaylist()
-            })
-          }
-          content
-          if kind == .explore, case .value = app.explore {
-            NavigationLink(value: ExploreDestination.categories) {
-              HStack {
-                Text("Browse Categories").font(.system(size: 20, weight: .semibold))
-                Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold))
-                  .foregroundStyle(.tertiary)
-              }.padding(.horizontal, 20).padding(.vertical, 16)
-            }.buttonStyle(.plain).accessibilityIdentifier("browseCategories")
-          }
-        }
-      }.padding(.bottom, 28)
-    }.background(Color(.systemBackground))
-      .navigationTitle(Text(LocalizedStringKey(kind == .home ? "Home" : "New")))
-      .toolbarTitleDisplayMode(.inlineLarge)
-      .toolbar {
-        if UIDevice.current.userInterfaceIdiom != .pad {
-          ToolbarItem(placement: .topBarTrailing) { AccountButton(action: onAccount, inToolbar: true) }
-        }
-      }.fullScreenCover(isPresented: $showReplayStories, onDismiss: {
-        if openReplayPlaylistAfterStories {
-          openReplayPlaylistAfterStories = false
+    Group {
+      if let replay {
+        AnnualReplayHome(replay: replay, openStories: {
+          updateReplay()
+          showReplayStories = true
+        }, openPlaylist: {
+          updateReplay()
           openReplayPlaylist()
+        })
+      }
+    }
+    .task { updateReplay() }
+    .fullScreenCover(isPresented: $showReplayStories, onDismiss: {
+      if openReplayPlaylistAfterStories {
+        openReplayPlaylistAfterStories = false
+        openReplayPlaylist()
+      }
+    }) {
+      if let replay {
+        AnnualReplayStories(replay: replay) {
+          openReplayPlaylistAfterStories = true
+          showReplayStories = false
         }
-      }) {
-        if let replay {
-          AnnualReplayStories(replay: replay) {
-            openReplayPlaylistAfterStories = true
-            showReplayStories = false
-          }
-        }
-      }.navigationDestination(for: ExploreDestination.self) { _ in
-        ExploreView(onAccount: onAccount)
-      }.navigationDestination(isPresented: $showReplayPlaylist) {
-        if let replayPreview {
-          LocalPlaylistView(playlistID: replayPreview.id, preview: replayPreview)
-        }
-      }.task {
-      if kind == .home {
-        updateReplay()
-        await app.loadHome()
-      } else { await app.loadExplore() }
-    }.refreshable {
-      if kind == .home {
-        updateReplay()
-        await app.loadHome(force: true)
-      } else {
-        await app.loadExplore(force: true)
+      }
+    }
+    .navigationDestination(isPresented: $showReplayPlaylist) {
+      if let replayPreview {
+        LocalPlaylistView(playlistID: replayPreview.id, preview: replayPreview)
       }
     }
   }
@@ -118,6 +81,72 @@ struct FeedView: View {
       }
     #endif
     replay = ListeningHistory.shared.replay()
+  }
+}
+
+struct ReplayScreen: View {
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 24) {
+        ReplayEntrySection()
+        NavigationLink { ReplayView() } label: {
+          HStack {
+            Text("Listening details").font(.system(size: 20, weight: .semibold))
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(.tertiary)
+          }.padding(.horizontal, 20).padding(.vertical, 16)
+        }.buttonStyle(.plain)
+      }.padding(.bottom, 28)
+    }
+    .navigationTitle(Text("Replay"))
+    .navigationBarTitleDisplayMode(.inline)
+  }
+}
+
+struct FeedView: View {
+  @Environment(AppModel.self) var app
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let kind: FeedKind
+  let onAccount: () -> Void
+  var onSignIn: () -> Void = {}
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        LazyVStack(alignment: .leading, spacing: 32) {
+          content
+          if kind == .home { ReplayEntrySection() }
+          if kind == .explore, case .value = app.explore {
+            NavigationLink(value: ExploreDestination.categories) {
+              HStack {
+                Text("Browse Categories").font(.system(size: 20, weight: .semibold))
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold))
+                  .foregroundStyle(.tertiary)
+              }.padding(.horizontal, 20).padding(.vertical, 16)
+            }.buttonStyle(.plain).accessibilityIdentifier("browseCategories")
+          }
+        }
+      }.padding(.bottom, 28)
+    }.background(Color(.systemBackground))
+      .navigationTitle(Text(LocalizedStringKey(kind == .home ? "Home" : "New")))
+      .toolbarTitleDisplayMode(.inlineLarge)
+      .toolbar {
+        if UIDevice.current.userInterfaceIdiom != .pad {
+          ToolbarItem(placement: .topBarTrailing) { AccountButton(action: onAccount, inToolbar: true) }
+        }
+      }.navigationDestination(for: ExploreDestination.self) { _ in
+        ExploreView(onAccount: onAccount)
+      }.task {
+      if kind == .home {
+        await app.loadHome()
+      } else { await app.loadExplore() }
+    }.refreshable {
+      if kind == .home {
+        await app.loadHome(force: true)
+      } else {
+        await app.loadExplore(force: true)
+      }
+    }
   }
 
   @ViewBuilder var content: some View {

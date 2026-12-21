@@ -3837,6 +3837,26 @@
         }
       }
     },
+    "Your Podcasts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes podcasts"
+          }
+        }
+      }
+    },
+    "Listening details": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails d’écoute"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {

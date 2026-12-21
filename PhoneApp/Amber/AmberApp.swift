@@ -271,7 +271,6 @@ struct AmberApp: App {
   }
   @State private var player = makePlayerModel()
   @State private var liveActivities = LiveActivityController()
-  @State private var discordPresence = DiscordPresenceController()
 
   private static func makePlayerModel() -> PlayerModel {
     #if DEBUG
@@ -328,7 +327,6 @@ struct AmberApp: App {
         .preferredColorScheme(displayScheme)
         .tint(app.accentColor)
         .task { await liveActivities.run(app: app, player: player) }
-        .task { await discordPresence.run(player: player) }
         .task { PlayerBridge.shared.attach(player: player) }
         .task { ListenTogether.shared.attach(player: player) }
         .task { await WidgetPublisher.shared.run(player: player) }

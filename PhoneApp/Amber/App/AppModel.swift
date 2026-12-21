@@ -478,10 +478,6 @@ final class AppModel {
     }
   }
   func loadPodcasts(force: Bool = false) async {
-    guard signedIn else {
-      podcasts = .idle
-      return
-    }
     if !force {
       if case .value = podcasts { return }
       if case .loading = podcasts { return }
