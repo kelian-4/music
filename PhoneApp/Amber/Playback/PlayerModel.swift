@@ -2020,7 +2020,7 @@ final class PlayerModel {
       let session = AVAudioSession.sharedInstance()
 
 
-      let options: AVAudioSession.CategoryOptions = []
+      let options: AVAudioSession.CategoryOptions = AmberPrefs.mixWithOthers() ? [.mixWithOthers] : []
       if session.category != .playback || session.mode != .default || session.categoryOptions != options {
         try session.setCategory(.playback, mode: .default, options: options)
       }

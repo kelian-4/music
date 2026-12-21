@@ -102,6 +102,7 @@ struct SettingsView: View {
         Section { NavigationLink("Equalizer") { EqualizerView() } }
       }
       if section == .playback { CrossfadeSection() }
+      AmberExtraSettings(section: section)
       if section == .yourData { SettingsBackupSection() }
       if section == .about {
         Section {

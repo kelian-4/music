@@ -341,6 +341,7 @@ struct AmberApp: App {
     .onChange(of: scenePhase, initial: true) { _, phase in
       app.setAccountSyncActive(phase != .background)
       player.setAppInBackground(phase == .background)
+      if phase == .background, AmberPrefs.stopWhenBackgrounded() { player.pause() }
       CrashDiagnostics.shared.setForeground(phase == .active)
       if phase == .inactive { player.savePlaybackCheckpoint() }
       if phase == .active { Task { await NewReleaseNotifier.shared.checkIfDue() } }

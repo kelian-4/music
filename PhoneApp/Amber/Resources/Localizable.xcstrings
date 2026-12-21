@@ -3857,6 +3857,106 @@
         }
       }
     },
+    "Play Alongside Other Apps": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire en même temps que d’autres apps"
+          }
+        }
+      }
+    },
+    "Keep playing when another app plays audio": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer quand une autre app joue du son"
+          }
+        }
+      }
+    },
+    "Stop When Backgrounded": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter en arrière-plan"
+          }
+        }
+      }
+    },
+    "Pause playback when you leave the app": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre en pause quand tu quittes l’app"
+          }
+        }
+      }
+    },
+    "Clear Image Cache": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider le cache d’images"
+          }
+        }
+      }
+    },
+    "App Language": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue de l’app"
+          }
+        }
+      }
+    },
+    "Opens the system settings, where you can choose the language for Amber": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre les réglages système pour choisir la langue d’Amber"
+          }
+        }
+      }
+    },
+    "GitHub": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub"
+          }
+        }
+      }
+    },
+    "Open-source licenses": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licences open source"
+          }
+        }
+      }
+    },
+    "Source code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code source"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {
