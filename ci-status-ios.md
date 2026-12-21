@@ -1,11 +1,11 @@
 # CI status
 
 - workflow: Build iOS (unsigned IPA)
-- run: 50805607497
+- run: 50808221145
 - branch: feat/ios-amber
-- commit: eafba5a002f03bbaf82f9622dd079889e9caa731
+- commit: 008c2c938b07c188a2d81e148e8a3819d9c824ba
 - event: push
-- written: 2026-12-21T13:08:55Z
+- written: 2026-12-21T13:22:06Z
 
 | job | result |
 | --- | --- |
@@ -16,8 +16,8 @@
 <details><summary>ios (success)</summary>
 
 ```
-Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/44f33197-2a1d-4460-855c-7ab6bc1d9018/.gitconfig'
-Temporarily overriding HOME='/Users/runner/work/_temp/44f33197-2a1d-4460-855c-7ab6bc1d9018' before making global git config changes
+Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/ccbaf3dc-9ddf-4886-bf3e-6518fc12ac34/.gitconfig'
+Temporarily overriding HOME='/Users/runner/work/_temp/ccbaf3dc-9ddf-4886-bf3e-6518fc12ac34' before making global git config changes
 Adding repository directory to the temporary git global config as a safe directory
 [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/music/music
 [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
@@ -29,7 +29,7 @@ http.https://github.com/.extraheader
 [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
 [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
 Cleaning up orphan processes
-Terminate orphan process: pid (2366) (java)
+Terminate orphan process: pid (2411) (java)
 ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 ```
 
