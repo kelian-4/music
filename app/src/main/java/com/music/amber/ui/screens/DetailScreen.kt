@@ -195,12 +195,12 @@ private const val ARTIST_ROW_MAX_ITEMS = 5
 private const val ARTIST_PHOTO_RATIO = 0.95f
 
 /** The framed sleeve on a release page, as a fraction of the page width. */
-private const val SLEEVE_FRACTION = 0.76f
+private const val SLEEVE_FRACTION = 2f / 3f
 
 /** ...and of its height, so a landscape window still shows the title under it. */
 private const val SLEEVE_MAX_HEIGHT = 0.5f
 
-private val SLEEVE_SHAPE = RoundedCornerShape(12.dp)
+private val SLEEVE_SHAPE = RoundedCornerShape(7.dp)
 private val SLEEVE_SHADOW = 18.dp
 
 /**
@@ -218,7 +218,7 @@ private const val FULL_BLEED_FADE_FRACTION = 0.42f
 private val FULL_BLEED_TITLE_OVERLAP = 44.dp
 
 /** Shuffle and Add to Library either side of the release page's Play pill. */
-private val RELEASE_SIDE_BUTTON = 50.dp
+private val RELEASE_SIDE_BUTTON = 48.dp
 private val RELEASE_ACTION_GAP = 14.dp
 
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
@@ -1043,7 +1043,11 @@ private fun ReleaseHeader(
         Spacer(Modifier.height(20.dp))
         Text(
             text = page.title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontSize = 21.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.sp,
+            ),
             color = palette.onBackground,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -1051,12 +1055,12 @@ private fun ReleaseHeader(
             modifier = Modifier.padding(horizontal = HEADER_GUTTER),
         )
         if (credit.isNotBlank()) {
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = credit,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Normal,
-                    fontSize = 19.sp,
+                    fontSize = 20.sp,
                 ),
                 color = palette.onBackgroundVariant,
                 textAlign = TextAlign.Center,
@@ -1092,7 +1096,7 @@ private fun ReleaseHeader(
             // Only where YouTube said the release can be saved and the caller
             // is willing to take the write — see [onToggleLibrary].
             val library = page.library?.takeIf { onToggleLibrary != null }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier
                     .widthIn(max = RELEASE_ACTIONS_MAX_WIDTH)

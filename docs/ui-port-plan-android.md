@@ -76,3 +76,19 @@ Reference: FeedViews.swift (ShelfView, MediaCard), checked against HomeScreen.kt
 | Home column rows (NewMusicSongRow): artwork 48 with radius 4 (was 7), title 16 regular, subtitle 13 with 1 between, row height 56 | applied to CompactTrackRow |
 | Row options button: horizontal ellipsis, 18 | applied to RowMoreButton, so every row that uses it changes |
 | Song list rows (SongRow): artwork 54 with radius 9 (52 and 8 in search), title 16 medium, artist 14, duration 12 medium, 40 x 48 menu | to do |
+
+## Step 6: search and detail
+
+Reference: SearchView.swift (SearchSongResultRow, browseRow, suggestions) and DetailView.swift (ReleaseDetailView.phoneReleaseHeader, ReleaseTrackRow), SongRow in FeedViews.swift.
+
+| Difference | Status |
+| --- | --- |
+| List song rows (SongRow): artwork 54 with radius 9, 12 to the text, title 16 medium, duration 12 medium, no gap between title and artist | applied to the shared row |
+| The current track is marked only by the artwork overlay (waveform and dimming) or the waveform in the number slot; no tinted title, no trailing icon, no tinted background | applied to the shared row; selection still tints |
+| Search result rows: artwork 56 (100 wide for video) with radius 4, 12 to the text, title 16 regular, subtitle 13, 10 above and below, 20 on the left | applied to song rows, typeahead rows and browse rows (artist circle, chevron 14 at the end) |
+| Search suggestion rows: minimum height 52, icon 18 then 8, text 16 | applied; the fill arrow stays |
+| Album page header: sleeve 2/3 of the width with radius 7, title 21 semibold, artist 20, 4 between lines, 16 before the actions, circles 48 | applied; Amber's shadow, canvas, library toggle and download-all stay |
+| Album page "immersive" header (full-bleed artwork) and tablet header | to do |
+| Search filter chips (selected: filled capsule in the accent colour, 15 semibold, 36 high) and dividers inset 88 | to do |
+| Search category grid (two columns, 12 apart, 20 side padding) | to do |
+| Detail track rows (ReleaseTrackRow) | to do |

@@ -37,9 +37,7 @@ import kotlin.math.sin
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -503,11 +501,11 @@ private fun SongRowContent(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val titleColor by animateColorAsState(
-        targetValue = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground,
+        targetValue = MaterialTheme.colorScheme.onBackground,
         label = "song row title",
     )
     val activeBackground by animateColorAsState(
-        targetValue = if ((isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
+        targetValue = if (selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
         label = "song row background",
     )
     // A Spotify track still being matched to a YouTube Music song, or one that
@@ -525,7 +523,12 @@ private fun SongRowContent(
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .contextClick(onMore ?: onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            .padding(
+                start = if (searchPlayingStyle) 20.dp else PAGE_GUTTER,
+                end = PAGE_GUTTER,
+                top = if (searchPlayingStyle) 10.dp else 4.dp,
+                bottom = if (searchPlayingStyle) 10.dp else 4.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (trackNumber != null) {
@@ -536,15 +539,8 @@ private fun SongRowContent(
                 Modifier.width(TRACK_NUMBER_WIDTH).height(52.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (searchPlayingStyle && isCurrent && isPlaying) {
-                    PlaybackWaveform(playing = true)
-                } else if (isCurrent) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(Res.string.now_playing),
-                        tint = activeTint,
-                        modifier = Modifier.size(22.dp),
-                    )
+                if (isCurrent) {
+                    PlaybackWaveform(playing = isPlaying)
                 } else {
                     Text(
                         text = "$trackNumber",
@@ -555,33 +551,35 @@ private fun SongRowContent(
                 }
             }
         } else {
-            Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
+            val artSize = if (searchPlayingStyle) 56.dp else 54.dp
+            val artShape = RoundedCornerShape(if (searchPlayingStyle) 4.dp else 9.dp)
+            Box(Modifier.trackArtSize(artSize, song.isVideo)) {
                 AsyncImage(
                     model = com.music.amber.ui.player.rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(artShape)
+                        .thumbnailBorder(artShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
-                if (searchPlayingStyle) {
-                    PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(8.dp))
-                }
+                PlaybackArtworkOverlay(isCurrent, isPlaying, artShape)
             }
         }
         // A number is followed by the page gutter again, so the gap from the
         // screen edge to the number and from the number to the title match,
         // whatever its digit count.
-        Spacer(Modifier.width(if (trackNumber == null) 14.dp else PAGE_GUTTER))
+        Spacer(Modifier.width(if (trackNumber != null) PAGE_GUTTER else 12.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (searchPlayingStyle) FontWeight.Normal else FontWeight.Medium,
+                ),
                 color = titleColor,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(if (searchPlayingStyle) 2.dp else 0.dp))
             val subtitle = listOfNotNull(
                 song.artist.takeIf { it.isNotBlank() },
                 song.downloadFormat,
@@ -616,15 +614,6 @@ private fun SongRowContent(
                 modifier = Modifier.size(20.dp),
             )
         }
-        if (isCurrent && trackNumber == null && !searchPlayingStyle) {
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                contentDescription = stringResource(Res.string.now_playing),
-                tint = activeTint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
         if (matching) {
             Spacer(Modifier.width(8.dp))
             CircularProgressIndicator(
@@ -637,7 +626,7 @@ private fun SongRowContent(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     color = subtitleColor,
                 )
             }
