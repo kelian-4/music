@@ -92,3 +92,16 @@ Reference: SearchView.swift (SearchSongResultRow, browseRow, suggestions) and De
 | Search filter chips (selected: filled capsule in the accent colour, 15 semibold, 36 high) and dividers inset 88 | to do |
 | Search category grid (two columns, 12 apart, 20 side padding) | to do |
 | Detail track rows (ReleaseTrackRow) | to do |
+
+## Step 7: mini player
+
+Reference: MiniPlayer.phoneBody in RootView.swift, checked against MiniPlayer.kt (the floating capsule). The glass bar's docked accessory (GlassNavBar.kt) was not changed.
+
+| Difference | Status |
+| --- | --- |
+| Artwork 30 with radius 5 and a hairline border, 10 before the text (Amber: 40, radius 8) | applied; the video cover is 53 wide |
+| Vertical padding 4, so the bar is 48 high (Amber: 8 and 56) | applied |
+| Play and pause glyph 23 in a 40 slot (Amber: 32); loading spinner scaled to match | applied |
+| Title 16 semibold with -0.2 spacing, artist 13 | applied |
+| Next glyph 25 squashed to 0.85, 8 after the play button; swipe of 72 or more changes track; capsule edge at 10 % white | already identical |
+| Tablet mini player with the full transport row | to do |
