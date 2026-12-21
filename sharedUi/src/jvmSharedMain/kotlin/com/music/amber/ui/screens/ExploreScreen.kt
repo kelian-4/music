@@ -215,6 +215,9 @@ fun MoodGenreSleeve(
     }
 }
 
+internal fun moodBaseColor(item: MoodGenre): Color =
+    lerp(item.stripeColor?.let { Color(it.toInt()) } ?: fallbackMoodColor(item.title), Color.Black, .08f)
+
 private class MoodTone(val stripe: Color, val placeholder: Color, val duotone: ColorFilter)
 
 private fun moodTone(item: MoodGenre): MoodTone {

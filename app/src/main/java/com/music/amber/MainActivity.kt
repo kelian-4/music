@@ -561,7 +561,7 @@ private fun AmberApp(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
-        if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
+        if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH) viewModel.onExploreShown()
     }
     /**
      * Whether the player's sheet is up. The player is always a full-screen
@@ -3542,6 +3542,8 @@ private fun AmberApp(
                                 }
                             }
                             TAB_SEARCH -> SearchScreen(
+                                categories = (exploreState as? UiState.Success)?.data.orEmpty().flatMap { it.items },
+                                onCategoryClick = viewModel::openMoodGenre,
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
                                 filter = filter,

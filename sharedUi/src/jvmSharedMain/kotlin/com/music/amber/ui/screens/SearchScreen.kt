@@ -72,6 +72,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import coil3.compose.AsyncImage
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.aspectRatio
+import com.music.amber.data.model.MoodGenre
 import com.music.amber.data.model.BrowseItem
 import com.music.amber.data.model.BrowseType
 import com.music.amber.data.model.ROW_ART_PX
@@ -129,6 +134,8 @@ fun SearchScreen(
     onHistoryClick: (SearchHistoryEntity) -> Unit,
     onHistoryRemove: (String) -> Unit,
     onHistoryClear: () -> Unit,
+    categories: List<MoodGenre> = emptyList(),
+    onCategoryClick: (MoodGenre) -> Unit = {},
     /** Long-press handler for typeahead rows — opens the song actions sheet. */
     onTypeaheadLongPress: ((Song) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -304,19 +311,22 @@ fun SearchScreen(
                         )
                     }
                 }
-                results == null -> if (history.isEmpty()) {
-                    item { MessageState(stringResource(Res.string.search_empty)) }
-                } else {
-                    recentSearches(
-                        history = history,
-                        currentSong = currentSong,
-                        isPlaying = isPlaying,
-                        onClick = onHistoryClick,
-                        onSongLongPress = onSongLongPress,
-                        onRemove = onHistoryRemove,
-                        onClear = onHistoryClear,
-                        onSongSwipe = onSongSwipe,
-                    )
+                results == null -> {
+                    if (history.isEmpty()) {
+                        if (categories.isEmpty()) item { MessageState(stringResource(Res.string.search_empty)) }
+                    } else {
+                        recentSearches(
+                            history = history,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            onClick = onHistoryClick,
+                            onSongLongPress = onSongLongPress,
+                            onRemove = onHistoryRemove,
+                            onClear = onHistoryClear,
+                            onSongSwipe = onSongSwipe,
+                        )
+                    }
+                    searchCategoryGrid(categories, onCategoryClick)
                 }
                 results is UiState.Loading -> songListSkeleton(circular = filter == SearchFilter.ARTISTS)
                 results is UiState.Error -> item { MessageState(results.message) }
@@ -424,6 +434,64 @@ private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List
         SearchSection("Playlists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.PLAYLIST }),
         SearchSection("More", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.OTHER }),
     ).filter { it.rows.isNotEmpty() }
+}
+
+@Composable
+private fun LazyListScope.searchCategoryGrid(
+    categories: List<MoodGenre>,
+    onClick: (MoodGenre) -> Unit,
+) {
+    val rows = categories.distinctBy { it.browseId to it.params }.chunked(2)
+    items(rows, key = { row -> "category:" + row.first().let { "${it.browseId}|${it.params}" } }) { row ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
+        ) {
+            row.forEach { item ->
+                SearchCategoryCard(item, { onClick(item) }, Modifier.weight(1f))
+            }
+            if (row.size < 2) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun SearchCategoryCard(item: MoodGenre, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val base = remember(item.stripeColor, item.title) { moodBaseColor(item) }
+    Box(
+        modifier = modifier
+            .aspectRatio(1.78f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(base)
+            .clickable(onClick = onClick),
+    ) {
+        item.thumbnailUrl?.let { artwork ->
+            AsyncImage(
+                model = artwork,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.36f)))),
+        )
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = FontWeight.SemiBold,
+                shadow = Shadow(Color.Black.copy(alpha = 0.35f), offset = Offset(0f, 1f), blurRadius = 6f),
+            ),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        )
+    }
 }
 
 @Composable

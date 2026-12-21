@@ -115,3 +115,12 @@ Reference: MiniPlayer.phoneBody in RootView.swift, checked against MiniPlayer.kt
 | Settings rows: icon 22, 14 to the text, title 17, subtitle 15 up to 5 lines | already identical |
 | Settings groups follow the system form list on iOS; Amber keeps its inset cards | kept |
 | Settings search field and the Audio effects sub-page | to do |
+
+## Step 6: detail rows and search categories
+
+| Difference | Status |
+| --- | --- |
+| Detail page track rows (ReleaseTrackRow): artwork 48 with radius 4, title 16, artist 13, row 56 high, no tint on the current track | applied to CompactSongRow; suggested rows take SongRow's values (artwork 54, radius 9, title 16 medium) |
+| Album track rows with a number in an 18 wide column and a 50 high row | to do |
+| Search page with nothing typed shows the category grid (two columns, 12 apart, 20 side padding; cards 1.78 wide, radius 14, full-width cover, title 16 semibold at the bottom left over a black gradient at 36 %) | applied; the categories come from Explore and are loaded when Search opens |
+| Explore category cards (stripe, duotone, radius 18, ratio 1.72) | already identical |
