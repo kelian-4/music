@@ -1503,4 +1503,12 @@
     <string name="like_removed">Like retiré</string>
     <string name="download_cancelled">Téléchargement annulé</string>
     <string name="rating_failed">Impossible de mettre à jour la note</string>
+    <string name="library_transfer_export">Exporter la bibliothèque</string>
+    <string name="library_transfer_export_subtitle">Enregistrer vos playlists dans un fichier qu\'Amber peut ouvrir sur un autre appareil</string>
+    <string name="library_transfer_import">Importer une bibliothèque</string>
+    <string name="library_transfer_import_subtitle">Ajouter les playlists d\'un fichier de bibliothèque Amber</string>
+    <string name="library_transfer_exported">%1$d playlists exportées</string>
+    <string name="library_transfer_imported">%1$d playlists importées</string>
+    <string name="library_transfer_nothing">Rien de nouveau à importer</string>
+    <string name="library_transfer_invalid">Ce fichier n\'est pas un export de bibliothèque Amber</string>
 </resources>

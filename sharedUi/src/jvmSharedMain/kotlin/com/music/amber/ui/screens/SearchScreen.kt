@@ -436,7 +436,6 @@ private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List
     ).filter { it.rows.isNotEmpty() }
 }
 
-@Composable
 private fun LazyListScope.searchCategoryGrid(
     categories: List<MoodGenre>,
     onClick: (MoodGenre) -> Unit,

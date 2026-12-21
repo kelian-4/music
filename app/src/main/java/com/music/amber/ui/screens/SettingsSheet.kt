@@ -170,6 +170,7 @@ import com.music.amber.data.settings.DownloadQuality
 import com.music.amber.data.settings.ThemeMode
 import com.music.amber.data.settings.AppFont
 import com.music.amber.data.settings.PlayerTheme
+import com.music.amber.data.LibraryTransfer
 import com.music.amber.data.stats.Backup
 import com.music.amber.playback.AudioCache
 import com.music.amber.ui.player.fullBleedArtworkAvailable
@@ -348,6 +349,7 @@ fun SettingsScreen(
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
+    var transferStatus by remember { mutableStateOf<String?>(null) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
     var showPerformanceConfirmation by remember { mutableStateOf(false) }
@@ -378,6 +380,39 @@ fun SettingsScreen(
      * means neither direction needs a storage permission, since the grant
      * arrives with the document they picked.
      */
+    val libraryExportPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { target ->
+        if (target == null) return@rememberLauncherForActivityResult
+        backupScope.launch {
+            transferStatus = LibraryTransfer.exportTo(context, target).fold(
+                onSuccess = { count -> context.getString(R.string.library_transfer_exported, count) },
+                onFailure = {
+                    context.getString(R.string.export_failed, it.message ?: context.getString(R.string.unknown_error))
+                },
+            )
+        }
+    }
+    val libraryImportPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { source ->
+        if (source == null) return@rememberLauncherForActivityResult
+        backupScope.launch {
+            transferStatus = LibraryTransfer.importFrom(context, source).fold(
+                onSuccess = { count ->
+                    if (count == 0) context.getString(R.string.library_transfer_nothing)
+                    else context.getString(R.string.library_transfer_imported, count)
+                },
+                onFailure = {
+                    if (it is LibraryTransfer.InvalidFile) {
+                        context.getString(R.string.library_transfer_invalid)
+                    } else {
+                        context.getString(R.string.export_failed, it.message ?: context.getString(R.string.unknown_error))
+                    }
+                },
+            )
+        }
+    }
     val exportPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { target ->
@@ -1589,6 +1624,24 @@ fun SettingsScreen(
                     title = importDataTitle,
                     subtitle = importStatus ?: stringResource(R.string.import_data_subtitle),
                     onClick = { confirmImport = true },
+                )
+            }
+            val libraryExportTitle = stringResource(R.string.library_transfer_export)
+            row(libraryExportTitle, "library", "playlists", "transfer") {
+                SettingsRow(
+                    icon = SfIcons.FileUpload,
+                    title = libraryExportTitle,
+                    subtitle = transferStatus ?: stringResource(R.string.library_transfer_export_subtitle),
+                    onClick = { libraryExportPicker.launch(LibraryTransfer.suggestedName()) },
+                )
+            }
+            val libraryImportTitle = stringResource(R.string.library_transfer_import)
+            row(libraryImportTitle, "library", "playlists", "transfer") {
+                SettingsRow(
+                    icon = SfIcons.FileDownload,
+                    title = libraryImportTitle,
+                    subtitle = stringResource(R.string.library_transfer_import_subtitle),
+                    onClick = { libraryImportPicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 )
             }
         }

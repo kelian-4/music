@@ -124,3 +124,16 @@ Reference: MiniPlayer.phoneBody in RootView.swift, checked against MiniPlayer.kt
 | Album track rows with a number in an 18 wide column and a 50 high row | to do |
 | Search page with nothing typed shows the category grid (two columns, 12 apart, 20 side padding; cards 1.78 wide, radius 14, full-width cover, title 16 semibold at the bottom left over a black gradient at 36 %) | applied; the categories come from Explore and are loaded when Search opens |
 | Explore category cards (stripe, duotone, radius 18, ratio 1.72) | already identical |
+
+## Step 8: library transfer
+
+Read: LibraryTransferSettingsView.swift, Models/LibraryTransfer.swift and Models/LibraryImportOperation.swift from the source, and the iOS Amber version of the same files (format name amber-library, version 1, source "amber").
+
+Decision: Android reads and writes the same amber-library version 1 JSON as iOS Amber, so a file moves between the two. The source's catalogue tracks, albums and pins have no Android counterpart; the on-device music library (songs and collections) does not exist on Android either, where the library is the YouTube account's.
+
+| Part | Status |
+| --- | --- |
+| Export: the local playlists (LocalPlaylistStore) as playlists with their tracks, plus an empty library block so the iOS reader accepts the file; tracks that are local files or add-on sources are left out | applied (Settings, Your data, Export library) |
+| Import: playlists from an amber-library file; a playlist with the same name and the same tracks as an existing one is skipped; the format, version, source and size (32 MB) are checked and a bad file is refused whole | applied (Settings, Your data, Import library) |
+| Account favourites, albums and pins in the file | not read or written: they live on the YouTube account on Android |
+| The transfer sheet and its progress (LibraryImportOperation) | not ported: the import is quick and runs in place |

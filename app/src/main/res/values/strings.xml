@@ -1377,4 +1377,12 @@
     <string name="like_removed">Like removed</string>
     <string name="download_cancelled">Download cancelled</string>
     <string name="rating_failed">Couldn\'t update the rating</string>
+    <string name="library_transfer_export">Export library</string>
+    <string name="library_transfer_export_subtitle">Save your playlists to a file Amber can open on another device</string>
+    <string name="library_transfer_import">Import library</string>
+    <string name="library_transfer_import_subtitle">Add the playlists from an Amber library file</string>
+    <string name="library_transfer_exported">Exported %1$d playlists</string>
+    <string name="library_transfer_imported">Imported %1$d playlists</string>
+    <string name="library_transfer_nothing">Nothing new to import</string>
+    <string name="library_transfer_invalid">That file isn\'t an Amber library export</string>
 </resources>

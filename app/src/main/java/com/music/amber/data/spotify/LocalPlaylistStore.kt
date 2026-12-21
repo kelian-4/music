@@ -72,6 +72,21 @@ object LocalPlaylistStore {
         return playlist
     }
 
+    fun importPlaylists(items: List<Pair<String, List<Song>>>): Int {
+        val existing = _playlists.value
+        val stamp = System.currentTimeMillis()
+        val fresh = items
+            .filterNot { (name, songs) ->
+                existing.any { it.title == name && it.songs.map(Song::videoId) == songs.map(Song::videoId) }
+            }
+            .mapIndexed { index, (name, songs) -> LocalPlaylist(id = "sp_local_${stamp}_$index", title = name, songs = songs) }
+        if (fresh.isEmpty()) return 0
+        val updated = fresh + existing
+        _playlists.value = updated
+        persist(updated)
+        return fresh.size
+    }
+
     fun deletePlaylist(id: String) {
         val updated = _playlists.value.filterNot { it.id == id || it.browseId == id || it.id == id.removePrefix("local:playlist:") }
         _playlists.value = updated

@@ -25,6 +25,12 @@ job_log() {
   printf '%s\n' "$logs" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r$//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' | tail -n "$2"
 }
 
+job_errors() {
+  local logs
+  logs=$(gh api --allow-escape-sequences "repos/$repo/actions/jobs/$1/logs" 2>&1 || true)
+  printf '%s\n' "$logs" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r$//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' | { grep -E '^e: |^error: |Execution failed for task' || true; } | awk '!seen[$0]++' | head -n 60
+}
+
 {
   echo "# CI status"
   echo
@@ -48,6 +54,12 @@ job_log() {
     echo
     echo '```'
     job_log "$id" "$tail_lines"
+    echo '```'
+    echo
+    echo "### Compiler errors"
+    echo
+    echo '```'
+    job_errors "$id"
     echo '```'
   done < <(jq -r --arg self "$self" '.jobs[] | select(.name != $self and .conclusion == "failure") | "\(.id)\t\(.name)"' <<<"$jobs_json")
 
