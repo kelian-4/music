@@ -26,7 +26,10 @@ final class LiveActivityController {
   private var lyricsSuppressed = false
   private var pausedSince: Date?
   private var requestedLyrics: String?
-  private var lyricsUpdate: Task<Void, Never>?
+  private var lyricsWorker: Task<Void, Never>?
+  private var lyricsWorkerStarted = Date.distantPast
+  private var lyricsWorkerGeneration = 0
+  private var pendingLyrics: LyricsActivityAttributes.ContentState?
   private var progressAnchor: Date?
   private var downloads: Activity<DownloadsActivityAttributes>?
   private var downloadsState: DownloadsActivityAttributes.ContentState?
@@ -73,12 +76,7 @@ final class LiveActivityController {
     guard state != lyricsState else { return }
     lyricsState = state
     if let activity = lyrics {
-      let handle = ActivityHandle(activity: activity)
-      let previous = lyricsUpdate
-      lyricsUpdate = Task {
-        await previous?.value
-        await handle.update(state, relevance: 50)
-      }
+      queueLyricsUpdate(activity, state)
     } else if foreground, Date().timeIntervalSince(lyricsFailedAt) > 5 {
       do {
         lyrics = try Activity.request(
@@ -128,7 +126,37 @@ final class LiveActivityController {
       isPlaying: player.isPlaying, progressStart: start, progressEnd: end)
   }
 
+  private func takePendingLyrics() -> LyricsActivityAttributes.ContentState? {
+    defer { pendingLyrics = nil }
+    return pendingLyrics
+  }
+
+  private func queueLyricsUpdate(_ activity: Activity<LyricsActivityAttributes>, _ state: LyricsActivityAttributes.ContentState) {
+    pendingLyrics = state
+    if lyricsWorker != nil {
+      guard Date().timeIntervalSince(lyricsWorkerStarted) > 6 else { return }
+      lyricsWorker?.cancel()
+      lyricsWorker = nil
+    }
+    lyricsWorkerGeneration += 1
+    let generation = lyricsWorkerGeneration
+    lyricsWorkerStarted = Date()
+    let handle = ActivityHandle(activity: activity)
+    lyricsWorker = Task { [weak self] in
+      while let self, let next = self.takePendingLyrics() {
+        self.lyricsWorkerStarted = Date()
+        let background = UIApplication.shared.beginBackgroundTask(withName: "amber.liveactivity")
+        await handle.update(next, relevance: 50)
+        if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
+      }
+      if let self, self.lyricsWorkerGeneration == generation { self.lyricsWorker = nil }
+    }
+  }
+
   private func endLyrics() {
+    pendingLyrics = nil
+    lyricsWorker?.cancel()
+    lyricsWorker = nil
     guard let activity = lyrics else { return }
     lyrics = nil
     lyricsState = nil

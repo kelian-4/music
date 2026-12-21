@@ -61,6 +61,15 @@ struct SpotifyImportView: View {
           } footer: {
             Text("Imports your own playlists and liked songs, private ones included. This uses the website’s session and is not an official connection, so it can stop working.")
           }
+          if platform == .appleMusic {
+            Section {
+              Button { loadDevice() } label: { Label("Import from this iPhone", systemImage: "iphone") }
+            } header: {
+              Text("Music app")
+            } footer: {
+              Text("Reads the songs and playlists of the Music app on this iPhone. Only the search for matches goes online.")
+            }
+          }
           Section {
             Button { pickingFile = true } label: { Label("Import from export file", systemImage: "doc") }
           } header: {
@@ -167,6 +176,22 @@ struct SpotifyImportView: View {
         let list = source == .spotify ? try await SpotifyAccount.entries() : try await AppleMusicAccount.entries()
         guard !Task.isCancelled else { return }
         entries = list
+      } catch {
+        self.error = error.localizedDescription
+      }
+      loadingEntries = false
+    }
+  }
+
+  private func loadDevice() {
+    error = nil
+    loadingEntries = true
+    task = Task {
+      do {
+        let list = try await DeviceMusicLibrary.entries()
+        guard !Task.isCancelled else { return }
+        entries = list
+        if list.isEmpty { error = String(localized: "No songs found.") }
       } catch {
         self.error = error.localizedDescription
       }

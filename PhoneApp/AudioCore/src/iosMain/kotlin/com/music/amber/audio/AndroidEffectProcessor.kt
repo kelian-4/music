@@ -96,6 +96,8 @@ class AndroidEffectProcessor {
     private val crystalFilterState = Array(2) { DoubleArray(4) }
     private val headShadowState = Array(2) { DoubleArray(4) }
     private val vinylFilterState = Array(2) { DoubleArray(4) }
+    private val karaokeHpState = Array(2) { DoubleArray(4) }
+    private val karaokeLpState = Array(2) { DoubleArray(4) }
 
     private val phaserAp1State = Array(2) { DoubleArray(4) }
     private val phaserAp2State = Array(2) { DoubleArray(4) }
@@ -109,6 +111,8 @@ class AndroidEffectProcessor {
     private val lofiCoeffs = DoubleArray(5)
     private val crystalCoeffs = DoubleArray(5)
     private val vinylCoeffs = DoubleArray(5)
+    private val karaokeHpCoeffs = DoubleArray(5)
+    private val karaokeLpCoeffs = DoubleArray(5)
 
     private val wahCoeffs = DoubleArray(5)
     private val phaserAp1Coeffs = DoubleArray(5)
@@ -182,6 +186,8 @@ class AndroidEffectProcessor {
         computeLowpassTo(lofiCoeffs, 1500.0, 0.707)
         computeHighpassTo(crystalCoeffs, 2000.0, 0.707)
         computeBandpassTo(vinylCoeffs, 1000.0, 1.0)
+        computeHighpassTo(karaokeHpCoeffs, 160.0, 0.707)
+        computeLowpassTo(karaokeLpCoeffs, 6500.0, 0.707)
 
         val attackTime = 0.0
         val releaseTime = 0.25
@@ -431,9 +437,13 @@ class AndroidEffectProcessor {
             }
 
             if (karaokeEnabled && isStereo) {
-                val mono = (outL - outR) * 0.5
-                outL = mono
-                outR = mono
+                val center = (outL + outR) * 0.5
+                val band = biquadProcess(
+                    biquadProcess(center, karaokeHpState[0], karaokeHpCoeffs),
+                    karaokeLpState[0], karaokeLpCoeffs
+                )
+                outL -= band
+                outR -= band
             }
 
             var parallelL = 0.0
@@ -553,7 +563,7 @@ class AndroidEffectProcessor {
         listOf(
             bassState, trebleState, underwaterState, telephoneState,
             radioFilterState, wahState, lofiFilterState, crystalFilterState,
-            headShadowState, vinylFilterState, phaserAp1State, phaserAp2State
+            headShadowState, vinylFilterState, karaokeHpState, karaokeLpState, phaserAp1State, phaserAp2State
         ).forEach { states -> states.forEach { it.fill(0.0) } }
         phaserFeedback.fill(0.0)
         if (::echoBuffer.isInitialized) echoBuffer.forEach { it.fill(0.0) }
@@ -572,7 +582,7 @@ class AndroidEffectProcessor {
         listOf(
             bassState, trebleState, underwaterState, telephoneState,
             radioFilterState, wahState, lofiFilterState, crystalFilterState,
-            headShadowState, vinylFilterState, phaserAp1State, phaserAp2State
+            headShadowState, vinylFilterState, karaokeHpState, karaokeLpState, phaserAp1State, phaserAp2State
         ).forEach { states ->
             states.forEach { arr ->
                 for (i in arr.indices) {

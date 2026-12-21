@@ -11,6 +11,40 @@ struct AmberActivitiesBundle: WidgetBundle {
   }
 }
 
+private struct GlassActivityBackground: ViewModifier {
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.showsWidgetContainerBackground) private var showsContainer
+
+  func body(content: Content) -> some View {
+    content
+      .activityBackgroundTint(showsContainer ? (scheme == .dark ? Color.black.opacity(0.25) : Color.white.opacity(0.25)) : nil)
+      .activitySystemActionForegroundColor(.primary)
+  }
+}
+
+private extension View {
+  func glassActivityBackground() -> some View { modifier(GlassActivityBackground()) }
+}
+
+private struct CompactProgress: View {
+  let state: LyricsActivityAttributes.ContentState
+
+  var body: some View {
+    if let start = state.progressStart, let end = state.progressEnd, end > start {
+      ProgressView(timerInterval: start...end, countsDown: false) {
+        EmptyView()
+      } currentValueLabel: {
+        EmptyView()
+      }
+      .progressViewStyle(.circular)
+      .tint(.white)
+      .frame(width: 22, height: 22)
+    } else {
+      Image(systemName: "music.note")
+    }
+  }
+}
+
 private struct MiniPlayer: View {
   let state: LyricsActivityAttributes.ContentState
 
@@ -56,6 +90,7 @@ struct LyricsLiveActivity: Widget {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 14)
       .padding(.vertical, 12)
+      .glassActivityBackground()
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.center, priority: 1) {
@@ -68,11 +103,11 @@ struct LyricsLiveActivity: Widget {
       } compactLeading: {
         Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
       } compactTrailing: {
-        Text(context.state.line.isEmpty ? "♪" : context.state.line)
-          .font(.caption2).lineLimit(1).frame(maxWidth: 70)
+        CompactProgress(state: context.state)
       } minimal: {
         Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
       }
+      .keylineTint(.white)
     }
   }
 }
@@ -96,6 +131,7 @@ struct DownloadsLiveActivity: Widget {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 14)
       .padding(.vertical, 12)
+      .glassActivityBackground()
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {

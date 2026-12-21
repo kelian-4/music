@@ -51,18 +51,18 @@ enum InnertubeParser {
       "tabRenderer"]?["content"]?["sectionListRenderer"]?["contents"]?.array
     let renderers =
       sections.map { sections in
-        sections.compactMap { $0["musicCarouselShelfRenderer"] ?? $0["musicShelfRenderer"] }
+        sections.compactMap { $0["musicCarouselShelfRenderer"] ?? $0["musicShelfRenderer"] ?? $0["gridRenderer"] }
       }
       ?? (root.values(named: "musicCarouselShelfRenderer")
         + root.values(named: "musicShelfRenderer"))
     for renderer in renderers {
       let header = renderer["header"]?["musicCarouselShelfBasicHeaderRenderer"]
-      let title = header?["title"]?.text() ?? renderer["title"]?.text() ?? "Music"
+      let title = header?["title"]?.text() ?? renderer["header"]?["gridHeaderRenderer"]?["title"]?.text() ?? renderer["title"]?.text() ?? "Music"
       if title.range(of: #"\bvideos?\b"#, options: [.regularExpression, .caseInsensitive]) != nil {
         continue
       }
       let subtitle = header?["strapline"]?.text() ?? ""
-      let contents = renderer["contents"]?.array ?? []
+      let contents = renderer["contents"]?.array ?? renderer["items"]?.array ?? []
       let items = contents.compactMap(shelfItem)
       if !items.isEmpty {
         let link = header?["title"]?["runs"]?.array?.compactMap {

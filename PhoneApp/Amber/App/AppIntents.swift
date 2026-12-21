@@ -51,7 +51,7 @@ struct PlaySongIntent: AppIntent {
   static let title: LocalizedStringResource = "Play a Song"
   static let openAppWhenRun = true
 
-  @Parameter(title: "Song") var query: String
+  @Parameter(title: "Song", requestValueDialog: "Which song do you want to play?") var query: String
 
   static var parameterSummary: some ParameterSummary { Summary("Play \(\.$query)") }
 
@@ -72,19 +72,22 @@ struct AmberShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
       intent: PlayPauseIntent(),
-      phrases: ["Play or pause in \(.applicationName)", "Pause \(.applicationName)", "Resume \(.applicationName)"],
+      phrases: [
+        "Play or pause in \(.applicationName)", "Pause \(.applicationName)", "Resume \(.applicationName)",
+        "Pause the music in \(.applicationName)", "Resume the music in \(.applicationName)",
+      ],
       shortTitle: "Play or Pause", systemImageName: "playpause.fill")
     AppShortcut(
       intent: NextTrackIntent(),
-      phrases: ["Next song in \(.applicationName)", "Skip in \(.applicationName)"],
+      phrases: ["Next song in \(.applicationName)", "Skip in \(.applicationName)", "Skip the song in \(.applicationName)"],
       shortTitle: "Next Song", systemImageName: "forward.fill")
     AppShortcut(
       intent: PreviousTrackIntent(),
-      phrases: ["Previous song in \(.applicationName)"],
+      phrases: ["Previous song in \(.applicationName)", "Go back in \(.applicationName)"],
       shortTitle: "Previous Song", systemImageName: "backward.fill")
     AppShortcut(
       intent: PlaySongIntent(),
-      phrases: ["Play a song in \(.applicationName)"],
+      phrases: ["Play a song in \(.applicationName)", "Play music in \(.applicationName)", "Search a song in \(.applicationName)"],
       shortTitle: "Play a Song", systemImageName: "music.note")
   }
 }

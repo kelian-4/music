@@ -91,13 +91,13 @@ struct CrossfadeSection: View {
         HStack {
           Text("Crossfade")
           Spacer()
-          Text(player.crossfadeSeconds == 0 ? String(localized: "Off") : String(format: "%.0f s", player.crossfadeSeconds))
+          Text(player.crossfadeSeconds == 0 ? String(localized: "Off") : String(format: "%.0fs", player.crossfadeSeconds))
             .foregroundStyle(.secondary).monospacedDigit()
         }
         Slider(value: $player.crossfadeSeconds, in: 0...12, step: 1)
       }
     } footer: {
-      Text("Overlaps the end of a song with the start of the next one. Beat matching is not available.")
+      Text("Blends one track into the next; 0s keeps gapless playback")
     }
   }
 }

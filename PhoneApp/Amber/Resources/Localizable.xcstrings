@@ -3957,6 +3957,66 @@
         }
       }
     },
+    "Which song do you want to play?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelle chanson veux-tu jouer ?"
+          }
+        }
+      }
+    },
+    "Import from this iPhone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer depuis cet iPhone"
+          }
+        }
+      }
+    },
+    "Music app": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Musique"
+          }
+        }
+      }
+    },
+    "Reads the songs and playlists of the Music app on this iPhone. Only the search for matches goes online.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lit les morceaux et playlists de l’app Musique de cet iPhone. Seule la recherche des correspondances passe par internet."
+          }
+        }
+      }
+    },
+    "Access to the music library is off. Turn it on for Amber in the iOS Settings.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’accès à la bibliothèque musicale est désactivé. Active-le pour Amber dans les Réglages iOS."
+          }
+        }
+      }
+    },
+    "Blends one track into the next; 0s keeps gapless playback": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enchaîne un morceau dans le suivant ; 0s garde la lecture sans coupure"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {

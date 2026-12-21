@@ -1334,10 +1334,26 @@ private struct TabletMiniPlayerKeyboardVisibility: ViewModifier {
 struct AccountButton: View {
   let action: () -> Void
   var inToolbar = false
+  @Environment(AppModel.self) private var app
+  @ViewBuilder private var avatar: some View {
+    let side: CGFloat = inToolbar ? 28 : 40
+    if let url = app.accountProfile?.thumbnailURL {
+      AsyncImage(url: url) { phase in
+        if let image = phase.image {
+          image.resizable().scaledToFill()
+        } else {
+          Image(systemName: "person.crop.circle.fill").resizable().foregroundStyle(.secondary)
+        }
+      }
+      .frame(width: side, height: side).clipShape(Circle())
+    } else {
+      Image(systemName: "person.crop.circle.fill").font(.system(size: inToolbar ? 24 : 30))
+        .foregroundStyle(.secondary)
+    }
+  }
   private var button: some View {
     Button(action: action) {
-      Image(systemName: "person.crop.circle.fill").font(.system(size: inToolbar ? 24 : 30))
-        .foregroundStyle(.secondary).frame(width: inToolbar ? 32 : 48, height: inToolbar ? 32 : 48)
+      avatar.frame(width: inToolbar ? 32 : 48, height: inToolbar ? 32 : 48)
     }.accessibilityLabel("Settings").accessibilityIdentifier("accountSettings")
   }
   var body: some View {

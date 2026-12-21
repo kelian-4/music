@@ -107,10 +107,14 @@ actor MusicRepository {
   }
   func explore() async throws -> [HomeShelf] {
     async let explore = exploreShelves("FEmusic_explore")
+    async let releases = exploreShelves("FEmusic_new_releases_albums")
     async let charts = exploreShelves("FEmusic_charts")
-    let (primary, supplemental) = await (explore, charts)
+    let (primary, newReleases, supplemental) = await (explore, releases, charts)
     try Task.checkCancellation()
-    let available = ((try? primary.get()) ?? []) + ((try? supplemental.get()) ?? [])
+    let base = (try? primary.get()) ?? []
+    let known = Set(base.map { $0.title.lowercased() })
+    let extra = ((try? newReleases.get()) ?? []).filter { !known.contains($0.title.lowercased()) }
+    let available = base + extra + ((try? supplemental.get()) ?? [])
     if !available.isEmpty { return available }
     return try primary.get() + supplemental.get()
   }

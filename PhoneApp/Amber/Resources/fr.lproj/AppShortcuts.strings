@@ -1,0 +1,13 @@
+"Play or pause in ${applicationName}" = "Lecture ou pause dans ${applicationName}";
+"Pause ${applicationName}" = "Mets ${applicationName} en pause";
+"Resume ${applicationName}" = "Reprends ${applicationName}";
+"Pause the music in ${applicationName}" = "Mets la musique en pause dans ${applicationName}";
+"Resume the music in ${applicationName}" = "Reprends la musique dans ${applicationName}";
+"Next song in ${applicationName}" = "Chanson suivante dans ${applicationName}";
+"Skip in ${applicationName}" = "Passe dans ${applicationName}";
+"Skip the song in ${applicationName}" = "Passe la chanson dans ${applicationName}";
+"Previous song in ${applicationName}" = "Chanson précédente dans ${applicationName}";
+"Go back in ${applicationName}" = "Reviens en arrière dans ${applicationName}";
+"Play a song in ${applicationName}" = "Joue une chanson dans ${applicationName}";
+"Play music in ${applicationName}" = "Joue de la musique dans ${applicationName}";
+"Search a song in ${applicationName}" = "Cherche une chanson dans ${applicationName}";
