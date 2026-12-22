@@ -778,7 +778,7 @@ fun DetailScreen(
                         val isCurrent = isCurrentRow(song)
                         SongRow(
                             song = if (numbered) {
-                                song
+                                if (song.artist == page.headerLines(matches.size).first) song.copy(artist = "") else song
                             } else {
                                 song.copy(thumbnailUrl = song.thumbnailUrl ?: page.thumbnailUrl)
                             },

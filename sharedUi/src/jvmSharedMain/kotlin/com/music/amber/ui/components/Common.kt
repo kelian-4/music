@@ -588,25 +588,27 @@ private fun SongRowContent(
                 song.downloadFormat,
             ).joinToString(" · ")
             val quality = if (showSourceQuality) song.sourceQualityBadge() else null
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (quality != null) {
-                    SourceQualityBadge(
-                        quality = quality,
+            if (!releaseStyle || subtitle.isNotEmpty() || quality != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (quality != null) {
+                        SourceQualityBadge(
+                            quality = quality,
+                            color = subtitleColor,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Text(
+                        text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
+                        style = if (searchPlayingStyle || releaseStyle) {
+                            MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp)
+                        } else {
+                            MaterialTheme.typography.bodyMedium
+                        },
                         color = subtitleColor,
-                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
-                    style = if (searchPlayingStyle || releaseStyle) {
-                        MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp)
-                    } else {
-                        MaterialTheme.typography.bodyMedium
-                    },
-                    color = subtitleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
         if (downloadedTint != null) {

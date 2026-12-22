@@ -68,7 +68,7 @@ Reference: FeedViews.swift (ShelfView, MediaCard), checked against HomeScreen.kt
 | Gap between artwork and title 5 (was 10) | applied |
 | Card title and subtitle 13 (were 16 and 14) | applied |
 | Pin icon 11 and 3 from the title | applied |
-| Border 0.5 at 12 % of the primary colour; Amber's shared thumbnail border is 1 dp at 15 % | to do |
+| Border 0.5 at 12 % of the primary colour; Amber's shared thumbnail border is 1 dp at 15 % | applied on home shelf cards only |
 | Hero cards (3:4, 12 radius, black gradient at 68 %) | to do |
 | Browse Categories row on Explore, update and support banners | to do |
 | "Show all" link on shelf headers | kept: Amber only |
@@ -122,7 +122,7 @@ Reference: MiniPlayer.phoneBody in RootView.swift, checked against MiniPlayer.kt
 | --- | --- |
 | Detail page track rows (ReleaseTrackRow): artwork 48 with radius 4, title 16, artist 13, row 56 high, no tint on the current track | applied to CompactSongRow; suggested rows take SongRow's values (artwork 54, radius 9, title 16 medium) |
 | Album track rows with a number in an 18 wide column, 12 to the title, row 50 high, title regular | applied |
-| Hiding the artist on album rows when it is the album's artist | to do |
+| Hiding the artist on album rows when it is the album's artist | applied; the row drops its second line |
 | Search page with nothing typed shows the category grid (two columns, 12 apart, 20 side padding; cards 1.78 wide, radius 14, full-width cover, title 16 semibold at the bottom left over a black gradient at 36 %) | applied; the categories come from Explore and are loaded when Search opens |
 | Explore category cards (stripe, duotone, radius 18, ratio 1.72) | already identical |
 
@@ -142,3 +142,7 @@ Decision: Android reads and writes the same amber-library version 1 JSON as iOS 
 ## Three song rows
 
 SongRow (lists: history, local folders), the search result row and ReleaseTrackRow (album and playlist pages) are three different rows in the source. The shared row has one flag for each of the last two. An earlier commit had given album, playlist, history and local folder rows the search result sizes, and had not set the 13 point subtitle on search rows; both are fixed.
+
+## Player backdrop
+
+The flat backdrop's gradient (black 6 % to 30 %) and the Replay card's (18, 30, 55 %) match the source. The colour field, the mesh and the artwork blur have not been compared.
