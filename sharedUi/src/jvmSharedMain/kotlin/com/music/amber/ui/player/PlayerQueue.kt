@@ -448,6 +448,16 @@ internal fun InlineQueue(
                         )
                     }
                 }
+                if (tracks.user.isNotEmpty() || tracks.context.isNotEmpty()) {
+                    item(key = "header-continue") {
+                        Text(
+                            text = stringResource(Res.string.continue_playing),
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                            color = Color.White,
+                            modifier = Modifier.padding(top = 20.dp).then(queueMotion()),
+                        )
+                    }
+                }
                 if (tracks.user.isNotEmpty()) {
                     item(key = "header-user-queue") {
                         QueueHeading(

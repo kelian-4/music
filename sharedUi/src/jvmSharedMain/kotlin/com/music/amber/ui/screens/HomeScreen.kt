@@ -54,6 +54,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
@@ -131,6 +133,7 @@ fun HomeScreen(
     onFestiveLogoClick: (() -> Unit)? = null,
     signedIn: Boolean = true,
     onSignIn: (() -> Unit)? = null,
+    updateBanner: (@Composable () -> Unit)? = null,
     /**
      * Holding a card rather than tapping it. Every card on the feed answers,
      * whichever kind it is: the caller reads the item the same way it does for
@@ -195,6 +198,9 @@ fun HomeScreen(
             if (title != null) {
                 item { HomeTitle(title, festiveLogo = festiveLogo, onFestiveLogoClick = onFestiveLogoClick) }
             }
+            if (updateBanner != null) {
+                item(key = "update-banner") { updateBanner() }
+            }
             if (!signedIn && onSignIn != null) {
                 item {
                     // Read in this item, so a scroll starting or ending
@@ -237,6 +243,7 @@ fun HomeScreen(
                         shelves = state.data,
                         onMoodClick = onMoodClick,
                         onMoodsShowAll = onMoodsShowAll,
+                        leadIsHero = onTopPickClick == null || topPicks.isNullOrEmpty(),
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
                         currentSong = currentSong,
@@ -280,6 +287,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     isPlaying: Boolean,
     onMoodClick: ((TopPickMood, String) -> Unit)? = null,
     onMoodsShowAll: () -> Unit = {},
+    leadIsHero: Boolean = false,
 ) {
     shelves.forEachIndexed { index, shelf ->
         // Find Your Mood follows the lead shelf, as on Apple Music's Home.
@@ -303,6 +311,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             } else {
                 Shelf(
                     shelf = shelf,
+                    hero = index == 0 && leadIsHero,
                     onItemClick = openItem,
                     onItemLongPress = onItemLongPress,
                     currentSong = currentSong,
@@ -733,8 +742,63 @@ internal fun localizeCardSubtitle(subtitle: String): String {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
+private fun HeroShelfCard(
+    item: ShelfItem,
+    onClick: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    modifier: Modifier,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .aspectRatio(3f / 4f)
+            .clip(shape)
+            .border(0.5.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f), shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .contextClick(onLongPress),
+    ) {
+        AsyncImage(
+            model = item.thumbnailUrl.artworkAt(1080),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize(),
+        )
+        PlaybackArtworkOverlay(isCurrent, isPlaying, shape)
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.68f))))
+                .padding(start = 16.dp, end = 16.dp, top = 48.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (item.subtitle.isNotBlank()) {
+                Text(
+                    text = item.subtitle,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                    color = Color.White.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 internal fun Shelf(
     shelf: HomeShelf,
+    hero: Boolean = false,
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: ((ShelfItem) -> Unit)? = null,
     leadingCard: (@Composable () -> Unit)? = null,
@@ -745,7 +809,9 @@ internal fun Shelf(
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         val cardWidth = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.let { px ->
-            with(androidx.compose.ui.platform.LocalDensity.current) { (px.toDp() * 0.4f).coerceIn(140.dp, 224.dp) }
+            with(androidx.compose.ui.platform.LocalDensity.current) {
+                if (hero) (px.toDp() * 0.615f).coerceAtMost(340.dp) else (px.toDp() * 0.4f).coerceIn(140.dp, 224.dp)
+            }
         }
         ShelfRow(
             contentPadding = PaddingValues(horizontal = SHELF_GUTTER),
@@ -762,14 +828,25 @@ internal fun Shelf(
                         isPlaying = isCurrentItem(item) && isPlaying,
                     )
                 } else {
-                    ShelfCard(
-                        item = item,
-                        onClick = { onItemClick(item) },
-                        onLongPress = onItemLongPress?.let { { it(item) } },
-                        modifier = Modifier.width(cardWidth),
-                        isCurrent = isCurrentItem(item),
-                        isPlaying = isCurrentItem(item) && isPlaying,
-                    )
+                    if (hero && item.browseId?.startsWith("local:") != true) {
+                        HeroShelfCard(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            onLongPress = onItemLongPress?.let { { it(item) } },
+                            modifier = Modifier.width(cardWidth),
+                            isCurrent = isCurrentItem(item),
+                            isPlaying = isCurrentItem(item) && isPlaying,
+                        )
+                    } else {
+                        ShelfCard(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            onLongPress = onItemLongPress?.let { { it(item) } },
+                            modifier = Modifier.width(cardWidth),
+                            isCurrent = isCurrentItem(item),
+                            isPlaying = isCurrentItem(item) && isPlaying,
+                        )
+                    }
                 }
             }
         }

@@ -1385,4 +1385,8 @@
     <string name="library_transfer_imported">Imported %1$d playlists</string>
     <string name="library_transfer_nothing">Nothing new to import</string>
     <string name="library_transfer_invalid">That file isn\'t an Amber library export</string>
+    <string name="update_banner_title">An update is available</string>
+    <string name="update_banner_subtitle">Amber %1$s is ready to download.</string>
+    <string name="update_banner_action">Update</string>
+    <string name="update_banner_dismiss">Dismiss this update</string>
 </resources>

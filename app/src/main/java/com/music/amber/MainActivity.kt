@@ -301,6 +301,7 @@ import com.music.amber.ui.components.TranslationLanguageDialog
 import com.music.amber.ui.components.LyricsSourcesDialog
 import com.music.amber.ui.components.ServerEditorHost
 import com.music.amber.ui.components.UpdateAvailableDialog
+import com.music.amber.ui.components.UpdateBanner
 import com.music.amber.ui.components.WebDavConflictAlert
 import com.music.amber.ui.components.FieldConfig
 import com.music.amber.ui.icons.AmberIcons
@@ -890,11 +891,6 @@ private fun AmberApp(
     val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
     val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
 
-    // The top bar's icon is the quiet, always-there nudge; this is the
-    // once-per-launch popup version of the same news. `updateDialogShown`
-    // rides out configuration changes on rememberSaveable so a rotation
-    // doesn't bring it back — only a fresh launch does.
-    var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
@@ -905,12 +901,9 @@ private fun AmberApp(
      */
     val updateNotice = updateAvailable
 
-    LaunchedEffect(updateNotice) {
-        if (updateNotice != null && !updateDialogShown) {
-            updateDialogShown = true
-            showUpdateDialog = true
-        }
-    }
+    val bannerContext = LocalContext.current
+    val bannerPrefs = remember(bannerContext) { bannerContext.getSharedPreferences("home_banner", 0) }
+    var dismissedUpdate by remember { mutableStateOf(bannerPrefs.getString("dismissed_update", null)) }
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val exploreState by viewModel.explore.collectAsStateWithLifecycle()
@@ -3405,6 +3398,18 @@ private fun AmberApp(
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> HomeScreen(
+                                updateBanner = updateNotice?.takeIf { it.version != dismissedUpdate }?.let { update ->
+                                    {
+                                        UpdateBanner(
+                                            version = update.version,
+                                            onUpdate = { showUpdateDialog = true },
+                                            onDismiss = {
+                                                bannerPrefs.edit().putString("dismissed_update", update.version).apply()
+                                                dismissedUpdate = update.version
+                                            },
+                                        )
+                                    }
+                                },
                                 state = visibleHomeState,
                                 listState = homeListState,
                                 currentSong = player.song,

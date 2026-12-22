@@ -52,7 +52,7 @@ Reference: PlayerQueueView.swift and NowPlayingView.swift (bottom bar), checked 
 | Repeat badge on the queue button when the queue is closed and repeat is on (20 dp circle, white 12 %, offset 7 / -7) | applied |
 | Amber's history and "Now playing" rows, queue locking during a party, drag handling | kept: Amber only |
 | Lit state of the lyrics and queue buttons: black glyph on a white 88 % disc, 40 dp | applied; replaces Amber's cut-out tile |
-| "Continue Playing" heading (17 sp semibold) | to do |
+| "Continue Playing" heading (17 sp semibold) | applied |
 
 ## Step 6: Home shelves and cards
 
@@ -69,8 +69,10 @@ Reference: FeedViews.swift (ShelfView, MediaCard), checked against HomeScreen.kt
 | Card title and subtitle 13 (were 16 and 14) | applied |
 | Pin icon 11 and 3 from the title | applied |
 | Border 0.5 at 12 % of the primary colour; Amber's shared thumbnail border is 1 dp at 15 % | applied on home shelf cards only |
-| Hero cards (3:4, 12 radius, black gradient at 68 %) | to do |
-| Browse Categories row on Explore, update and support banners | to do |
+| Hero cards (3:4, 12 radius, black gradient at 68 %), 61.5 % of the width up to 340 | applied to the first home shelf, only when Top Picks (Amber only, same 3:4 cards) is not showing |
+| Update banner on Home | applied; it replaces the automatic update popup, which now opens from the banner or the top bar icon |
+| Support banner | not ported: it asks for donations to the source author |
+| Browse Categories row on Explore | to do |
 | "Show all" link on shelf headers | kept: Amber only |
 
 | Home column rows (NewMusicSongRow): artwork 48 with radius 4 (was 7), title 16 regular, subtitle 13 with 1 between, row height 56 | applied to CompactTrackRow |
@@ -114,7 +116,7 @@ Reference: MiniPlayer.phoneBody in RootView.swift, checked against MiniPlayer.kt
 | Settings rows: minimum height 44 (Amber: 52) | applied |
 | Settings rows: icon 22, 14 to the text, title 17, subtitle 15 up to 5 lines | already identical |
 | Settings groups follow the system form list on iOS; Amber keeps its inset cards | kept |
-| Settings search field and the Audio effects sub-page | to do |
+| Settings search field and audio effects pages | already present in Amber (SettingsSearch, equaliser screen, audio pipeline dialog) |
 
 ## Step 6: detail rows and search categories
 

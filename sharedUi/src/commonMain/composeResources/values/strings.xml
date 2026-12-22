@@ -287,4 +287,5 @@
     <string name="folder_delete">Delete folder</string>
     <string name="folder_delete_confirm">Delete the folder %1$s? Its playlists are kept.</string>
     <string name="folder_name_refused">Pick a name that is not empty and not already used</string>
+    <string name="continue_playing">Continue Playing</string>
 </resources>
