@@ -317,16 +317,16 @@ fun SongActionsMenu(
         // device file they can all be absent, and a group may not be empty.
         if (startsGroup()) IosMenuSeparator()
         ActionRow(
-            icon = SfIcons.Radio,
-            label = stringResource(R.string.start_radio),
-            accent = palette.accent,
-            onClick = onStartRadio,
-        )
-        ActionRow(
             icon = SfIcons.PlayNext,
             label = stringResource(R.string.play_next),
             accent = palette.accent,
             onClick = onPlayNext,
+        )
+        ActionRow(
+            icon = SfIcons.Radio,
+            label = stringResource(R.string.start_radio),
+            accent = palette.accent,
+            onClick = onStartRadio,
         )
         ActionRow(
             icon = SfIcons.PlayLast,

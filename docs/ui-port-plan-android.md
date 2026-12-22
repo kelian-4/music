@@ -149,3 +149,12 @@ SongRow (lists: history, local folders), the search result row and ReleaseTrackR
 ## Player backdrop
 
 The flat backdrop's gradient (black 6 % to 30 %) and the Replay card's (18, 30, 55 %) match the source. The colour field, the mesh and the artwork blur have not been compared.
+
+## Step 7: song menu and Replay stories
+
+| Difference | Status |
+| --- | --- |
+| Song menu: "Play next" before "Start radio" | applied |
+| Story backgrounds: one colour per chapter fading to black from the top right, the artwork colours over it at 80 % | applied to Amber's eight pages |
+| The source's quiz and soundtrack chapters | not ported: they are features, and Amber's pages (genres, habits, sharing) differ; to decide |
+| Bottom navigation bar and long-press menus | the source uses the system ones; Amber's own versions are kept |
