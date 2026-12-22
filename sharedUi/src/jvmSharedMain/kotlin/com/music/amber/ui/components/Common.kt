@@ -135,10 +135,10 @@ val ROW_DIVIDER_INSET = PAGE_GUTTER + 68.dp
  * a matching gap before the title on the right — so the number has the same
  * space either side of it, counted from the screen edge.
  */
-val TRACK_NUMBER_WIDTH = 24.dp
+val TRACK_NUMBER_WIDTH = 18.dp
 
 /** Where a divider under a numbered row starts: at its title, past the number. */
-val NUMBERED_ROW_DIVIDER_INSET = PAGE_GUTTER + TRACK_NUMBER_WIDTH + PAGE_GUTTER
+val NUMBERED_ROW_DIVIDER_INSET = PAGE_GUTTER + TRACK_NUMBER_WIDTH + 12.dp
 
 /**
  * How wide the floating bars at the foot of the page — the tab bar and the mini
@@ -324,6 +324,7 @@ fun SongRow(
     activeTint: Color = MaterialTheme.colorScheme.primary,
     /** Search results use artwork bars instead of the usual current-song icon. */
     searchPlayingStyle: Boolean = false,
+    releaseStyle: Boolean = false,
     /** True while a Downloads row belongs to the current multi-selection. */
     selected: Boolean = false,
     /**
@@ -355,6 +356,7 @@ fun SongRow(
             isPlaying = isPlaying,
             activeTint = activeTint,
             searchPlayingStyle = searchPlayingStyle,
+            releaseStyle = releaseStyle,
             selected = selected,
             showSourceQuality = showSourceQuality,
             trailing = trailing,
@@ -496,6 +498,7 @@ private fun SongRowContent(
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
     searchPlayingStyle: Boolean = false,
+    releaseStyle: Boolean = false,
     selected: Boolean = false,
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
@@ -536,8 +539,8 @@ private fun SongRowContent(
             // [TRACK_NUMBER_WIDTH]). Same height as the artwork, so rows stay
             // level.
             Box(
-                Modifier.width(TRACK_NUMBER_WIDTH).height(52.dp),
-                contentAlignment = Alignment.Center,
+                Modifier.width(TRACK_NUMBER_WIDTH).height(if (releaseStyle) 42.dp else 52.dp),
+                contentAlignment = Alignment.CenterStart,
             ) {
                 if (isCurrent) {
                     PlaybackWaveform(playing = isPlaying)
@@ -551,8 +554,8 @@ private fun SongRowContent(
                 }
             }
         } else {
-            val artSize = if (searchPlayingStyle) 56.dp else 54.dp
-            val artShape = RoundedCornerShape(if (searchPlayingStyle) 4.dp else 9.dp)
+            val artSize = if (searchPlayingStyle) 56.dp else if (releaseStyle) 48.dp else 54.dp
+            val artShape = RoundedCornerShape(if (searchPlayingStyle || releaseStyle) 4.dp else 9.dp)
             Box(Modifier.trackArtSize(artSize, song.isVideo)) {
                 AsyncImage(
                     model = com.music.amber.ui.player.rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
@@ -570,16 +573,16 @@ private fun SongRowContent(
         // A number is followed by the page gutter again, so the gap from the
         // screen edge to the number and from the number to the title match,
         // whatever its digit count.
-        Spacer(Modifier.width(if (trackNumber != null) PAGE_GUTTER else 12.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = if (searchPlayingStyle) FontWeight.Normal else FontWeight.Medium,
+                    fontWeight = if (searchPlayingStyle || releaseStyle) FontWeight.Normal else FontWeight.Medium,
                 ),
                 color = titleColor,
             )
-            Spacer(Modifier.height(if (searchPlayingStyle) 2.dp else 0.dp))
+            Spacer(Modifier.height(if (searchPlayingStyle || releaseStyle) 2.dp else 0.dp))
             val subtitle = listOfNotNull(
                 song.artist.takeIf { it.isNotBlank() },
                 song.downloadFormat,
@@ -595,7 +598,11 @@ private fun SongRowContent(
                 }
                 Text(
                     text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (searchPlayingStyle || releaseStyle) {
+                        MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp)
+                    } else {
+                        MaterialTheme.typography.bodyMedium
+                    },
                     color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

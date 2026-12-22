@@ -796,12 +796,12 @@ fun DetailScreen(
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
                             activeTint = palette.accent,
-                            searchPlayingStyle = true,
+                            releaseStyle = true,
                         )
                         if (position < matches.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(
-                                    start = if (numbered) NUMBERED_ROW_DIVIDER_INSET else ROW_DIVIDER_INSET,
+                                    start = if (numbered) NUMBERED_ROW_DIVIDER_INSET else PAGE_GUTTER + 60.dp,
                                 ),
                                 thickness = 0.5.dp,
                                 color = palette.divider,
