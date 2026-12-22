@@ -552,8 +552,13 @@ fun DetailScreen(
                 // math honest once the width it's fed is no longer guaranteed to be
                 // the narrow one it was written for.
                 val artHeight = (maxWidth / ARTIST_PHOTO_RATIO).coerceAtMost(maxHeight * 0.6f)
-                val sleeveSize = (maxWidth * SLEEVE_FRACTION).coerceAtMost(maxHeight * SLEEVE_MAX_HEIGHT)
-                val fullBleedSleeve = fullBleedArtwork && maxWidth <= maxHeight * FULL_BLEED_MAX_HEIGHT
+                val wideHeader = maxWidth >= 600.dp
+                val sleeveSize = if (wideHeader) {
+                    ((maxWidth - 102.dp) / 2).coerceIn(200.dp, 300.dp)
+                } else {
+                    (maxWidth * SLEEVE_FRACTION).coerceAtMost(maxHeight * SLEEVE_MAX_HEIGHT)
+                }
+                val fullBleedSleeve = !wideHeader && fullBleedArtwork && maxWidth <= maxHeight * FULL_BLEED_MAX_HEIGHT
                 // A folder's grid view: the same column count the Library's
                 // "Show all" grids reach at this width.
                 val gridColumns = libraryGrid(maxWidth - PAGE_GUTTER * 2).columns
@@ -592,6 +597,7 @@ fun DetailScreen(
                         palette = palette,
                         sleeveSize = sleeveSize,
                         fullBleed = fullBleedSleeve,
+                        wide = wideHeader,
                         canvas = canvas,
                         songs = songs,
                         onPlay = { onSongClick(songs, 0) },
@@ -922,6 +928,7 @@ private fun ReleaseHeader(
      * one. Everything under it is unchanged.
      */
     fullBleed: Boolean,
+    wide: Boolean = false,
     canvas: CanvasArtwork?,
     songs: List<Song>,
     onPlay: () -> Unit,
@@ -948,168 +955,206 @@ private fun ReleaseHeader(
             .padding(top = if (bleed) 0.dp else topBarContentPadding(), bottom = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (bleed) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    // Laid out shorter than it draws, so the title rides up into
-                    // the dissolve rather than starting under a band of page
-                    // colour where the sleeve has already gone.
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
-                        layout(placeable.width, height) { placeable.place(0, 0) }
+        val textAlign = if (wide) TextAlign.Start else TextAlign.Center
+        val artworkBlock: @Composable () -> Unit = {
+            if (bleed) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        // Laid out shorter than it draws, so the title rides up into
+                        // the dissolve rather than starting under a band of page
+                        // colour where the sleeve has already gone.
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
+                            layout(placeable.width, height) { placeable.place(0, 0) }
+                        }
+                        .aspectRatio(1f),
+                ) {
+                    AsyncImage(
+                        model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onState = { artFailed = it is AsyncImagePainter.State.Error },
+                        modifier = Modifier
+                            .matchParentSize()
+                            // The mask below erases part of what this layer drew,
+                            // which it can only do in a buffer of its own.
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                // The player banner's dissolve, along smootherstep so
+                                // neither end of it shows as a line.
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                                            val t = i / FADE_CURVE_STOPS.toFloat()
+                                            t to Color.Black.copy(alpha = 1f - smootherStep(t))
+                                        },
+                                        startY = size.height * (1f - FULL_BLEED_FADE_FRACTION),
+                                        endY = size.height,
+                                    ),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                            .background(palette.elevated),
+                    )
+                    // Beside the still rather than inside its layer: a clip's
+                    // TextureView takes no Compose mask, so it dissolves itself.
+                    canvas?.let { clip ->
+                        CanvasArtworkPlayer(
+                            canvas = clip,
+                            isPlaying = true,
+                            bottomFade = FULL_BLEED_FADE_FRACTION,
+                            modifier = Modifier.matchParentSize(),
+                        )
                     }
-                    .aspectRatio(1f),
+                }
+            } else Box(
+                Modifier
+                    .size(sleeveSize)
+                    .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
+                    .background(palette.elevated)
+                    .thumbnailBorder(SLEEVE_SHAPE),
             ) {
+                // A cover that isn't there, or wouldn't load — a device folder, a
+                // playlist with nothing on it yet, files with no picture — gets a
+                // placeholder sleeve rather than an empty square. Not shown while a
+                // real one is still on its way, so a loading cover doesn't flash
+                // a glyph first.
+                if (page.thumbnailUrl == null || artFailed) {
+                    CoverPlaceholder(
+                        icon = page.placeholderIcon(),
+                        base = palette.elevated,
+                        tint = palette.onBackgroundVariant,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
                 AsyncImage(
                     model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     onState = { artFailed = it is AsyncImagePainter.State.Error },
-                    modifier = Modifier
-                        .matchParentSize()
-                        // The mask below erases part of what this layer drew,
-                        // which it can only do in a buffer of its own.
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            // The player banner's dissolve, along smootherstep so
-                            // neither end of it shows as a line.
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
-                                        val t = i / FADE_CURVE_STOPS.toFloat()
-                                        t to Color.Black.copy(alpha = 1f - smootherStep(t))
-                                    },
-                                    startY = size.height * (1f - FULL_BLEED_FADE_FRACTION),
-                                    endY = size.height,
-                                ),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        }
-                        .background(palette.elevated),
+                    modifier = Modifier.matchParentSize(),
                 )
-                // Beside the still rather than inside its layer: a clip's
-                // TextureView takes no Compose mask, so it dissolves itself.
+                // Animated cover art, inside the same frame. Always running:
+                // unlike the player's sleeve there is no transport here to follow,
+                // and the page is only up while it's being read.
                 canvas?.let { clip ->
                     CanvasArtworkPlayer(
                         canvas = clip,
                         isPlaying = true,
-                        bottomFade = FULL_BLEED_FADE_FRACTION,
                         modifier = Modifier.matchParentSize(),
                     )
                 }
             }
-        } else Box(
-            Modifier
-                .size(sleeveSize)
-                .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
-                .background(palette.elevated)
-                .thumbnailBorder(SLEEVE_SHAPE),
-        ) {
-            // A cover that isn't there, or wouldn't load — a device folder, a
-            // playlist with nothing on it yet, files with no picture — gets a
-            // placeholder sleeve rather than an empty square. Not shown while a
-            // real one is still on its way, so a loading cover doesn't flash
-            // a glyph first.
-            if (page.thumbnailUrl == null || artFailed) {
-                CoverPlaceholder(
-                    icon = page.placeholderIcon(),
-                    base = palette.elevated,
-                    tint = palette.onBackgroundVariant,
-                    modifier = Modifier.matchParentSize(),
-                )
-            }
-            AsyncImage(
-                model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                onState = { artFailed = it is AsyncImagePainter.State.Error },
-                modifier = Modifier.matchParentSize(),
-            )
-            // Animated cover art, inside the same frame. Always running:
-            // unlike the player's sleeve there is no transport here to follow,
-            // and the page is only up while it's being read.
-            canvas?.let { clip ->
-                CanvasArtworkPlayer(
-                    canvas = clip,
-                    isPlaying = true,
-                    modifier = Modifier.matchParentSize(),
-                )
-            }
         }
-
-        Spacer(Modifier.height(20.dp))
-        Text(
-            text = page.title,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 21.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.sp,
-            ),
-            color = palette.onBackground,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = HEADER_GUTTER),
-        )
-        if (credit.isNotBlank()) {
-            Spacer(Modifier.height(4.dp))
+        val infoBlock: @Composable () -> Unit = {
+            Spacer(Modifier.height(20.dp))
             Text(
-                text = credit,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 20.sp,
+                text = page.title,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.sp,
                 ),
-                color = palette.onBackgroundVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(horizontal = HEADER_GUTTER)
-                    .let { m ->
-                        val id = artist?.artistId
-                        if (id == null || onArtistClick == null) {
-                            m
-                        } else {
-                            m.clip(RoundedCornerShape(6.dp))
-                                .clickable { onArtistClick(id, artist.artist) }
-                        }
-                    },
-            )
-        }
-        if (meta.isNotBlank()) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = meta,
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.onBackgroundVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
+                color = palette.onBackground,
+                textAlign = textAlign,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = HEADER_GUTTER),
             )
-        }
+            if (credit.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = credit,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 20.sp,
+                    ),
+                    color = palette.onBackgroundVariant,
+                    textAlign = textAlign,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .padding(horizontal = HEADER_GUTTER)
+                        .let { m ->
+                            val id = artist?.artistId
+                            if (id == null || onArtistClick == null) {
+                                m
+                            } else {
+                                m.clip(RoundedCornerShape(6.dp))
+                                    .clickable { onArtistClick(id, artist.artist) }
+                            }
+                        },
+                )
+            }
+            if (meta.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.onBackgroundVariant,
+                    textAlign = textAlign,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = HEADER_GUTTER),
+                )
+            }
 
-        if (songs.isNotEmpty()) {
-            // Only where YouTube said the release can be saved and the caller
-            // is willing to take the write — see [onToggleLibrary].
-            val library = page.library?.takeIf { onToggleLibrary != null }
-            Spacer(Modifier.height(16.dp))
-            Row(
-                modifier = Modifier
-                    .widthIn(max = RELEASE_ACTIONS_MAX_WIDTH)
-                    .fillMaxWidth()
-                    .padding(horizontal = HEADER_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (page.browseId.startsWith("local:")) {
-                    // Already on this device — a folder, a download, a local
-                    // playlist — so there is no library to add it to, and a
-                    // greyed-out plus would only promise one. Apple Music's
-                    // own pair for that case: Play and Shuffle, side by side.
+            if (songs.isNotEmpty()) {
+                // Only where YouTube said the release can be saved and the caller
+                // is willing to take the write — see [onToggleLibrary].
+                val library = page.library?.takeIf { onToggleLibrary != null }
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = RELEASE_ACTIONS_MAX_WIDTH)
+                        .fillMaxWidth()
+                        .padding(horizontal = HEADER_GUTTER),
+                    horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (page.browseId.startsWith("local:")) {
+                        // Already on this device — a folder, a download, a local
+                        // playlist — so there is no library to add it to, and a
+                        // greyed-out plus would only promise one. Apple Music's
+                        // own pair for that case: Play and Shuffle, side by side.
+                        ActionPill(
+                            icon = AmberIcons.Play,
+                            label = stringResource(R.string.play),
+                            onClick = onPlay,
+                            filled = true,
+                            size = RELEASE_SIDE_BUTTON,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ActionPill(
+                            icon = AmberIcons.Shuffle,
+                            label = stringResource(R.string.shuffle),
+                            onClick = onShuffle,
+                            filled = false,
+                            size = RELEASE_SIDE_BUTTON,
+                            modifier = Modifier.weight(1f),
+                        )
+                        // The song cache's copies, saved to Downloads in one go —
+                        // from disk, so it works offline. See [LocalFolder.onDownload].
+                        onDownloadAll?.let {
+                            CircleIconButton(
+                                icon = Icons.Rounded.Download,
+                                contentDescription = stringResource(R.string.download_all),
+                                onClick = it,
+                                size = RELEASE_SIDE_BUTTON,
+                            )
+                        }
+                        return@Row
+                    }
+                    CircleIconButton(
+                        icon = AmberIcons.Shuffle,
+                        contentDescription = stringResource(R.string.shuffle),
+                        onClick = onShuffle,
+                        haptic = Haptic.Resume,
+                        size = RELEASE_SIDE_BUTTON,
+                    )
                     ActionPill(
                         icon = AmberIcons.Play,
                         label = stringResource(R.string.play),
@@ -1118,67 +1163,46 @@ private fun ReleaseHeader(
                         size = RELEASE_SIDE_BUTTON,
                         modifier = Modifier.weight(1f),
                     )
-                    ActionPill(
-                        icon = AmberIcons.Shuffle,
-                        label = stringResource(R.string.shuffle),
-                        onClick = onShuffle,
-                        filled = false,
-                        size = RELEASE_SIDE_BUTTON,
-                        modifier = Modifier.weight(1f),
-                    )
-                    // The song cache's copies, saved to Downloads in one go —
-                    // from disk, so it works offline. See [LocalFolder.onDownload].
-                    onDownloadAll?.let {
+                    if (library != null) {
                         CircleIconButton(
-                            icon = Icons.Rounded.Download,
-                            contentDescription = stringResource(R.string.download_all),
-                            onClick = it,
+                            // A tick, not a filled-in plus: the pair reads as
+                            // "not yet / done", which is what the state is.
+                            icon = if (library.saved) AmberIcons.Check else AmberIcons.Plus,
+                            contentDescription = if (library.saved) {
+                                stringResource(R.string.remove_from_library)
+                            } else {
+                                stringResource(R.string.add_to_library)
+                            },
+                            onClick = { onToggleLibrary?.invoke() },
+                            haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
                             size = RELEASE_SIDE_BUTTON,
                         )
+                    } else {
+                        // Shown but greyed out for a guest, rather than leaving a
+                        // hole beside Play.
+                        CircleIconButton(
+                            icon = AmberIcons.Plus,
+                            contentDescription = stringResource(R.string.add_to_library),
+                            onClick = {},
+                            size = RELEASE_SIDE_BUTTON,
+                            enabled = false,
+                        )
                     }
-                    return@Row
-                }
-                CircleIconButton(
-                    icon = AmberIcons.Shuffle,
-                    contentDescription = stringResource(R.string.shuffle),
-                    onClick = onShuffle,
-                    haptic = Haptic.Resume,
-                    size = RELEASE_SIDE_BUTTON,
-                )
-                ActionPill(
-                    icon = AmberIcons.Play,
-                    label = stringResource(R.string.play),
-                    onClick = onPlay,
-                    filled = true,
-                    size = RELEASE_SIDE_BUTTON,
-                    modifier = Modifier.weight(1f),
-                )
-                if (library != null) {
-                    CircleIconButton(
-                        // A tick, not a filled-in plus: the pair reads as
-                        // "not yet / done", which is what the state is.
-                        icon = if (library.saved) AmberIcons.Check else AmberIcons.Plus,
-                        contentDescription = if (library.saved) {
-                            stringResource(R.string.remove_from_library)
-                        } else {
-                            stringResource(R.string.add_to_library)
-                        },
-                        onClick = { onToggleLibrary?.invoke() },
-                        haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
-                        size = RELEASE_SIDE_BUTTON,
-                    )
-                } else {
-                    // Shown but greyed out for a guest, rather than leaving a
-                    // hole beside Play.
-                    CircleIconButton(
-                        icon = AmberIcons.Plus,
-                        contentDescription = stringResource(R.string.add_to_library),
-                        onClick = {},
-                        size = RELEASE_SIDE_BUTTON,
-                        enabled = false,
-                    )
                 }
             }
+        }
+        if (wide) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 34.dp, end = 34.dp, top = 14.dp, bottom = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                artworkBlock()
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) { infoBlock() }
+            }
+        } else {
+            artworkBlock()
+            infoBlock()
         }
     }
 }

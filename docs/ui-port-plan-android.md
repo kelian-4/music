@@ -90,7 +90,8 @@ Reference: SearchView.swift (SearchSongResultRow, browseRow, suggestions) and De
 | Search result rows: artwork 56 (100 wide for video) with radius 4, 12 to the text, title 16 regular, subtitle 13, 10 above and below, 20 on the left | applied to song rows, typeahead rows and browse rows (artist circle, chevron 14 at the end) |
 | Search suggestion rows: minimum height 52, icon 18 then 8, text 16 | applied; the fill arrow stays |
 | Album page header: sleeve 2/3 of the width with radius 7, title 21 semibold, artist 20, 4 between lines, 16 before the actions, circles 48 | applied; Amber's shadow, canvas, library toggle and download-all stay |
-| Album page "immersive" header (full-bleed artwork) and tablet header | to do |
+| Album page "immersive" header (full-bleed artwork) | already present in Amber as the full-bleed sleeve setting, canvas included |
+| Tablet header: sleeve beside the credits from 600 dp of width, sleeve between 200 and 300 | applied |
 | Search filter chips (selected: filled capsule in the accent colour, 15 semibold, 36 high) and dividers inset 88 | to do |
 | Search category grid (two columns, 12 apart, 20 side padding) | to do |
 | Detail track rows (ReleaseTrackRow) | to do |
