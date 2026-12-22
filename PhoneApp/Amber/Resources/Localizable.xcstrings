@@ -4187,6 +4187,26 @@
         }
       }
     },
+    "Wi-Fi Quality": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Qualité en Wi-Fi"}}}},
+    "Cellular Quality": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Qualité en données mobiles"}}}},
+    "Data Saver": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Économiseur de données"}}}},
+    "Data Saver uses low quality on cellular data. Low quality applies when the source offers it.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"L’économiseur utilise la qualité basse en données mobiles. La qualité basse s’applique quand la source la propose."}}}},
+    "Volume Normalization": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Normalisation du volume"}}}},
+    "Per Track": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Par titre"}}}},
+    "Off on the iPhone Speaker": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Désactivée sur le haut-parleur de l’iPhone"}}}},
+    "Evens out the volume of downloaded and cached songs": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Égalise le volume des titres téléchargés et mis en cache"}}}},
+    "Vocal Removal Model": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Modèle de suppression de la voix"}}}},
+    "Delete Model": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Supprimer le modèle"}}}},
+    "Download Vocal Removal Model (23 MB)": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Télécharger le modèle de suppression de la voix (23 Mo)"}}}},
+    "The download failed. Try again.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Le téléchargement a échoué. Réessaie."}}}},
+    "An AI model that runs on your iPhone. With it, the Karaoke effect removes the voice after a short preparation.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Un modèle d’IA qui tourne sur ton iPhone. Avec lui, l’effet Karaoké retire la voix après une courte préparation."}}}},
+    "Low": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Basse"}}}},
+    "Best Available": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Meilleure disponible"}}}},
+    "Skip Silences": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Sauter les silences"}}}},
+    "Trim Silence at Start and End": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Couper les silences de début et de fin"}}}},
+    "Skip Non-Music Sections": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Sauter les passages sans musique"}}}},
+    "Silences are detected on your iPhone. Non-music sections come from SponsorBlock, which receives the video identifier.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Les silences sont détectés sur ton iPhone. Les passages sans musique viennent de SponsorBlock, qui reçoit l’identifiant de la vidéo."}}}},
+    "Hide Status Bar in Player": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Masquer la barre d’état dans le lecteur"}}}},
     "Local Files": {
       "localizations": {
         "fr": {

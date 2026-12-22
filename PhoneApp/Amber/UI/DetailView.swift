@@ -475,7 +475,7 @@ struct ReleaseDetailView: View {
     return song
   }
   private var animatedArtAllowed: Bool {
-    app.settings.animatedCanvas && (app.settings.canvasOverCellular || ConnectionCost.shared.isMetered != true)
+    app.settings.animatedCanvas && ((app.settings.canvasOverCellular && !UserDefaults.standard.bool(forKey: "data_saver")) || ConnectionCost.shared.isMetered != true)
   }
   private var activeCanvas: CanvasArtwork? {
     guard animatedArtAllowed, canvasRecordingKey == seed?.artworkRecordingKey else { return nil }

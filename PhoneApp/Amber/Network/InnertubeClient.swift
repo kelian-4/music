@@ -321,7 +321,7 @@ actor InnertubeClient {
     for _ in 0..<3 {
       try Task.checkCancellation()
       let stream: ResolvedStream
-      do { stream = try await resolveNative(videoId, excluding: excluded) } catch {
+      do { stream = try await resolveNative(videoId, excluding: excluded, forPlayback: cacheForPlayback) } catch {
         if Task.isCancelled || revision != accountRevision { throw CancellationError() }
         throw lastProbeFailure.map { NetworkError.keepRefusal($0, ifMaskedBy: error) } ?? error
       }
@@ -370,17 +370,19 @@ actor InnertubeClient {
     }
   }
 
-  private func resolveNative(_ videoId: String, excluding profiles: Set<String>) async throws
-    -> ResolvedStream
+  private func resolveNative(_ videoId: String, excluding profiles: Set<String>,
+    forPlayback: Bool) async throws -> ResolvedStream
   {
     if let resolveAudio { return try await resolveAudio(videoId, profiles) }
+    let metered = await ConnectionCost.shared.isMetered == true
+    let ceiling: Int32 = forPlayback && AmberQuality.isLow(metered: metered) ? 64 : Int32.max
     let request = NativeResolutionRequest()
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
         let locale = InnertubeLocale(languageTag())
         let resolution = audioResolver.resolveForLocale(
           videoId: videoId, cookie: cookie, visitorData: visitorData, language: locale.language,
-          region: locale.region ?? "US", maxKbps: Int32.max, requireM4a: true,
+          region: locale.region ?? "US", maxKbps: ceiling, requireM4a: true,
           uploaded: false, excludedClients: profiles
         ) { result, error in
           guard let result, let url = URL(string: result.url) else {

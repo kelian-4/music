@@ -16,4 +16,12 @@ char *amber_spotify_playlist(const char *input);
 char *amber_spotify_match(const char *request);
 char *amber_spotify_account(const char *request);
 void amber_spotify_free(char *pointer);
+typedef struct AmberAnalyzer AmberAnalyzer;
+AmberAnalyzer *amber_analysis_new(uint32_t rate);
+void amber_analysis_push(AmberAnalyzer *handle, const float *interleaved, size_t frames);
+char *amber_analysis_finish(AmberAnalyzer *handle);
+void amber_analysis_free(char *text);
+int32_t amber_vocals_remove(const char *model_path, const float *left, const float *right, size_t length, float *out_left, float *out_right);
+uint32_t amber_vocals_progress(void);
+void amber_vocals_cancel(void);
 #endif

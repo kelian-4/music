@@ -1,3 +1,5 @@
+mod vocals;
+mod analysis;
 mod spotify;
 mod spotify_account;
 mod webdav;

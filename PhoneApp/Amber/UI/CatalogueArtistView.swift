@@ -26,7 +26,7 @@ struct CatalogueArtistView: View {
   private var toolbarTint: Color { colorScheme == .dark ? .white : .black }
   private var motionAllowed: Bool {
     app.settings.animatedCanvas && !reduceMotion
-      && (app.settings.canvasOverCellular || ConnectionCost.shared.isMetered != true)
+      && ((app.settings.canvasOverCellular && !UserDefaults.standard.bool(forKey: "data_saver")) || ConnectionCost.shared.isMetered != true)
   }
   private var favorite: Bool {
     app.musicLibrary.favoriteArtistIDs?.contains(MusicLibrary.collectionID(page.browseId)) == true

@@ -242,7 +242,7 @@ struct DynamicArtwork: View {
   @State private var canvasRendered = false
   private var allowsCanvas: Bool {
     app.settings.animatedCanvas
-      && (app.settings.canvasOverCellular || networkMetered() != true)
+      && ((app.settings.canvasOverCellular && !UserDefaults.standard.bool(forKey: "data_saver")) || networkMetered() != true)
   }
   var body: some View {
     let recordingKey = song?.artworkRecordingKey

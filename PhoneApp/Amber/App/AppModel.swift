@@ -184,7 +184,7 @@ final class AppModel {
   private let scrobblePreferences: UserDefaults?
   private let networkMetered: () -> Bool?
   var downloadsAllowedNow: Bool {
-    !(settings.wifiOnlyDownloads ?? true) || networkMetered() != true
+    !((settings.wifiOnlyDownloads ?? true) || UserDefaults.standard.bool(forKey: "data_saver")) || networkMetered() != true
   }
   static let wifiOnlyDownloadRefusal =
     "Downloads are limited to Wi-Fi. Turn that off in Settings to use mobile data."

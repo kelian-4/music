@@ -48,6 +48,7 @@ struct NowPlayingView: View {
   @Binding var panel: PlayerPanel
   var onClose: () -> Void
   var onRelease: (CGFloat) -> Void
+  @AppStorage("hide_status_bar_in_player") private var hideStatusBar = false
   @State var effects = ProcessInfo.processInfo.arguments.contains("--ui-test-effects")
   @State var actions = ProcessInfo.processInfo.arguments.contains("--ui-test-actions")
   @State private var panelShowsLyrics = ProcessInfo.processInfo.arguments.contains("--ui-test-lyrics")
@@ -332,6 +333,7 @@ struct NowPlayingView: View {
           lyricsControls = false
         }
       }
+    .statusBarHidden(isPresented && hideStatusBar)
   }
 
   @ViewBuilder private func portraitPlaybackControls(contentWidth: CGFloat, tint: Color,

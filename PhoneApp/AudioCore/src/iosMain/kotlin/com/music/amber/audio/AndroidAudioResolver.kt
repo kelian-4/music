@@ -249,19 +249,33 @@ class AndroidAudioResolver {
                     innerTube.cookie = cookie
                     innerTube.visitorData = visitorData
                     innerTube.locale = YouTubeLocale(gl = region, hl = language)
-                    val stream = withContext(playability) { extractor.extract(
+                    suspend fun extract(quality: AudioQuality) = withContext(playability) { extractor.extract(
                         videoId = videoId,
                         hints = ContentHints(isUploaded = true.takeIf { uploaded }).withStreamCapabilities(
                             allowHls = false, allowSabr = false, allowBoundedRange = true,
                         ),
                         excludedClients = excludedClients,
-                        audioQuality = when {
+                        audioQuality = quality,
+                        clientPlaybackNonce = generateClientPlaybackNonce(),
+                    ) }
+                    val small = if (requireM4a && maxKbps <= 64) {
+                        try {
+                            extract(AudioQuality.LOW)?.takeIf {
+                                it.sabrBootstrap == null && it.mimeType.orEmpty().contains("mp4")
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (ignored: Exception) {
+                            null
+                        }
+                    } else null
+                    val stream = small ?: extract(
+                        when {
                             requireM4a -> AudioQuality.MP4
                             maxKbps <= 64 -> AudioQuality.LOW
                             else -> AudioQuality.AUTO
-                        },
-                        clientPlaybackNonce = generateClientPlaybackNonce(),
-                    ) } ?: error("No playable stream")
+                        }
+                    ) ?: error("No playable stream")
                     check(stream.sabrBootstrap == null)
                     ResolvedAudio(
                         stream.audioUrl, stream.headers, stream.bitrate ?: 0,

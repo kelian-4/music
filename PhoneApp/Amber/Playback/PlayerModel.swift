@@ -113,7 +113,115 @@ final class PlayerModel {
   }
   private func passage(for song: Song?, duration: Double) -> ClosedRange<Double>? {
     guard let song else { return nil }
-    return configuredPassage(for: song.id)?.bounds(duration: duration)
+    if let configured = configuredPassage(for: song.id)?.bounds(duration: duration) { return configured }
+    guard AmberPlaybackPrefs.trimEdges, let found = analyses[song.id],
+      abs(found.duration - duration) < 1, found.end - found.start > 5,
+      found.start > 0 || found.end < duration - 0.05
+    else { return nil }
+    return found.start...min(found.end, duration)
+  }
+
+  @ObservationIgnored private var analyses: [String: TrackAnalysis] = [:]
+  @ObservationIgnored private var nonMusic: [String: [[Double]]] = [:]
+  @ObservationIgnored private var requestedSegments: Set<String> = []
+  @ObservationIgnored private var instrumentalRequest: URL?
+  @ObservationIgnored private var instrumentalActive = false
+
+  private func analyze(_ songID: String, _ url: URL) async {
+    guard AmberPlaybackPrefs.needsAnalysis else { return }
+    let source = InstrumentalRenderer.contains(url) ? nil : url
+    guard let source, let found = await TrackAnalyzer.shared.analysis(for: source) else { return }
+    analyses[songID] = found
+  }
+
+  private var dspEffects: Set<String> {
+    instrumentalActive ? effects.subtracting(["karaoke"]) : effects
+  }
+
+  private func preferredFile(_ url: URL) -> URL {
+    guard effects.contains("karaoke"), VocalModelStore.installed,
+      let ready = InstrumentalRenderer.existing(for: url) else { return url }
+    return ready
+  }
+
+  private func applyGain(_ target: AVAudioPlayerNode, songID: String?) {
+    guard let unit = gainUnits[ObjectIdentifier(target)] else { return }
+    var decibels = 0.0
+    if AmberPlaybackPrefs.normalizes, let songID, let found = analyses[songID] {
+      decibels = found.gainDecibels
+    }
+    let value = Float(decibels)
+    if unit.globalGain != value { unit.globalGain = value }
+  }
+
+  private func maintainTrack() {
+    applyGain(node, songID: current?.id)
+    let rendered = file.map { InstrumentalRenderer.contains($0.url) } ?? false
+    if rendered != instrumentalActive {
+      instrumentalActive = rendered
+      applySound()
+    }
+    maintainInstrumental()
+    skipUnwanted()
+  }
+
+  private func maintainInstrumental() {
+    guard streamingPlayer == nil, !networkWarming, loadState == .ready, seekTask == nil,
+      let song = current, let file else { return }
+    let wanted = effects.contains("karaoke") && VocalModelStore.installed
+    if !wanted { instrumentalRequest = nil }
+    if InstrumentalRenderer.contains(file.url) {
+      if !wanted, let original = localOrCachedURL(for: song), !InstrumentalRenderer.contains(original) {
+        swapFile(original, songID: song.id)
+      }
+      return
+    }
+    guard wanted, instrumentalRequest != file.url else { return }
+    let source = file.url
+    instrumentalRequest = source
+    Task { [weak self] in
+      guard let output = await InstrumentalRenderer.render(source), let self,
+        self.current?.id == song.id, self.file?.url == source, self.effects.contains("karaoke")
+      else { return }
+      self.swapFile(output, songID: song.id)
+    }
+  }
+
+  private func swapFile(_ url: URL, songID: String) {
+    guard current?.id == songID, let replacement = try? AVAudioFile(forReading: url) else { return }
+    instrumentalRequest = nil
+    let resume = position
+    file = replacement
+    duration = Double(replacement.length) / replacement.processingFormat.sampleRate
+    seek(resume)
+  }
+
+  private func skipUnwanted() {
+    guard isPlaying, streamingPlayer == nil, seekTask == nil, renderResetTask == nil,
+      passageAudition == nil, let song = current else { return }
+    var ranges: [[Double]] = []
+    if AmberPlaybackPrefs.skipSilence, let found = analyses[song.id], abs(found.duration - duration) < 1 {
+      ranges += found.silences
+    }
+    if AmberPlaybackPrefs.skipNonMusic, song.isYouTube {
+      if let segments = nonMusic[song.videoId] {
+        ranges += segments
+      } else if requestedSegments.insert(song.videoId).inserted {
+        let id = song.videoId
+        Task { [weak self] in
+          let segments = await NonMusicSegments.fetch(id)
+          self?.nonMusic[id] = segments
+        }
+      }
+    }
+    guard let range = ranges.first(where: { $0.count == 2 && position >= $0[0] && position < $0[1] - 0.5 })
+    else { return }
+    if range[1] >= duration - 1 {
+      cancelScheduledUpcomingAudio()
+      advanceAfterCurrentTrack()
+    } else {
+      seek(range[1])
+    }
   }
   var autoplay = true
   var speed: Float = 1 {
@@ -474,6 +582,7 @@ final class PlayerModel {
   private let upcomingAudioRequest: (@Sendable (Song) async throws -> URL)?
   private let androidDSP = AndroidDSPFactory.make()
   private let equalizer = AVAudioUnitEQ(numberOfBands: 7)
+  private var gainUnits: [ObjectIdentifier: AVAudioUnitEQ] = [:]
   private var backdropMeterEnabled = false
   private var engineBackdropMeter: PlaybackBackdropMeter? {
     (androidDSP.auAudioUnit as? AndroidDSPAudioUnit)?.backdropMeter
@@ -571,8 +680,13 @@ final class PlayerModel {
     self.playbackPreferences = playbackPreferences
     [node, standbyNode, sourceMixer, androidDSP, equalizer, pitchUnit, varispeed].forEach(engine.attach)
     let sourceFormat = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
-    engine.connect(node, to: sourceMixer, fromBus: 0, toBus: 0, format: sourceFormat)
-    engine.connect(standbyNode, to: sourceMixer, fromBus: 0, toBus: 1, format: sourceFormat)
+    for (bus, player) in [node, standbyNode].enumerated() {
+      let gain = AVAudioUnitEQ(numberOfBands: 1)
+      engine.attach(gain)
+      gainUnits[ObjectIdentifier(player)] = gain
+      engine.connect(player, to: gain, format: sourceFormat)
+      engine.connect(gain, to: sourceMixer, fromBus: 0, toBus: AVAudioNodeBus(bus), format: sourceFormat)
+    }
     engine.connect(sourceMixer, to: androidDSP, format: sourceFormat)
     engine.connect(androidDSP, to: equalizer, format: nil)
     engine.connect(equalizer, to: pitchUnit, format: nil)
@@ -1565,6 +1679,10 @@ final class PlayerModel {
     duration = Double(audio.length) / audio.processingFormat.sampleRate
     networkWarming = false
     removeStartupPreview()
+    if let id = current?.id {
+      let url = audio.url
+      Task { [weak self] in await self?.analyze(id, url) }
+    }
     if seekTask != nil { return }
     pendingNetworkSeek = nil
     if canContinue, let preview {
@@ -1659,7 +1777,8 @@ final class PlayerModel {
   }
   private func playStoredAudioIfAvailable(for song: Song, generation: Int) async throws -> Bool {
     guard let url = localOrCachedURL(for: song) else { return false }
-    let audio = try await Self.openAudioFile(url)
+    await analyze(song.id, url)
+    let audio = try await Self.openAudioFile(preferredFile(url))
     try Task.checkCancellation()
     guard playbackGeneration == generation else { throw CancellationError() }
     file = audio
@@ -1714,6 +1833,7 @@ final class PlayerModel {
     let requested = frame == 0 ? AVAudioFramePosition((range?.lowerBound ?? 0) * file.processingFormat.sampleRate) : frame
     startFrame = min(max(0, requested), file.length - 1)
     position = Double(startFrame) / file.processingFormat.sampleRate
+    applyGain(node, songID: current?.id)
     enqueueSegment(file, frame: startFrame, generation: generation)
     #if DEBUG
       let beforeStart = ContinuousClock.now
@@ -1779,6 +1899,7 @@ final class PlayerModel {
       if isPlaying { savePlaybackCheckpoint(force: false, refreshClock: false) }
     }
     prepareUpcoming()
+    maintainTrack()
     if let sleepEndsAt, Date() >= sleepEndsAt {
       pause()
       self.sleepEndsAt = nil
@@ -1869,7 +1990,7 @@ final class PlayerModel {
   }
 
   private func applySound() {
-    (androidDSP.auAudioUnit as? AndroidDSPAudioUnit)?.setEffects(effects)
+    (androidDSP.auAudioUnit as? AndroidDSPAudioUnit)?.setEffects(dspEffects)
     streamingEffects?.setEffects(effects)
     pitchUnit.pitch =
       Float(
@@ -2214,7 +2335,8 @@ final class PlayerModel {
         let auditStart = ContinuousClock.now
       #endif
       if let url = localOrCachedURL(for: selected) {
-        return UpcomingAudio(song: selected, file: try await Self.openAudioFile(url))
+        await analyze(selected.id, url)
+        return UpcomingAudio(song: selected, file: try await Self.openAudioFile(preferredFile(url)))
       }
       var resolved = try await preferredSong(selected)
       #if DEBUG
@@ -2227,7 +2349,8 @@ final class PlayerModel {
       resolved.queueTier = selected.queueTier
       try Task.checkCancellation()
       if let url = localOrCachedURL(for: resolved) {
-        return UpcomingAudio(song: resolved, file: try await Self.openAudioFile(url))
+        await analyze(resolved.id, url)
+        return UpcomingAudio(song: resolved, file: try await Self.openAudioFile(preferredFile(url)))
       }
       let temporary: URL
       let mime: String?
@@ -2279,6 +2402,7 @@ final class PlayerModel {
     upcomingWatcher = Task { [weak self] in
       do {
         let audio = try await request.value
+        await self?.analyze(audio.song.id, audio.file.url)
         guard !Task.isCancelled, let self, self.upcomingIdentity == identity else { return }
         self.upcomingAudio = audio
         self.scheduleUpcomingIfReady()
@@ -2305,6 +2429,7 @@ final class PlayerModel {
     let beginning = passage(for: prepared.song, duration: Double(prepared.file.length) / prepared.file.processingFormat.sampleRate)?.lowerBound ?? 0
     enqueueSegment(prepared.file, frame: AVAudioFramePosition(beginning * prepared.file.processingFormat.sampleRate), generation: scheduleGeneration,
       playerNode: standbyNode, song: prepared.song, targetIndex: identity.index)
+    applyGain(standbyNode, songID: prepared.song.id)
     standbyNode.play(at: boundary)
     upcomingScheduled = true
     if overlap > 0 { startCrossfadeRamp(seconds: overlap) }

@@ -35,10 +35,23 @@ struct AmberExtraSettings: View {
   @AppStorage("audio_cache_limit_bytes") private var cacheLimit = 0
   @AppStorage("show_queue_history") private var queueHistory = false
   @State private var imageCacheCleared = false
+  @AppStorage("skip_silence") private var skipSilence = false
+  @AppStorage("trim_edge_silence") private var trimEdges = false
+  @AppStorage("skip_non_music") private var skipNonMusic = false
+  @AppStorage("hide_status_bar_in_player") private var hideStatusBar = false
 
   var body: some View {
     switch section {
+    case .audioQuality:
+      SoundQualitySettings()
     case .playback:
+      Section {
+        Toggle("Skip Silences", isOn: $skipSilence)
+        Toggle("Trim Silence at Start and End", isOn: $trimEdges)
+        Toggle("Skip Non-Music Sections", isOn: $skipNonMusic)
+      } footer: {
+        Text("Silences are detected on your iPhone. Non-music sections come from SponsorBlock, which receives the video identifier.")
+      }
       Section {
         Toggle(isOn: $mixWithOthers) {
           VStack(alignment: .leading, spacing: 2) {
@@ -88,6 +101,9 @@ struct AmberExtraSettings: View {
         .foregroundStyle(.primary)
       }
     case .appearance:
+      Section {
+        Toggle("Hide Status Bar in Player", isOn: $hideStatusBar)
+      }
       Section {
         Button {
           if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -198,6 +214,81 @@ struct LastFmSettingsSection: View {
         message = error.localizedDescription
       }
       busy = false
+    }
+  }
+}
+
+enum AmberPlaybackPrefs {
+  private static func flag(_ key: String, _ fallback: Bool) -> Bool {
+    UserDefaults.standard.object(forKey: key) as? Bool ?? fallback
+  }
+  static var skipSilence: Bool { flag("skip_silence", false) }
+  static var trimEdges: Bool { flag("trim_edge_silence", false) }
+  static var skipNonMusic: Bool { flag("skip_non_music", false) }
+  static var normalizes: Bool {
+    guard (UserDefaults.standard.string(forKey: "loudness_mode") ?? "TRACK") == "TRACK" else { return false }
+    guard flag("loudness_off_on_speaker", true) else { return true }
+    let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+    return !outputs.contains { $0.portType == .builtInSpeaker }
+  }
+  static var needsAnalysis: Bool {
+    skipSilence || trimEdges || (UserDefaults.standard.string(forKey: "loudness_mode") ?? "TRACK") == "TRACK"
+  }
+}
+
+enum AmberQuality {
+  static func isLow(metered: Bool) -> Bool {
+    let defaults = UserDefaults.standard
+    if metered && defaults.bool(forKey: "data_saver") { return true }
+    return defaults.string(forKey: metered ? "audio_quality_cellular" : "audio_quality_wifi") == "LOW"
+  }
+}
+
+struct SoundQualitySettings: View {
+  @AppStorage("audio_quality_wifi") private var wifi = "LOSSLESS"
+  @AppStorage("audio_quality_cellular") private var cellular = "LOSSLESS"
+  @AppStorage("data_saver") private var dataSaver = false
+  @AppStorage("loudness_mode") private var loudness = "TRACK"
+  @AppStorage("loudness_off_on_speaker") private var offOnSpeaker = true
+  @State private var model = VocalModelStore.shared
+
+  var body: some View {
+    Section {
+      qualityPicker("Wi-Fi Quality", selection: $wifi)
+      qualityPicker("Cellular Quality", selection: $cellular).disabled(dataSaver)
+      Toggle("Data Saver", isOn: $dataSaver)
+    } footer: {
+      Text("Data Saver uses low quality on cellular data. Low quality applies when the source offers it.")
+    }
+    Section {
+      Picker("Volume Normalization", selection: $loudness) {
+        Text("Off").tag("OFF")
+        Text("Per Track").tag("TRACK")
+      }
+      Toggle("Off on the iPhone Speaker", isOn: $offOnSpeaker).disabled(loudness == "OFF")
+    } footer: {
+      Text("Evens out the volume of downloaded and cached songs")
+    }
+    Section {
+      switch model.state {
+      case .ready:
+        LabeledContent("Vocal Removal Model") { Image(systemName: "checkmark.circle.fill") }
+        Button("Delete Model", role: .destructive) { model.remove() }
+      case .downloading:
+        LabeledContent("Vocal Removal Model") { ProgressView() }
+      case .missing, .failed:
+        Button("Download Vocal Removal Model (23 MB)") { model.download() }
+        if model.state == .failed { Text("The download failed. Try again.").foregroundStyle(.red) }
+      }
+    } footer: {
+      Text("An AI model that runs on your iPhone. With it, the Karaoke effect removes the voice after a short preparation.")
+    }
+  }
+
+  private func qualityPicker(_ title: LocalizedStringKey, selection: Binding<String>) -> some View {
+    Picker(title, selection: selection) {
+      Text("Low").tag("LOW")
+      Text("Best Available").tag("LOSSLESS")
     }
   }
 }
