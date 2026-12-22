@@ -90,6 +90,10 @@ impl TransitionFilter {
         OFF_HZ
     }
 
+    pub(crate) fn targets(&self) -> (f32, f32) {
+        (self.target_low_pass_hz, self.target_high_pass_hz)
+    }
+
     /// The high-pass the filter is gliding to.
     #[cfg(test)]
     pub(crate) fn target_high_pass_hz(&self) -> f32 {

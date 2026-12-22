@@ -13,6 +13,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 futures-util = "0.3"
 serde_json = "1"
 ebur128 = "=0.1.10"
+native-core = { path = "../../native-core" }
 rten = "0.26"
 rten-tensor = "0.26"
 
@@ -36,4 +37,7 @@ opt-level = 3
 opt-level = 3
 
 [profile.release.package.rten-vecmath]
+opt-level = 3
+
+[profile.release.package.native-core]
 opt-level = 3

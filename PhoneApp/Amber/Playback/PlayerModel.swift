@@ -139,7 +139,7 @@ final class PlayerModel {
   }
 
   private func preferredFile(_ url: URL) -> URL {
-    guard effects.contains("karaoke"), VocalModelStore.installed,
+    guard effects.contains("karaoke"), DownloadableModel.vocals.installed,
       let ready = InstrumentalRenderer.existing(for: url) else { return url }
     return ready
   }
@@ -168,7 +168,7 @@ final class PlayerModel {
   private func maintainInstrumental() {
     guard streamingPlayer == nil, !networkWarming, loadState == .ready, seekTask == nil,
       let song = current, let file else { return }
-    let wanted = effects.contains("karaoke") && VocalModelStore.installed
+    let wanted = effects.contains("karaoke") && DownloadableModel.vocals.installed
     if !wanted { instrumentalRequest = nil }
     if InstrumentalRenderer.contains(file.url) {
       if !wanted, let original = localOrCachedURL(for: song), !InstrumentalRenderer.contains(original) {
@@ -583,6 +583,13 @@ final class PlayerModel {
   private let androidDSP = AndroidDSPFactory.make()
   private let equalizer = AVAudioUnitEQ(numberOfBands: 7)
   private var gainUnits: [ObjectIdentifier: AVAudioUnitEQ] = [:]
+  private var stretchUnits: [ObjectIdentifier: AVAudioUnitTimePitch] = [:]
+  @ObservationIgnored private var glideTask: Task<Void, Never>?
+  @ObservationIgnored private var mixRequest: AutomixRequest?
+  @ObservationIgnored private var mixPlan: AutomixPlan?
+  @ObservationIgnored private var incomingStartFrame: AVAudioFramePosition = 0
+  @ObservationIgnored private var scheduledMixRate = 1.0
+  @ObservationIgnored private var scheduledGlide = 0.0
   private var backdropMeterEnabled = false
   private var engineBackdropMeter: PlaybackBackdropMeter? {
     (androidDSP.auAudioUnit as? AndroidDSPAudioUnit)?.backdropMeter
@@ -681,11 +688,18 @@ final class PlayerModel {
     [node, standbyNode, sourceMixer, androidDSP, equalizer, pitchUnit, varispeed].forEach(engine.attach)
     let sourceFormat = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
     for (bus, player) in [node, standbyNode].enumerated() {
-      let gain = AVAudioUnitEQ(numberOfBands: 1)
+      let gain = AVAudioUnitEQ(numberOfBands: 2)
+      gain.bands[0].filterType = .lowPass
+      gain.bands[1].filterType = .highPass
+      let stretch = AVAudioUnitTimePitch()
+      stretch.bypass = true
       engine.attach(gain)
+      engine.attach(stretch)
       gainUnits[ObjectIdentifier(player)] = gain
+      stretchUnits[ObjectIdentifier(player)] = stretch
       engine.connect(player, to: gain, format: sourceFormat)
-      engine.connect(gain, to: sourceMixer, fromBus: 0, toBus: AVAudioNodeBus(bus), format: sourceFormat)
+      engine.connect(gain, to: stretch, format: sourceFormat)
+      engine.connect(stretch, to: sourceMixer, fromBus: 0, toBus: AVAudioNodeBus(bus), format: sourceFormat)
     }
     engine.connect(sourceMixer, to: androidDSP, format: sourceFormat)
     engine.connect(androidDSP, to: equalizer, format: nil)
@@ -1139,6 +1153,83 @@ final class PlayerModel {
     crossfadeTask = nil
     node.volume = 1
     standbyNode.volume = 1
+    for player in [node, standbyNode] {
+      setFilters(player, low: 22_000, high: 0)
+      setStretch(player, 1)
+    }
+  }
+
+  private func setFilters(_ player: AVAudioPlayerNode, low: Float, high: Float) {
+    guard let unit = gainUnits[ObjectIdentifier(player)] else { return }
+    let ceiling: Float = 19_000
+    unit.bands[0].bypass = low >= ceiling
+    unit.bands[0].frequency = min(max(low, 40), ceiling)
+    unit.bands[1].bypass = high <= 30
+    unit.bands[1].frequency = min(max(high, 20), ceiling)
+  }
+
+  private func setStretch(_ player: AVAudioPlayerNode, _ rate: Double) {
+    guard let unit = stretchUnits[ObjectIdentifier(player)] else { return }
+    let neutral = abs(rate - 1) < 0.001
+    unit.rate = neutral ? 1 : Float(rate)
+    unit.bypass = neutral
+  }
+
+  private func glideHome(_ player: AVAudioPlayerNode, from rate: Double, seconds: Double) {
+    glideTask?.cancel()
+    guard abs(rate - 1) >= 0.001 else { return }
+    setStretch(player, rate)
+    let steps = max(1, Int(seconds / 0.1))
+    glideTask = Task { [weak self] in
+      for step in 1...steps {
+        try? await Task.sleep(for: .milliseconds(100))
+        guard let self, !Task.isCancelled else { return }
+        self.setStretch(player, rate + (1 - rate) * Double(step) / Double(steps))
+      }
+    }
+  }
+
+  private func startMixRamp(_ plan: AutomixPlan, seconds: Double, endsEarly: Bool) {
+    crossfadeTask?.cancel()
+    let incoming = standbyNode
+    let outgoing = node
+    incoming.volume = 0
+    crossfadeTask = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(40))
+        guard let self, !Task.isCancelled else { return }
+        guard let time = incoming.lastRenderTime, let player = incoming.playerTime(forNodeTime: time),
+          player.isSampleTimeValid, player.sampleRate > 0
+        else { continue }
+        let elapsed = Double(player.sampleTime) / player.sampleRate / self.scheduledMixRate
+        if elapsed < 0 { continue }
+        let progress = min(1, elapsed / seconds)
+        let frame = plan.frame(progress)
+        outgoing.volume = frame.outGain
+        incoming.volume = frame.inGain
+        self.setFilters(outgoing, low: frame.outLow, high: frame.outHigh)
+        self.setFilters(incoming, low: frame.inLow, high: frame.inHigh)
+        if progress >= 1 {
+          if endsEarly && self.isPlaying { self.advanceAfterCurrentTrack() }
+          return
+        }
+      }
+    }
+  }
+
+  private func requestMix(_ request: AutomixRequest) {
+    guard mixRequest != request else { return }
+    mixRequest = request
+    mixPlan = nil
+    Task { [weak self] in
+      let plan = await AutomixPlanner.plan(request)
+      guard let self, self.mixRequest == request, let plan else { return }
+      self.mixPlan = plan
+      let end = plan.end > 0 ? min(plan.end, request.outgoingSeconds) : request.outgoingSeconds
+      guard self.upcomingScheduled, self.position < end - plan.fade - 2 else { return }
+      self.cancelScheduledUpcomingAudio()
+      self.scheduleUpcomingIfReady()
+    }
   }
 
   private func startCrossfadeRamp(seconds: Double) {
@@ -1834,6 +1925,9 @@ final class PlayerModel {
     startFrame = min(max(0, requested), file.length - 1)
     position = Double(startFrame) / file.processingFormat.sampleRate
     applyGain(node, songID: current?.id)
+    glideTask?.cancel()
+    setStretch(node, 1)
+    setFilters(node, low: 22_000, high: 0)
     enqueueSegment(file, frame: startFrame, generation: generation)
     #if DEBUG
       let beforeStart = ContinuousClock.now
@@ -2419,20 +2513,61 @@ final class PlayerModel {
     let remainingFrames = (ending.map { AVAudioFramePosition($0 * currentFile.processingFormat.sampleRate) } ?? currentFile.length) - startFrame
     let remainingSeconds = Double(remainingFrames) / currentFile.processingFormat.sampleRate
     let incomingSeconds = Double(prepared.file.length) / prepared.file.processingFormat.sampleRate
-    let overlap = crossfadeSeconds > 0 && remainingSeconds > crossfadeSeconds + 1 && incomingSeconds > crossfadeSeconds * 2
+    var overlap = crossfadeSeconds > 0 && remainingSeconds > crossfadeSeconds + 1 && incomingSeconds > crossfadeSeconds * 2
       ? crossfadeSeconds : 0
+    var beginning = passage(for: prepared.song, duration: incomingSeconds)?.lowerBound ?? 0
+    var lead = remainingSeconds - overlap
+    var mix: AutomixPlan?
+    var endsEarly = false
+    if AmberPlaybackPrefs.automix, repeatMode != 1 {
+      let outgoingSeconds = Double(currentFile.length) / currentFile.processingFormat.sampleRate
+      let request = AutomixRequest(
+        outgoing: currentFile.url, incoming: prepared.file.url,
+        outgoingText: [current?.title, current?.artist, current?.albumName].compactMap { $0 }.joined(separator: " "),
+        incomingText: [prepared.song.title, prepared.song.artist, prepared.song.albumName].compactMap { $0 }.joined(separator: " "),
+        albumSequential: current?.albumBrowseId != nil && current?.albumBrowseId == prepared.song.albumBrowseId,
+        outgoingSeconds: outgoingSeconds, incomingSeconds: incomingSeconds)
+      requestMix(request)
+      if let plan = mixPlan, mixRequest == request {
+        let sampleRate = currentFile.processingFormat.sampleRate
+        let started = Double(startFrame) / sampleRate
+        let limit = Double(startFrame + remainingFrames) / sampleRate
+        let end = plan.end > 0 ? min(plan.end, limit) : limit
+        let cue = max(beginning, plan.cue)
+        if end - started - plan.fade > 1, incomingSeconds - cue > plan.fade * plan.rate * 1.5 {
+          mix = plan
+          overlap = plan.fade
+          beginning = cue
+          lead = end - started - plan.fade
+          endsEarly = end < limit - 0.5
+        }
+      }
+    }
     guard remainingFrames > 0, rate > 0,
       let boundary = node.nodeTime(forPlayerTime: AVAudioTime(
-        sampleTime: AVAudioFramePosition(((remainingSeconds - overlap) * rate).rounded()),
+        sampleTime: AVAudioFramePosition((lead * rate).rounded()),
         atRate: rate)), boundary.isSampleTimeValid else { return }
     standbyNode.stop()
-    let beginning = passage(for: prepared.song, duration: Double(prepared.file.length) / prepared.file.processingFormat.sampleRate)?.lowerBound ?? 0
-    enqueueSegment(prepared.file, frame: AVAudioFramePosition(beginning * prepared.file.processingFormat.sampleRate), generation: scheduleGeneration,
+    incomingStartFrame = AVAudioFramePosition(beginning * prepared.file.processingFormat.sampleRate)
+    enqueueSegment(prepared.file, frame: incomingStartFrame, generation: scheduleGeneration,
       playerNode: standbyNode, song: prepared.song, targetIndex: identity.index)
     applyGain(standbyNode, songID: prepared.song.id)
-    standbyNode.play(at: boundary)
+    scheduledMixRate = mix?.rate ?? 1
+    scheduledGlide = mix?.glide ?? 0
+    setStretch(standbyNode, scheduledMixRate)
+    var startAt = boundary
+    if scheduledMixRate != 1, boundary.isHostTimeValid,
+      let latency = stretchUnits[ObjectIdentifier(standbyNode)]?.auAudioUnit.latency, latency > 0 {
+      let ticks = AVAudioTime.hostTime(forSeconds: latency)
+      if boundary.hostTime > ticks { startAt = AVAudioTime(hostTime: boundary.hostTime - ticks) }
+    }
+    standbyNode.play(at: startAt)
     upcomingScheduled = true
-    if overlap > 0 { startCrossfadeRamp(seconds: overlap) }
+    if let mix {
+      startMixRamp(mix, seconds: overlap, endsEarly: endsEarly)
+    } else if overlap > 0 {
+      startCrossfadeRamp(seconds: overlap)
+    }
   }
   private func commitUpcoming() -> Bool {
     guard upcomingScheduled, let identity = upcomingIdentity,
@@ -2451,7 +2586,10 @@ final class PlayerModel {
     node = standbyNode
     standbyNode = previous
     standbyNode.stop()
+    let mixRate = scheduledMixRate
     resetCrossfade()
+    if mixRate != 1 { glideHome(node, from: mixRate, seconds: max(scheduledGlide, 2)) }
+    scheduledMixRate = 1
     index = identity.index
     queue[index] = prepared.song
     for target in QueueCoordinator.consumedManualIndices(in: queue, index: index).reversed() {
@@ -2461,8 +2599,8 @@ final class PlayerModel {
     loadTask?.cancel()
     loadTask = nil
     file = prepared.file
-    let beginning = passage(for: prepared.song, duration: Double(prepared.file.length) / prepared.file.processingFormat.sampleRate)?.lowerBound ?? 0
-    startFrame = AVAudioFramePosition(beginning * prepared.file.processingFormat.sampleRate)
+    startFrame = incomingStartFrame
+    let beginning = Double(incomingStartFrame) / prepared.file.processingFormat.sampleRate
     position = beginning
     duration = Double(prepared.file.length) / prepared.file.processingFormat.sampleRate
     needsReschedule = false

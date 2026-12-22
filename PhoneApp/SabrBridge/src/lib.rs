@@ -1,3 +1,4 @@
+mod mix;
 mod vocals;
 mod analysis;
 mod spotify;

@@ -3,39 +3,53 @@ import CryptoKit
 import Foundation
 import Observation
 
+struct DownloadableModel: Sendable {
+  let file: String
+  let digest: String
+  let remote: URL
+
+  static let vocals = DownloadableModel(
+    file: "vocals_umxhq_int8.onnx",
+    digest: "7eba6bebce0cc2e2d3b5c0e490a8074e66ce27f64170c6802b245740dcaf21ef",
+    remote: URL(string: "https://github.com/bagumamartin/BitChord/releases/download/model-umxhq-vocals-v1/vocals_umxhq_int8.onnx")!)
+  static let beat = DownloadableModel(
+    file: "beat_this_full_int8.onnx",
+    digest: "9f10e5efa37d3e120da2121141825fe54b23b487b32dd25a54f89039fd8f85cb",
+    remote: URL(string: "https://github.com/bagumamartin/BitChord/releases/download/model-beat-this-final0-v1/beat_this_full_int8.onnx")!)
+
+  var location: URL {
+    FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("Models", isDirectory: true)
+      .appendingPathComponent(file)
+  }
+
+  var installed: Bool { FileManager.default.fileExists(atPath: location.path) }
+}
+
 @MainActor @Observable
-final class VocalModelStore {
-  static let shared = VocalModelStore()
-  nonisolated private static let digest = "7eba6bebce0cc2e2d3b5c0e490a8074e66ce27f64170c6802b245740dcaf21ef"
-  nonisolated private static let remote = URL(
-    string: "https://github.com/bagumamartin/BitChord/releases/download/model-umxhq-vocals-v1/vocals_umxhq_int8.onnx")!
+final class ModelStore {
+  static let vocals = ModelStore(.vocals)
+  static let beat = ModelStore(.beat)
 
   enum State: Equatable { case missing, downloading, ready, failed }
 
   private(set) var state: State = .missing
+  @ObservationIgnored private let model: DownloadableModel
 
-  nonisolated static var location: URL {
-    FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-      .appendingPathComponent("Models", isDirectory: true)
-      .appendingPathComponent("vocals_umxhq_int8.onnx")
-  }
-
-  nonisolated static var installed: Bool {
-    FileManager.default.fileExists(atPath: location.path)
-  }
-
-  private init() {
-    state = Self.installed ? .ready : .missing
+  private init(_ model: DownloadableModel) {
+    self.model = model
+    state = model.installed ? .ready : .missing
   }
 
   func download() {
     guard state != .downloading else { return }
     state = .downloading
+    let model = model
     Task {
       do {
-        let (temporary, response) = try await URLSession.shared.download(from: Self.remote)
+        let (temporary, response) = try await URLSession.shared.download(from: model.remote)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        try await Self.install(temporary)
+        try await Self.install(temporary, model)
         state = .ready
       } catch {
         state = .failed
@@ -44,17 +58,17 @@ final class VocalModelStore {
   }
 
   func remove() {
-    try? FileManager.default.removeItem(at: Self.location)
-    InstrumentalRenderer.clear()
+    try? FileManager.default.removeItem(at: model.location)
+    if model.file == DownloadableModel.vocals.file { InstrumentalRenderer.clear() }
     state = .missing
   }
 
-  @concurrent nonisolated private static func install(_ temporary: URL) async throws {
+  @concurrent nonisolated private static func install(_ temporary: URL, _ model: DownloadableModel) async throws {
     defer { try? FileManager.default.removeItem(at: temporary) }
     let data = try Data(contentsOf: temporary, options: .mappedIfSafe)
     let found = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-    guard found == digest else { throw URLError(.cannotDecodeContentData) }
-    var target = location
+    guard found == model.digest else { throw URLError(.cannotDecodeContentData) }
+    var target = model.location
     try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
     try? FileManager.default.removeItem(at: target)
     try FileManager.default.copyItem(at: temporary, to: target)
@@ -97,10 +111,10 @@ enum InstrumentalRenderer {
 
   private static func renderNow(_ source: URL) -> URL? {
     if let ready = existing(for: source) { return ready }
-    guard VocalModelStore.installed, let samples = stereo(source) else { return nil }
+    guard DownloadableModel.vocals.installed, let samples = stereo(source) else { return nil }
     var left = [Float](repeating: 0, count: samples.left.count)
     var right = [Float](repeating: 0, count: samples.right.count)
-    let status = VocalModelStore.location.path.withCString { model in
+    let status = DownloadableModel.vocals.location.path.withCString { model in
       amber_vocals_remove(model, samples.left, samples.right, samples.left.count, &left, &right)
     }
     guard status == 0 else { return nil }

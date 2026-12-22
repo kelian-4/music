@@ -1,5 +1,7 @@
 #ifndef SabrBridge_h
 #define SabrBridge_h
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 int32_t amber_sabr_download(const char *video_id, const char *output);
 int32_t amber_sabr_preview(const char *video_id, const char *output);
@@ -24,4 +26,10 @@ void amber_analysis_free(char *text);
 int32_t amber_vocals_remove(const char *model_path, const float *left, const float *right, size_t length, float *out_left, float *out_right);
 uint32_t amber_vocals_progress(void);
 void amber_vocals_cancel(void);
+typedef struct AmberMixPlan AmberMixPlan;
+bool amber_mix_configure(const char *beat_model, const char *vocal_model);
+AmberMixPlan *amber_mix_plan(const char *outgoing, const char *incoming, const char *outgoing_text, const char *incoming_text, bool album_sequential, double outgoing_seconds, double incoming_seconds);
+void amber_mix_info(const AmberMixPlan *plan, double *out);
+void amber_mix_frame(const AmberMixPlan *plan, double progress, double fade_seconds, float *out);
+void amber_mix_free(AmberMixPlan *plan);
 #endif

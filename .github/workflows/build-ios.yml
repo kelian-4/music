@@ -68,6 +68,7 @@ jobs:
         working-directory: PhoneApp/SabrBridge
         run: |
           rm -rf AmberSabr.xcframework
+          export IPHONEOS_DEPLOYMENT_TARGET=18.0
           export CARGO_TARGET_DIR="$PWD/target"
           cargo build --locked --release --target aarch64-apple-ios
           rm -rf target/Headers

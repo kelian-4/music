@@ -29,6 +29,27 @@ mod voice;
 mod tests;
 
 pub(crate) use curves::MAX_DUCK_DEPTH;
+
+pub(crate) fn transition_frame(plan: &TransitionPlan, progress: f64, fade_seconds: f64) -> [f32; 6] {
+    use crate::transition_filter::TransitionFilter;
+    let p = progress.clamp(0.0, 1.0);
+    let hold = curves::hold_fraction(plan, fade_seconds);
+    let dj = plan.bed_fraction > 0.0
+        && matches!(plan.style, TransitionStyle::DjBlend | TransitionStyle::DjFilter);
+    let (rise, fall) = if dj {
+        curves::automix_gains(p, plan, hold)
+    } else if hold > 0.0 {
+        curves::cold_end_gains(p, hold)
+    } else {
+        curves::fade_gains(p, false)
+    };
+    let mut outgoing = TransitionFilter::new(2, 44_100);
+    let mut incoming = TransitionFilter::new(2, 44_100);
+    curves::ride_filters(p, plan, &mut outgoing, &mut incoming);
+    let (out_low, out_high) = outgoing.targets();
+    let (in_low, in_high) = incoming.targets();
+    [fall, rise, out_low, out_high, in_low, in_high]
+}
 pub use deck::{
     loudness_gain, DeckLoudness, MAX_LOUDNESS_GAIN_DB, MAX_TRANSITION_BOOST_DB, MAX_TRANSITION_MATCH_DB,
     MIN_LOUDNESS_GAIN_DB,

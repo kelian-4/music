@@ -4207,6 +4207,11 @@
     "Skip Non-Music Sections": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Sauter les passages sans musique"}}}},
     "Silences are detected on your iPhone. Non-music sections come from SponsorBlock, which receives the video identifier.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Les silences sont détectés sur ton iPhone. Les passages sans musique viennent de SponsorBlock, qui reçoit l’identifiant de la vidéo."}}}},
     "Hide Status Bar in Player": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Masquer la barre d’état dans le lecteur"}}}},
+    "Automix": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Automix"}}}},
+    "Delete Beat Model": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Supprimer le modèle de rythme"}}}},
+    "Beat Detection Model": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Modèle de détection du rythme"}}}},
+    "Download Beat Detection Model (23 MB)": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Télécharger le modèle de rythme (23 Mo)"}}}},
+    "Mixes songs like a DJ. It replaces the crossfade for downloaded and cached songs. The beat model makes the tempo matching possible.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Enchaîne les titres comme un DJ. Il remplace le fondu pour les titres téléchargés ou en cache. Le modèle de rythme permet d’accorder les tempos."}}}},
     "Local Files": {
       "localizations": {
         "fr": {

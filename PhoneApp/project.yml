@@ -7,7 +7,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     DEVELOPMENT_TEAM: ""
-    MARKETING_VERSION: "1.0.37"
+    MARKETING_VERSION: "1.0.38"
     CURRENT_PROJECT_VERSION: "17"
     AMBER_BUILD_REVISION: "unknown"
 targets:
@@ -51,6 +51,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Amber/Support/Simulator.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_BRIDGING_HEADER: Amber/Support/Amber-Bridging-Header.h
+        OTHER_LDFLAGS: "$(inherited) -framework AudioToolbox -framework CoreAudio -framework AVFAudio -framework Security -framework CoreFoundation"
   AmberActivities:
     type: app-extension
     platform: iOS

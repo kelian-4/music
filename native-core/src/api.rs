@@ -71,6 +71,51 @@ pub(super) fn plan_automix_impl_with_tier(
     )
 }
 
+pub(super) fn plan_phone(
+    outgoing: &str,
+    incoming: &str,
+    outgoing_text: &str,
+    incoming_text: &str,
+    album_sequential: bool,
+    outgoing_duration_seconds: f64,
+    incoming_duration_seconds: f64,
+    tier: AutomixTier,
+) -> crate::mixer::TransitionPlan {
+    let _inference_budget = crate::analyzer::InferenceBudget::new(tier.inference_threads());
+    let _paced = crate::pace::Paced::arm(tier.analysis_duty());
+    let headers = std::collections::HashMap::new();
+    crate::analyzer::plan_pair_with_phrase_bars(
+        outgoing,
+        incoming,
+        outgoing_text,
+        incoming_text,
+        album_sequential,
+        0.0,
+        outgoing_duration_seconds,
+        incoming_duration_seconds,
+        !tier.runs_vocal_model(),
+        tier.name(),
+        false,
+        0,
+        |path, start, dur, mono| {
+            decode_region_at_rate(path, start, dur, mono, &headers,
+                mono.then_some(crate::analyzer::BEAT_SPECTROGRAM_SAMPLE_RATE as u32))
+                .ok()
+                .map(|r| (r.samples, r.sample_rate, r.start_seconds))
+        },
+        |path| {
+            crate::decode::SymphoniaDecoder::open_available(
+                &crate::decode::SourceKind::parse(path),
+                &headers,
+            )
+            .ok()
+            .and_then(|decoder| decoder.duration_seconds())
+            .filter(|duration| duration.is_finite() && *duration > 0.0)
+            .unwrap_or(0.0)
+        },
+    )
+}
+
 pub(super) fn plan_automix_impl_with_tier_and_phrase_bars(
     outgoing: &str,
     incoming: &str,

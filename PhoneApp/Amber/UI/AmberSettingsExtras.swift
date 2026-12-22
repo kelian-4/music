@@ -35,6 +35,8 @@ struct AmberExtraSettings: View {
   @AppStorage("audio_cache_limit_bytes") private var cacheLimit = 0
   @AppStorage("show_queue_history") private var queueHistory = false
   @State private var imageCacheCleared = false
+  @AppStorage("automix") private var automix = false
+  @State private var beat = ModelStore.beat
   @AppStorage("skip_silence") private var skipSilence = false
   @AppStorage("trim_edge_silence") private var trimEdges = false
   @AppStorage("skip_non_music") private var skipNonMusic = false
@@ -45,6 +47,22 @@ struct AmberExtraSettings: View {
     case .audioQuality:
       SoundQualitySettings()
     case .playback:
+      Section {
+        Toggle("Automix", isOn: $automix)
+        if automix {
+          switch beat.state {
+          case .ready:
+            Button("Delete Beat Model", role: .destructive) { beat.remove() }
+          case .downloading:
+            LabeledContent("Beat Detection Model") { ProgressView() }
+          case .missing, .failed:
+            Button("Download Beat Detection Model (23 MB)") { beat.download() }
+            if beat.state == .failed { Text("The download failed. Try again.").foregroundStyle(.red) }
+          }
+        }
+      } footer: {
+        Text("Mixes songs like a DJ. It replaces the crossfade for downloaded and cached songs. The beat model makes the tempo matching possible.")
+      }
       Section {
         Toggle("Skip Silences", isOn: $skipSilence)
         Toggle("Trim Silence at Start and End", isOn: $trimEdges)
@@ -224,6 +242,7 @@ enum AmberPlaybackPrefs {
   }
   static var skipSilence: Bool { flag("skip_silence", false) }
   static var trimEdges: Bool { flag("trim_edge_silence", false) }
+  static var automix: Bool { flag("automix", false) }
   static var skipNonMusic: Bool { flag("skip_non_music", false) }
   static var normalizes: Bool {
     guard (UserDefaults.standard.string(forKey: "loudness_mode") ?? "TRACK") == "TRACK" else { return false }
@@ -250,7 +269,7 @@ struct SoundQualitySettings: View {
   @AppStorage("data_saver") private var dataSaver = false
   @AppStorage("loudness_mode") private var loudness = "TRACK"
   @AppStorage("loudness_off_on_speaker") private var offOnSpeaker = true
-  @State private var model = VocalModelStore.shared
+  @State private var model = ModelStore.vocals
 
   var body: some View {
     Section {

@@ -14,6 +14,7 @@ pub mod diagnostics;
 pub mod eq;
 pub mod metadata;
 pub mod mixer;
+pub mod phone;
 pub mod playback_regions;
 pub mod sound;
 pub mod spatial;
