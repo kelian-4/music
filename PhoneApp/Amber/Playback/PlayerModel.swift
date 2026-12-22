@@ -1838,7 +1838,18 @@ final class PlayerModel {
     }
   }
 
+  private func submitLastFm(_ event: ListenBrainzPlaybackSession.Event) {
+    guard LastFmAccount.ready else { return }
+    let primary = scrobblePreferences?.bool(forKey: "listenbrainz_primary_artist") ?? false
+    Task {
+      await LastFmService.shared.submit(
+        event.song, playingNow: event.playingNow, startedAt: event.startedAt,
+        duration: event.duration, primaryOnly: primary)
+    }
+  }
+
   private func submitListenBrainz(_ event: ListenBrainzPlaybackSession.Event) {
+    submitLastFm(event)
     guard let defaults = scrobblePreferences, defaults.bool(forKey: "listenbrainz_enabled"),
       let token = defaults.string(forKey: "listenbrainz_token"),
       !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -2584,7 +2595,26 @@ final class PlayerModel {
     let target = root.appendingPathComponent(safe(id)).appendingPathExtension(ext)
     try? FileManager.default.removeItem(at: target)
     try FileManager.default.moveItem(at: temp, to: target)
+    trim(keeping: target)
     return target
+  }
+  func trim(keeping: URL? = nil) {
+    let limit = Int64(UserDefaults.standard.integer(forKey: "audio_cache_limit_bytes"))
+    guard limit > 0 else { return }
+    let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
+    guard let files = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys))
+    else { return }
+    let entries = files.map { url -> (URL, Int64, Date) in
+      let values = try? url.resourceValues(forKeys: keys)
+      return (url, Int64(values?.fileSize ?? 0), values?.contentModificationDate ?? .distantPast)
+    }
+    var total = entries.reduce(Int64(0)) { $0 + $1.1 }
+    for (url, size, _) in entries.sorted(by: { $0.2 < $1.2 }) {
+      guard total > limit else { break }
+      if url.lastPathComponent == keeping?.lastPathComponent { continue }
+      try? FileManager.default.removeItem(at: url)
+      total -= size
+    }
   }
   func storeCopy(temp: URL, id: String, mime: String?) throws -> URL {
 
@@ -2593,6 +2623,7 @@ final class PlayerModel {
     let target = root.appendingPathComponent(safe(id)).appendingPathExtension(ext)
     try? FileManager.default.removeItem(at: target)
     try FileManager.default.copyItem(at: temp, to: target)
+    trim(keeping: target)
     return target
   }
   private func safe(_ id: String) -> String {

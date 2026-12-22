@@ -7,6 +7,8 @@ struct QueueView: View {
   var onAudio: () -> Void = {}
   @State private var held: UUID?
   @State private var originSlot = 0
+  @AppStorage("show_queue_history") private var showHistory = false
+  private var played: [Int] { Array(player.queue.indices.filter { $0 < player.index }) }
   private var upcoming: [Int] { Array(player.queue.indices.filter { $0 > player.index }) }
   private func indices(_ tier: QueueTier) -> [Int] {
     upcoming.filter { (player.queue[$0].queueTier ?? .context) == tier }
@@ -31,6 +33,26 @@ struct QueueView: View {
       ScrollViewReader { proxy in
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 0) {
+            if showHistory && !played.isEmpty {
+              heading(String(localized: "History"), top: 0)
+              ForEach(played, id: \.self) { index in
+                Button {
+                  player.jumpToQueueEntry(index)
+                } label: {
+                  VStack(alignment: .leading, spacing: 0) {
+                    Text(player.queue[index].title).font(.system(size: 16)).lineLimit(1)
+                    Text(player.queue[index].artist).font(.system(size: 13)).lineLimit(1)
+                      .foregroundStyle(.white.opacity(0.55))
+                  }
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .padding(.vertical, 6)
+                  .opacity(0.6)
+                  .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+              }
+              Spacer().frame(height: 16)
+            }
             Text("Continue Playing").font(.system(size: 17, weight: .semibold))
               .padding(.bottom, 14).id("upcoming").accessibilityIdentifier("queueUpcomingTitle")
             let manual = indices(.user)
@@ -71,6 +93,7 @@ struct QueueView: View {
                 .frame(height: 28)
             }
           }
+          .onAppear { if showHistory { proxy.scrollTo("upcoming", anchor: .top) } }
           .onChange(of: player.current?.queueEntryID) { _, _ in
             if held == nil {
               withAnimation(.easeInOut(duration: 0.3)) {

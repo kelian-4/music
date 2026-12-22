@@ -4067,6 +4067,126 @@
         }
       }
     },
+    "Scrobble to Last.fm": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrobbler sur Last.fm"
+          }
+        }
+      }
+    },
+    "Signed in as": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecté en tant que"
+          }
+        }
+      }
+    },
+    "API key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé API"
+          }
+        }
+      }
+    },
+    "API secret": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret API"
+          }
+        }
+      }
+    },
+    "Last.fm": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last.fm"
+          }
+        }
+      }
+    },
+    "Use the API key and secret of your own Last.fm API account. Your password is only sent to Last.fm to get a session.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise la clé et le secret API de ton propre compte API Last.fm. Ton mot de passe n’est envoyé qu’à Last.fm pour obtenir une session."
+          }
+        }
+      }
+    },
+    "Last.fm refused the sign-in.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last.fm a refusé la connexion."
+          }
+        }
+      }
+    },
+    "Audio Cache Limit": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limite du cache audio"
+          }
+        }
+      }
+    },
+    "No limit": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans limite"
+          }
+        }
+      }
+    },
+    "The oldest cached songs are removed first. Downloads are not affected.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les morceaux les plus anciens du cache sont supprimés en premier. Les téléchargements ne sont pas touchés."
+          }
+        }
+      }
+    },
+    "Show Queue History": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher l’historique de la file"
+          }
+        }
+      }
+    },
+    "Show the songs already played above the queue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les morceaux déjà joués au-dessus de la file"
+          }
+        }
+      }
+    },
     "Local Files": {
       "localizations": {
         "fr": {
