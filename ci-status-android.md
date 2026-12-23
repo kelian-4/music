@@ -1,11 +1,11 @@
 # CI status
 
 - workflow: Build Android (dev debug)
-- run: 51192967696
+- run: 51296433520
 - branch: feat/amber
-- commit: 2f8d71e825df1d7197f62b6cef395caf5ca6ad7b
+- commit: 5be6215935cb10aa87e8aaa2b2f5be7d6f683f09
 - event: push
-- written: 2026-12-22T23:11:43Z
+- written: 2026-12-23T09:31:42Z
 
 | job | result |
 | --- | --- |
@@ -16,7 +16,7 @@
 <details><summary>android (success)</summary>
 
 ```
-Temporarily overriding HOME='/home/runner/work/_temp/a0a86475-9645-438b-b0c7-3bcd5ff5d9f8' before making global git config changes
+Temporarily overriding HOME='/home/runner/work/_temp/ef5c83f9-7e33-4fe2-8bcc-dbc6e5473be0' before making global git config changes
 Adding repository directory to the temporary git global config as a safe directory
 [command]/usr/bin/git config --global --add safe.directory /home/runner/work/music/music
 [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
@@ -28,8 +28,8 @@ http.https://github.com/.extraheader
 [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
 [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
 Cleaning up orphan processes
-Terminate orphan process: pid (2466) (java)
-Terminate orphan process: pid (2676) (java)
+Terminate orphan process: pid (2455) (java)
+Terminate orphan process: pid (2721) (java)
 ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 ```
 
