@@ -158,3 +158,15 @@ The flat backdrop's gradient (black 6 % to 30 %) and the Replay card's (18, 30, 
 | Story backgrounds: one colour per chapter fading to black from the top right, the artwork colours over it at 80 % | applied to Amber's eight pages |
 | The source's quiz and soundtrack chapters | not ported: they are features, and Amber's pages (genres, habits, sharing) differ; to decide |
 | Bottom navigation bar and long-press menus | the source uses the system ones; Amber's own versions are kept |
+
+## iOS Amber 1.0.30 to 1.0.38 (up to 86a47154)
+
+| Change on iOS | Android |
+| --- | --- |
+| Replay moves from the top to the bottom of Home | applied: the Replay cards close the Home feed, once no further page is loading |
+| Podcasts show public shelves when signed out | to do (needs a new fetch) |
+| Settings and library transfer open full screen | to check |
+| Queue history becomes optional, off by default; option to hide the status bar in the player | not ported: Android keeps its history; to decide |
+| Discord removed | not applied on Android; to decide |
+| Live Activity, Siri, iPhone import, widget | iOS only |
+| Last.fm scrobbling, cache limit, silence skipping, normalisation, data saver, vocal removal, Automix | engine work on iOS; Android already has these settings or the engine they come from, not checked one by one |

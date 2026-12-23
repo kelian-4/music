@@ -134,6 +134,7 @@ fun HomeScreen(
     signedIn: Boolean = true,
     onSignIn: (() -> Unit)? = null,
     updateBanner: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     /**
      * Holding a card rather than tapping it. Every card on the feed answers,
      * whichever kind it is: the caller reads the item the same way it does for
@@ -250,6 +251,7 @@ fun HomeScreen(
                         isPlaying = isPlaying,
                     )
                     if (loadingMore) feedMoreSkeleton()
+                    if (footer != null && !loadingMore) item(key = "home-footer") { footer() }
                 }
             }
         }
