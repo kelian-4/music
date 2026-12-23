@@ -198,14 +198,27 @@ actor MusicRepository {
   func podcasts() async throws -> [HomeShelf] {
     var shelves: [HomeShelf] = []
     var failure: Error?
-    do {
-      let response = try await api.browse("FEmusic_library_non_music_audio_list", requiresAccount: true)
+    if let response = try? await api.browse("FEmusic_library_non_music_audio_list", requiresAccount: true) {
       let page = InnertubeParser.catalogueShelf(response)
       if !page.items.isEmpty { shelves.append(HomeShelf(title: String(localized: "Your Podcasts"), items: page.items)) }
-    } catch { failure = error }
+    }
+    var discovery: [HomeShelf] = []
     do {
-      shelves += InnertubeParser.home(try await api.browse("FEmusic_non_music_audio"))
-    } catch { failure = failure ?? error }
+      let front = try await api.browse("FEmusic_home")
+      if let chip = InnertubeParser.podcastChip(front) {
+        discovery = InnertubeParser.home(try await api.browse(chip.id, params: chip.params))
+      }
+    } catch { failure = error }
+    for id in ["FEmusic_non_music_audio", "FEmusic_podcasts"] where discovery.isEmpty {
+      do { discovery = InnertubeParser.home(try await api.browse(id)) } catch { failure = failure ?? error }
+    }
+    if discovery.isEmpty {
+      do {
+        let items = InnertubeParser.podcastShows(try await api.podcastSearch("podcast"))
+        if !items.isEmpty { discovery = [HomeShelf(title: String(localized: "Podcasts"), items: items)] }
+      } catch { failure = failure ?? error }
+    }
+    shelves += discovery
     if shelves.isEmpty, let failure { throw failure }
     return shelves
   }

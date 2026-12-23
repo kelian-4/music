@@ -232,7 +232,7 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
         let files = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
         for name in files.sorted() where name.hasPrefix("metrickit-") {
             out += "\n== \(name) ==\n"
-            out += String((try? String(contentsOf: directory.appendingPathComponent(name), encoding: .utf8))?.prefix(60_000) ?? "")
+            out += Self.summary(of: directory.appendingPathComponent(name))
             out += "\n"
         }
         if let stall = try? String(contentsOf: stallURL, encoding: .utf8), stall.contains("main thread stack") {
@@ -242,6 +242,39 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked Se
         let crumbs = ((try? String(contentsOf: breadcrumbURL, encoding: .utf8)) ?? "").split(separator: "\n").suffix(250)
         out += crumbs.joined(separator: "\n")
         out += "\n"
+        return out
+    }
+
+    private static func summary(of url: URL) -> String {
+        guard let data = try? Data(contentsOf: url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return String((try? String(contentsOf: url, encoding: .utf8))?.prefix(20_000) ?? "")
+        }
+        var out = "\(root["timeStampBegin"] as? String ?? "?") -> \(root["timeStampEnd"] as? String ?? "?")\n"
+        for (kind, value) in root {
+            guard let entries = value as? [[String: Any]] else { continue }
+            for entry in entries.prefix(5) {
+                out += "\n[\(kind)]\n"
+                let meta = entry["diagnosticMetaData"] as? [String: Any] ?? [:]
+                for key in meta.keys.sorted() {
+                    out += "\(key): \(meta[key] ?? "")\n"
+                }
+                let tree = entry["callStackTree"] as? [String: Any]
+                let stacks = tree?["callStacks"] as? [[String: Any]] ?? []
+                let attributed = stacks.filter { $0["threadAttributed"] as? Bool == true }
+                for stack in (attributed.isEmpty ? Array(stacks.prefix(1)) : attributed) {
+                    var frame = (stack["callStackRootFrames"] as? [[String: Any]])?.first
+                    var depth = 0
+                    while let current = frame, depth < 120 {
+                        let binary = current["binaryName"] as? String ?? current["binaryUUID"] as? String ?? "?"
+                        out += "\(depth) \(binary) + \(current["offsetIntoBinaryTextSegment"] ?? "?")\n"
+                        let children = current["subFrames"] as? [[String: Any]] ?? []
+                        frame = children.max { ($0["sampleCount"] as? Int ?? 0) < ($1["sampleCount"] as? Int ?? 0) }
+                        depth += 1
+                    }
+                }
+            }
+        }
         return out
     }
 

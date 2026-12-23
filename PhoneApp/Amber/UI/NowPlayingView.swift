@@ -704,7 +704,7 @@ struct NowPlayingView: View {
           .environment(\.lyricRenderingEnabled, lyricsVisible && dismissalOffset < 2)
           .allowsHitTesting(lyricsVisible)
           .accessibilityHidden(!lyricsVisible)
-        QueueView(onAudio: { effects = true })
+        QueueView()
           .opacity(panelShowsLyrics ? 0 : 1)
           .allowsHitTesting(queueVisible)
           .accessibilityHidden(!queueVisible)
@@ -712,7 +712,7 @@ struct NowPlayingView: View {
     } else if panelShowsLyrics {
       lyricPanel().transition(paneSwapTransition)
     } else {
-      QueueView(onAudio: { effects = true }).transition(paneSwapTransition)
+      QueueView().transition(paneSwapTransition)
     }
   }
 

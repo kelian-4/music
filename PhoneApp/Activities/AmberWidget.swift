@@ -241,19 +241,3 @@ struct AmberMediaWidget: Widget {
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
-
-struct WidgetTransportIntent: AppIntent {
-    static let title: LocalizedStringResource = "Amber Transport"
-    static let isDiscoverable = false
-
-    @Parameter(title: "Command")
-    var command: String
-
-    init() { command = "toggle" }
-    init(command: String) { self.command = command }
-
-    func perform() async throws -> some IntentResult {
-        UserDefaults(suiteName: AppGroup.id)?.set(command, forKey: "widget.command")
-        return .result()
-    }
-}

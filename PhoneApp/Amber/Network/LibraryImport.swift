@@ -90,23 +90,41 @@ enum AppleMusicAccount {
   }
 
   static func developerToken() async throws -> String {
-    let pattern = try NSRegularExpression(pattern: "eyJh[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+")
-    let scripts = try NSRegularExpression(pattern: "src=\"(/assets/[^\"]+\\.js)\"")
+    let pattern = try NSRegularExpression(pattern: "eyJ[A-Za-z0-9_\\-]+\\.eyJ[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+")
+    let scripts = try NSRegularExpression(pattern: "(?:src|href)=\"((?:https://music\\.apple\\.com)?/[^\"]+\\.js)\"")
     guard let home = URL(string: "https://music.apple.com/us/browse") else { throw URLError(.badURL) }
     let html = String(decoding: try await get(home), as: UTF8.self)
     let whole = NSRange(html.startIndex..., in: html)
-    for match in scripts.matches(in: html, range: whole).prefix(8) {
-      guard let range = Range(match.range(at: 1), in: html),
-        let url = URL(string: "https://music.apple.com" + html[range])
+    var fallback: String?
+    var seen = Set<String>()
+    for match in scripts.matches(in: html, range: whole) {
+      guard let range = Range(match.range(at: 1), in: html) else { continue }
+      let path = String(html[range])
+      guard seen.insert(path).inserted, seen.count <= 12,
+        let url = URL(string: path.hasPrefix("http") ? path : "https://music.apple.com" + path),
+        let data = try? await get(url)
       else { continue }
-      let source = String(decoding: try await get(url), as: UTF8.self)
-      if let found = pattern.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)),
-        let tokenRange = Range(found.range, in: source)
-      {
-        return String(source[tokenRange])
+      let source = String(decoding: data, as: UTF8.self)
+      for found in pattern.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
+        guard let tokenRange = Range(found.range, in: source) else { continue }
+        let token = String(source[tokenRange])
+        if issuer(token) == "AMPWebPlay" { return token }
+        if fallback == nil { fallback = token }
       }
     }
+    if let fallback { return fallback }
     throw SpotifyImport.Failure(message: "Apple Music could not be reached.")
+  }
+
+  private static func issuer(_ token: String) -> String? {
+    let parts = token.split(separator: ".")
+    guard parts.count == 3 else { return nil }
+    var body = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+    while body.count % 4 != 0 { body += "=" }
+    guard let data = Data(base64Encoded: body),
+      let claims = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return nil }
+    return claims["iss"] as? String
   }
 
   private static func headers(_ developer: String, _ user: String) -> [String: String] {

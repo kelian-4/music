@@ -8,6 +8,16 @@ final class WidgetPublisher {
   private var artworkFor = ""
 
   func run(player: PlayerModel) async {
+    let commands = NotificationCenter.default.addObserver(
+      forName: WidgetTransportIntent.notification, object: nil, queue: .main
+    ) { [weak self, weak player] _ in
+      MainActor.assumeIsolated {
+        guard let self, let player else { return }
+        self.consume(player)
+        self.publish(player)
+      }
+    }
+    defer { NotificationCenter.default.removeObserver(commands) }
     while !Task.isCancelled {
       publish(player)
       consume(player)

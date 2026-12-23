@@ -2,6 +2,7 @@ import AVFAudio
 import CryptoKit
 import Foundation
 import Observation
+import os
 
 struct DownloadableModel: Sendable {
   let file: String
@@ -103,9 +104,24 @@ enum InstrumentalRenderer {
 
   private static let queue = DispatchQueue(label: "Amber.vocal-removal", qos: .userInitiated)
 
+  private static let generation = OSAllocatedUnfairLock(initialState: 0)
+
+  static func cancel() {
+    generation.withLock { $0 += 1 }
+    amber_vocals_cancel()
+  }
+
   static func render(_ source: URL) async -> URL? {
-    await withCheckedContinuation { continuation in
-      queue.async { continuation.resume(returning: renderNow(source)) }
+    cancel()
+    let wanted = generation.withLock { $0 }
+    return await withCheckedContinuation { continuation in
+      queue.async {
+        guard generation.withLock({ $0 }) == wanted else {
+          continuation.resume(returning: nil)
+          return
+        }
+        continuation.resume(returning: renderNow(source))
+      }
     }
   }
 

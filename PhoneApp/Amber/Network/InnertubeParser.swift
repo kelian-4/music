@@ -84,6 +84,32 @@ enum InnertubeParser {
     return dedupeShelves(shelves)
   }
 
+  static func podcastChip(_ root: JSON) -> BrowseEndpoint? {
+    for chip in root.values(named: "chipCloudChipRenderer") {
+      guard chip["text"]?.text()?.lowercased().contains("podcast") == true,
+        let endpoint = chip["navigationEndpoint"]?["browseEndpoint"],
+        let id = endpoint["browseId"]?.string
+      else { continue }
+      return BrowseEndpoint(id: id, params: endpoint["params"]?.string)
+    }
+    return nil
+  }
+
+  static func podcastShows(_ root: JSON) -> [ShelfItem] {
+    unique(root.values(named: "musicResponsiveListItemRenderer").compactMap(shelfItem))
+  }
+
+  private static func episodes(_ root: JSON, show: String, showID: String) -> [Song] {
+    var seen = Set<String>()
+    return root.values(named: "musicMultiRowListItemRenderer").compactMap { row -> Song? in
+      guard let id = row["onTap"]?["watchEndpoint"]?["videoId"]?.string,
+        let title = row["title"]?.text(), !title.isEmpty, seen.insert(id).inserted
+      else { return nil }
+      return Song(videoId: id, title: title, artist: show, thumbnailURL: thumbnail(row),
+        artistBrowseId: showID)
+    }
+  }
+
   static func catalogueShelf(_ root: JSON) -> CatalogueShelfPage {
     let envelope = root["continuationContents"] ?? root
     let scope = envelope["gridContinuation"] ?? envelope["musicShelfContinuation"]
@@ -243,6 +269,7 @@ enum InnertubeParser {
       if lower.hasPrefix("vl") || lower.hasPrefix("pl") { track.allowsOriginalVideoPlayback = true }
       return track
     }
+    let listed = songs.isEmpty ? episodes(root, show: title, showID: browseId) : songs
     let sections = home(root).filter { !$0.items.isEmpty }
     let kind: BrowseKind =
       lower.hasPrefix("mpre")
@@ -251,7 +278,7 @@ enum InnertubeParser {
         ? .artist : lower.hasPrefix("vl") || lower.hasPrefix("pl") ? .playlist : .other
     return .init(
       browseId: browseId, title: title, subtitle: subtitle, thumbnailURL: art, kind: kind,
-      songs: songs, sections: sections,
+      songs: listed, sections: sections,
       description: header?.values(named: "description").compactMap { $0.text() }.first,
       continuation: continuation(songScope),
       playlistOwned: kind == .playlist ? playlistOwned(root) : nil,

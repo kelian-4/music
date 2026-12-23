@@ -57,8 +57,9 @@ struct SpotifyImportView: View {
               if platform == .spotify {
                 TextField("Spotify Client ID", text: $clientID)
                   .textInputAutocapitalization(.never).autocorrectionDisabled()
-                Button { signInSpotify() } label: { Label("Sign in with Spotify", systemImage: "person.crop.circle") }
-                  .disabled(clientID.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button {
+                  if clientID.trimmingCharacters(in: .whitespaces).isEmpty { signingIn = true } else { signInSpotify() }
+                } label: { Label("Sign in with Spotify", systemImage: "person.crop.circle") }
               } else {
                 Button { signingIn = true } label: { Label("Sign in", systemImage: "person.crop.circle") }
               }
@@ -120,7 +121,7 @@ struct SpotifyImportView: View {
           }
         }
       }
-      .onAppear { signedIn = platform == .spotify ? SpotifyOAuth.signedIn : AppleMusicAccount.signedIn }
+      .onAppear { signedIn = platform == .spotify ? SpotifyOAuth.signedIn || SpotifyAccount.signedIn : AppleMusicAccount.signedIn }
       .fullScreenCover(isPresented: $signingIn) {
         AccountLoginView(platform: platform) {
           signedIn = true
@@ -168,7 +169,9 @@ struct SpotifyImportView: View {
 
   private func signOut() {
     switch platform {
-    case .spotify: SpotifyOAuth.signOut()
+    case .spotify:
+      SpotifyOAuth.signOut()
+      SpotifyAccount.store(nil)
     case .appleMusic: AppleMusicAccount.store(nil)
     }
     signedIn = false
@@ -181,7 +184,14 @@ struct SpotifyImportView: View {
     let source = platform
     task = Task {
       do {
-        let list = source == .spotify ? try await SpotifyOAuth.entries() : try await AppleMusicAccount.entries()
+        let list: [ImportEntry]
+        if source == .appleMusic {
+          list = try await AppleMusicAccount.entries()
+        } else if SpotifyOAuth.signedIn {
+          list = try await SpotifyOAuth.entries()
+        } else {
+          list = try await SpotifyAccount.entries()
+        }
         guard !Task.isCancelled else { return }
         entries = list
       } catch {

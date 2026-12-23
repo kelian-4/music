@@ -148,6 +148,9 @@ jobs:
             gh release create ios-nightly --repo "$REPO" --prerelease --title "Amber (iOS, latest build)" \
               --notes "Rolling build installed through the SideStore source. Source URL: https://github.com/$REPO/releases/download/ios-nightly/source.json"
           gh release upload ios-nightly build/Amber.ipa build/source.json --repo "$REPO" --clobber
+          if ls build/dsym/*.zip >/dev/null 2>&1; then
+            gh release upload ios-nightly build/dsym/*.zip --repo "$REPO" --clobber
+          fi
 
   report:
     name: Report

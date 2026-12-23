@@ -169,7 +169,10 @@ final class PlayerModel {
     guard streamingPlayer == nil, !networkWarming, loadState == .ready, seekTask == nil,
       let song = current, let file else { return }
     let wanted = effects.contains("karaoke") && DownloadableModel.vocals.installed
-    if !wanted { instrumentalRequest = nil }
+    if !wanted, instrumentalRequest != nil {
+      instrumentalRequest = nil
+      InstrumentalRenderer.cancel()
+    }
     if InstrumentalRenderer.contains(file.url) {
       if !wanted, let original = localOrCachedURL(for: song), !InstrumentalRenderer.contains(original) {
         swapFile(original, songID: song.id)
@@ -1250,6 +1253,13 @@ final class PlayerModel {
       self.cancelScheduledUpcomingAudio()
       self.scheduleUpcomingIfReady()
     }
+  }
+
+  func automixChanged() {
+    mixRequest = nil
+    mixResult = nil
+    if upcomingScheduled { cancelScheduledUpcomingAudio() }
+    scheduleUpcomingIfReady()
   }
 
   private func startCrossfadeRamp(seconds: Double) {

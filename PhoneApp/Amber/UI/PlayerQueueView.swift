@@ -4,10 +4,10 @@ struct QueueView: View {
   @Environment(PlayerModel.self) private var player
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  var onAudio: () -> Void = {}
   @State private var held: UUID?
   @State private var originSlot = 0
   @AppStorage("show_queue_history") private var showHistory = false
+  @AppStorage("automix") private var automix = false
   private var played: [Int] { Array(player.queue.indices.filter { $0 < player.index }) }
   private var upcoming: [Int] { Array(player.queue.indices.filter { $0 > player.index }) }
   private func indices(_ tier: QueueTier) -> [Int] {
@@ -26,8 +26,9 @@ struct QueueView: View {
           player.autoplay = app.settings.autoplay
           app.save()
         }
-        if app.settings.showsPlayerEffects {
-          modeButton("Audio", symbol: "waveform", active: false, action: onAudio)
+        modeButton("Automix", symbol: "wand.and.stars", active: automix) {
+          automix.toggle()
+          player.automixChanged()
         }
       }.padding(.top, 0)
       ScrollViewReader { proxy in

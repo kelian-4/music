@@ -34,6 +34,7 @@ final class LiveActivityController {
   private var downloads: Activity<DownloadsActivityAttributes>?
   private var downloadsState: DownloadsActivityAttributes.ContentState?
   private var downloadsFailedAt = Date.distantPast
+  private var downloadsSentAt = Date.distantPast
   private var batch = Set<String>()
 
   func run(app: AppModel, player: PlayerModel) async {
@@ -218,7 +219,11 @@ final class LiveActivityController {
     let state = DownloadsActivityAttributes.ContentState(
       completed: done, total: batch.count, fraction: fraction, current: current, failed: failed, finished: finished)
     guard state != downloadsState else { return }
+    if downloads != nil, let previous = downloadsState, !finished, state.completed == previous.completed,
+      state.total == previous.total, state.failed == previous.failed, state.current == previous.current,
+      Date().timeIntervalSince(downloadsSentAt) < 3 { return }
     downloadsState = state
+    downloadsSentAt = Date()
     if let activity = downloads {
       if finished {
         batch = []

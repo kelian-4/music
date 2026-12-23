@@ -126,6 +126,11 @@ actor InnertubeClient {
       base: musicBase, endpoint: "search", client: webClient,
       body: body, authenticated: false, retryTransport: true)
   }
+  func podcastSearch(_ query: String) async throws -> JSON {
+    try await post(
+      base: musicBase, endpoint: "search", client: webClient,
+      body: ["query": query, "params": "EgWKAQJQAWoKEAkQChAFEAMQBA=="], authenticated: false, retryTransport: true)
+  }
   func librarySongActions(query: String) async throws -> JSON {
     try requirePlaylistSession()
     return try await post(base: musicBase, endpoint: "search", client: webClient,

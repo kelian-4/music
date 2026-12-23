@@ -69,16 +69,42 @@ build_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")"
 [[ "$build_version" =~ ^[0-9]+$ ]] || fail 'archive has no numeric build number'
 ipa="$output_dir/Amber-$version-build$build_version-ios-unsigned.ipa"
 [[ ! -e "$ipa" || "$overwrite" -eq 1 ]] || fail "IPA already exists: $ipa (pass --overwrite to replace it)"
+if [[ -d "$archive/dSYMs" ]]; then
+  mkdir -p "$repo_root/build/dsym"
+  rm -f "$repo_root/build/dsym/"*.zip
+  (cd "$archive/dSYMs" && /usr/bin/zip -qry "$repo_root/build/dsym/Amber-$version-build$build_version-dSYM.zip" .)
+fi
 mkdir -p "$stage/package/Payload"
 ditto "$app" "$stage/package/Payload/Amber.app"
 find "$stage/package/Payload/Amber.app" -name embedded.mobileprovision -type f -delete
 # A release IPA is deliberately unsigned; don't leave export/archive profiles
 # behind even if Xcode emitted one for a nested extension.
 find "$stage/package/Payload/Amber.app" -name embedded.provisionprofile -type f -delete
+entitlements_plist="$stage/app-groups.entitlements"
+cat > "$entitlements_plist" <<'ENTITLEMENTS'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.application-groups</key>
+  <array>
+    <string>group.app.amber.Amber</string>
+  </array>
+</dict>
+</plist>
+ENTITLEMENTS
+# Sideloading tools read the app-group entitlement from the binaries to
+# register the group and re-sign the widget with it; an unsigned build carries
+# none, so the widget and the app end up with no shared container.
 while IFS= read -r -d '' nested; do
   codesign --force --sign - "$nested"
-done < <(find "$staged_app" \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' \) -print0)
-codesign --force --sign - "$staged_app"
+done < <(find "$staged_app" \( -name '*.framework' -o -name '*.dylib' \) -not -path '*/PlugIns/*' -print0)
+[[ -d "$staged_app/PlugIns/AmberActivities.appex" ]] || fail 'the app extension is missing'
+codesign --force --sign - --entitlements "$entitlements_plist" "$staged_app/PlugIns/AmberActivities.appex"
+codesign --force --sign - --entitlements "$entitlements_plist" "$staged_app"
+for signed in "$staged_app" "$staged_app/PlugIns/AmberActivities.appex"; do
+  codesign -d --entitlements - "$signed" 2>/dev/null | grep -q 'application-groups' || fail "no app group in $signed"
+done
 # zip updates an existing archive instead of clearing entries that disappeared
 # from a rebuilt app, so start fresh when the caller explicitly allows overwrite.
 rm -f "$ipa"

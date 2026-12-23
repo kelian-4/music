@@ -336,7 +336,10 @@ fn artist_score(wanted: &str, candidate: &str) -> f64 {
     if candidate_parts.is_empty() {
         return 0.0;
     }
-    if wanted_parts.iter().any(|part| candidate_parts.contains(part)) { 1.0 } else { 0.0 }
+    let near = |a: &str, b: &str| {
+        a == b || (a.len().min(b.len()) >= 4 && (a.contains(b) || b.contains(a)))
+    };
+    if wanted_parts.iter().any(|part| candidate_parts.iter().any(|other| near(part, other))) { 1.0 } else { 0.0 }
 }
 
 fn seconds(text: Option<&str>) -> Option<f64> {

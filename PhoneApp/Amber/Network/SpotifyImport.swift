@@ -47,13 +47,34 @@ enum SpotifyImport {
     return value
   }
 
-  static func match(_ track: SpotifyTrack) async -> (SpotifyMatch, Song?) {
-    let query = [track.title, track.artists].filter { !$0.isEmpty }.joined(separator: " ")
-    guard let results = try? await MusicRepository.shared.search(query, filter: .songs) else {
-      return (SpotifyMatch(status: "missing", videoId: nil, title: nil, artist: nil, durationText: nil, thumbnailUrl: nil, confidence: 0), nil)
+  private static let unmatched = SpotifyMatch(
+    status: "missing", videoId: nil, title: nil, artist: nil, durationText: nil, thumbnailUrl: nil, confidence: 0)
+
+  private static func plain(_ title: String) -> String {
+    var text = title.replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
+    text = text.components(separatedBy: " - ").first ?? text
+    text = text.replacingOccurrences(of: #"(?i)\s+(feat|ft)\.?\s.*$"#, with: "", options: .regularExpression)
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? title : trimmed
+  }
+
+  private static func lead(_ artists: String) -> String {
+    let first = artists.replacingOccurrences(of: #"(?i)\s*(,|&|;|/| x | feat\.? | ft\.? ).*$"#, with: "", options: .regularExpression)
+    return first.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  private static func search(_ query: String, _ filter: SearchFilter) async -> [Song] {
+    for attempt in 0..<3 {
+      if let results = try? await MusicRepository.shared.search(query, filter: filter) {
+        return results.compactMap(\.track)
+      }
+      try? await Task.sleep(for: .seconds(Double(attempt + 1)))
+      if Task.isCancelled { break }
     }
-    var seen = Set<String>()
-    let songs = results.compactMap(\.track).filter { seen.insert($0.videoId).inserted }
+    return []
+  }
+
+  private static func score(_ track: SpotifyTrack, _ songs: [Song]) async -> SpotifyMatch {
     let candidates: [[String: Any]] = songs.map {
       [
         "videoId": $0.videoId, "title": $0.title, "artist": $0.artist,
@@ -66,13 +87,24 @@ enum SpotifyImport {
     ]
     guard let body = try? JSONSerialization.data(withJSONObject: request),
       let text = String(data: body, encoding: .utf8)
-    else {
-      return (SpotifyMatch(status: "missing", videoId: nil, title: nil, artist: nil, durationText: nil, thumbnailUrl: nil, confidence: 0), nil)
-    }
+    else { return unmatched }
     let data = await call(text) { amber_spotify_match($0) }
-    guard let value = try? JSONDecoder().decode(SpotifyMatch.self, from: data) else {
-      return (SpotifyMatch(status: "missing", videoId: nil, title: nil, artist: nil, durationText: nil, thumbnailUrl: nil, confidence: 0), nil)
+    return (try? JSONDecoder().decode(SpotifyMatch.self, from: data)) ?? unmatched
+  }
+
+  static func match(_ track: SpotifyTrack) async -> (SpotifyMatch, Song?) {
+    let full = [track.title, track.artists].filter { !$0.isEmpty }.joined(separator: " ")
+    let short = [plain(track.title), lead(track.artists)].filter { !$0.isEmpty }.joined(separator: " ")
+    let attempts: [(String, SearchFilter)] = [(full, .songs), (short, .songs), (plain(track.title), .songs), (short, .videos)]
+    var seen = Set<String>()
+    var tried = Set<String>()
+    var songs: [Song] = []
+    var best = unmatched
+    for (query, filter) in attempts where tried.insert("\(filter.rawValue)|\(query)").inserted {
+      songs += await search(query, filter).filter { seen.insert($0.videoId).inserted }
+      best = await score(track, songs)
+      if best.status == "matched" || Task.isCancelled { break }
     }
-    return (value, songs.first { $0.videoId == value.videoId })
+    return (best, songs.first { $0.videoId == best.videoId })
   }
 }
