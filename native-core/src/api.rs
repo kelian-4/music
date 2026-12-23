@@ -71,6 +71,14 @@ pub(super) fn plan_automix_impl_with_tier(
     )
 }
 
+pub(super) fn decode_stereo_44100(path: &str, start: f64, seconds: f64) -> Option<Vec<f32>> {
+    let headers = std::collections::HashMap::new();
+    decode_region_at_rate(path, start, seconds, false, &headers, Some(44_100))
+        .ok()
+        .filter(|region| region.sample_rate == 44_100)
+        .map(|region| region.samples)
+}
+
 pub(super) fn plan_phone(
     outgoing: &str,
     incoming: &str,
@@ -80,6 +88,7 @@ pub(super) fn plan_phone(
     outgoing_duration_seconds: f64,
     incoming_duration_seconds: f64,
     tier: AutomixTier,
+    allow_effects: bool,
 ) -> crate::mixer::TransitionPlan {
     let _inference_budget = crate::analyzer::InferenceBudget::new(tier.inference_threads());
     let _paced = crate::pace::Paced::arm(tier.analysis_duty());
@@ -95,7 +104,7 @@ pub(super) fn plan_phone(
         incoming_duration_seconds,
         !tier.runs_vocal_model(),
         tier.name(),
-        false,
+        allow_effects,
         0,
         |path, start, dur, mono| {
             decode_region_at_rate(path, start, dur, mono, &headers,

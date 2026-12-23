@@ -586,7 +586,11 @@ final class PlayerModel {
   private var stretchUnits: [ObjectIdentifier: AVAudioUnitTimePitch] = [:]
   @ObservationIgnored private var glideTask: Task<Void, Never>?
   @ObservationIgnored private var mixRequest: AutomixRequest?
-  @ObservationIgnored private var mixPlan: AutomixPlan?
+  @ObservationIgnored private var mixResult: AutomixResult?
+  @ObservationIgnored private var recentEffects: [Bool] = []
+  @ObservationIgnored private var scheduledEffect: Bool?
+  @ObservationIgnored private var tailScheduled = false
+  private let tailNode = AVAudioPlayerNode()
   @ObservationIgnored private var incomingStartFrame: AVAudioFramePosition = 0
   @ObservationIgnored private var scheduledMixRate = 1.0
   @ObservationIgnored private var scheduledGlide = 0.0
@@ -685,7 +689,7 @@ final class PlayerModel {
     self.scrobblePreferences = scrobblePreferences
     self.soundPreferences = soundPreferences
     self.playbackPreferences = playbackPreferences
-    [node, standbyNode, sourceMixer, androidDSP, equalizer, pitchUnit, varispeed].forEach(engine.attach)
+    [node, standbyNode, tailNode, sourceMixer, androidDSP, equalizer, pitchUnit, varispeed].forEach(engine.attach)
     let sourceFormat = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
     for (bus, player) in [node, standbyNode].enumerated() {
       let gain = AVAudioUnitEQ(numberOfBands: 2)
@@ -701,6 +705,13 @@ final class PlayerModel {
       engine.connect(gain, to: stretch, format: sourceFormat)
       engine.connect(stretch, to: sourceMixer, fromBus: 0, toBus: AVAudioNodeBus(bus), format: sourceFormat)
     }
+    let tailFilter = AVAudioUnitEQ(numberOfBands: 2)
+    tailFilter.bands[0].filterType = .lowPass
+    tailFilter.bands[1].filterType = .highPass
+    engine.attach(tailFilter)
+    gainUnits[ObjectIdentifier(tailNode)] = tailFilter
+    engine.connect(tailNode, to: tailFilter, format: sourceFormat)
+    engine.connect(tailFilter, to: sourceMixer, fromBus: 0, toBus: 2, format: sourceFormat)
     engine.connect(sourceMixer, to: androidDSP, format: sourceFormat)
     engine.connect(androidDSP, to: equalizer, format: nil)
     engine.connect(equalizer, to: pitchUnit, format: nil)
@@ -1153,6 +1164,10 @@ final class PlayerModel {
     crossfadeTask = nil
     node.volume = 1
     standbyNode.volume = 1
+    if tailScheduled {
+      tailScheduled = false
+      tailNode.stop()
+    }
     for player in [node, standbyNode] {
       setFilters(player, low: 22_000, high: 0)
       setStretch(player, 1)
@@ -1205,9 +1220,15 @@ final class PlayerModel {
         if elapsed < 0 { continue }
         let progress = min(1, elapsed / seconds)
         let frame = plan.frame(progress)
-        outgoing.volume = frame.outGain
         incoming.volume = frame.inGain
-        self.setFilters(outgoing, low: frame.outLow, high: frame.outHigh)
+        if self.tailScheduled {
+          outgoing.volume = 0
+          self.tailNode.volume = plan.hasEffect ? 1 : frame.outGain
+          self.setFilters(self.tailNode, low: frame.outLow, high: frame.outHigh)
+        } else {
+          outgoing.volume = frame.outGain
+          self.setFilters(outgoing, low: frame.outLow, high: frame.outHigh)
+        }
         self.setFilters(incoming, low: frame.inLow, high: frame.inHigh)
         if progress >= 1 {
           if endsEarly && self.isPlaying { self.advanceAfterCurrentTrack() }
@@ -1220,13 +1241,12 @@ final class PlayerModel {
   private func requestMix(_ request: AutomixRequest) {
     guard mixRequest != request else { return }
     mixRequest = request
-    mixPlan = nil
+    mixResult = nil
     Task { [weak self] in
-      let plan = await AutomixPlanner.plan(request)
-      guard let self, self.mixRequest == request, let plan else { return }
-      self.mixPlan = plan
-      let end = plan.end > 0 ? min(plan.end, request.outgoingSeconds) : request.outgoingSeconds
-      guard self.upcomingScheduled, self.position < end - plan.fade - 2 else { return }
+      let result = await AutomixPlanner.prepare(request)
+      guard let self, self.mixRequest == request, let result else { return }
+      self.mixResult = result
+      guard self.upcomingScheduled, self.position < result.blendStart - 2 else { return }
       self.cancelScheduledUpcomingAudio()
       self.scheduleUpcomingIfReady()
     }
@@ -1969,6 +1989,7 @@ final class PlayerModel {
       Task { @MainActor in
         guard let self, self.isPlaying, self.playWhenReady, self.engine.isRunning,
           self.scheduleGeneration == generation, ObjectIdentifier(self.node) == scheduledNodeID,
+          !self.tailScheduled,
           self.current?.id == trackID,
           entryID != nil ? self.current?.queueEntryID == entryID : self.index == queueIndex
         else { return }
@@ -2154,6 +2175,10 @@ final class PlayerModel {
     }
     let previousNode = node
     let previousStandby = upcomingScheduled ? standbyNode : nil
+    if tailScheduled {
+      tailScheduled = false
+      tailNode.stop()
+    }
     upcomingScheduled = false
     let stop = Task.detached(priority: .userInitiated) {
       previousNode.stop()
@@ -2517,7 +2542,7 @@ final class PlayerModel {
       ? crossfadeSeconds : 0
     var beginning = passage(for: prepared.song, duration: incomingSeconds)?.lowerBound ?? 0
     var lead = remainingSeconds - overlap
-    var mix: AutomixPlan?
+    var mix: AutomixResult?
     var endsEarly = false
     if AmberPlaybackPrefs.automix, repeatMode != 1 {
       let outgoingSeconds = Double(currentFile.length) / currentFile.processingFormat.sampleRate
@@ -2526,20 +2551,25 @@ final class PlayerModel {
         outgoingText: [current?.title, current?.artist, current?.albumName].compactMap { $0 }.joined(separator: " "),
         incomingText: [prepared.song.title, prepared.song.artist, prepared.song.albumName].compactMap { $0 }.joined(separator: " "),
         albumSequential: current?.albumBrowseId != nil && current?.albumBrowseId == prepared.song.albumBrowseId,
-        outgoingSeconds: outgoingSeconds, incomingSeconds: incomingSeconds)
+        outgoingSeconds: outgoingSeconds, incomingSeconds: incomingSeconds,
+        allowEffects: !(recentEffects.count == 3 && recentEffects.allSatisfy { $0 }))
       requestMix(request)
-      if let plan = mixPlan, mixRequest == request {
+      if let result = mixResult, mixRequest?.outgoing == request.outgoing,
+        mixRequest?.incoming == request.incoming {
+        let plan = result.plan
         let sampleRate = currentFile.processingFormat.sampleRate
         let started = Double(startFrame) / sampleRate
         let limit = Double(startFrame + remainingFrames) / sampleRate
-        let end = plan.end > 0 ? min(plan.end, limit) : limit
+        let end = plan.end > 0 ? plan.end : limit
+        let sourceEnd = end - plan.bridge
         let cue = max(beginning, plan.cue)
-        if end - started - plan.fade > 1, incomingSeconds - cue > plan.fade * plan.rate * 1.5 {
-          mix = plan
+        if end - started - plan.fade > 1, sourceEnd <= limit + 0.5,
+          incomingSeconds - cue > plan.fade * plan.rate * 1.5 {
+          mix = result
           overlap = plan.fade
           beginning = cue
           lead = end - started - plan.fade
-          endsEarly = end < limit - 0.5
+          endsEarly = result.tail != nil || end < limit - 0.5
         }
       }
     }
@@ -2552,8 +2582,9 @@ final class PlayerModel {
     enqueueSegment(prepared.file, frame: incomingStartFrame, generation: scheduleGeneration,
       playerNode: standbyNode, song: prepared.song, targetIndex: identity.index)
     applyGain(standbyNode, songID: prepared.song.id)
-    scheduledMixRate = mix?.rate ?? 1
-    scheduledGlide = mix?.glide ?? 0
+    scheduledMixRate = mix?.plan.rate ?? 1
+    scheduledGlide = mix?.plan.glide ?? 0
+    scheduledEffect = mix?.plan.hasEffect
     setStretch(standbyNode, scheduledMixRate)
     var startAt = boundary
     if scheduledMixRate != 1, boundary.isHostTimeValid,
@@ -2561,10 +2592,18 @@ final class PlayerModel {
       let ticks = AVAudioTime.hostTime(forSeconds: latency)
       if boundary.hostTime > ticks { startAt = AVAudioTime(hostTime: boundary.hostTime - ticks) }
     }
+    if let tail = mix?.tail, let rendered = try? AVAudioFile(forReading: tail) {
+      tailNode.stop()
+      tailNode.scheduleFile(rendered, at: nil, completionHandler: nil)
+      tailNode.volume = 0
+      applyGain(tailNode, songID: current?.id)
+      tailNode.play(at: boundary)
+      tailScheduled = true
+    }
     standbyNode.play(at: startAt)
     upcomingScheduled = true
-    if let mix {
-      startMixRamp(mix, seconds: overlap, endsEarly: endsEarly)
+    if let mix, mix.tail == nil || tailScheduled {
+      startMixRamp(mix.plan, seconds: overlap, endsEarly: endsEarly)
     } else if overlap > 0 {
       startCrossfadeRamp(seconds: overlap)
     }
@@ -2582,6 +2621,10 @@ final class PlayerModel {
     upcomingAudio = nil
     upcomingIdentity = nil
     upcomingScheduled = false
+    if let scheduledEffect {
+      recentEffects = Array((recentEffects + [scheduledEffect]).suffix(3))
+      self.scheduledEffect = nil
+    }
     let previous = node
     node = standbyNode
     standbyNode = previous

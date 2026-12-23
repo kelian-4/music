@@ -28,8 +28,9 @@ uint32_t amber_vocals_progress(void);
 void amber_vocals_cancel(void);
 typedef struct AmberMixPlan AmberMixPlan;
 bool amber_mix_configure(const char *beat_model, const char *vocal_model);
-AmberMixPlan *amber_mix_plan(const char *outgoing, const char *incoming, const char *outgoing_text, const char *incoming_text, bool album_sequential, double outgoing_seconds, double incoming_seconds);
+AmberMixPlan *amber_mix_plan(const char *outgoing, const char *incoming, const char *outgoing_text, const char *incoming_text, bool album_sequential, double outgoing_seconds, double incoming_seconds, bool allow_effects);
 void amber_mix_info(const AmberMixPlan *plan, double *out);
 void amber_mix_frame(const AmberMixPlan *plan, double progress, double fade_seconds, float *out);
+bool amber_mix_render_tail(const AmberMixPlan *plan, const char *outgoing, double blend_start_seconds, const char *output);
 void amber_mix_free(AmberMixPlan *plan);
 #endif

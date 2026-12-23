@@ -34,9 +34,12 @@ pub(crate) fn transition_frame(plan: &TransitionPlan, progress: f64, fade_second
     use crate::transition_filter::TransitionFilter;
     let p = progress.clamp(0.0, 1.0);
     let hold = curves::hold_fraction(plan, fade_seconds);
+    let effect = has_effect(plan);
     let dj = plan.bed_fraction > 0.0
         && matches!(plan.style, TransitionStyle::DjBlend | TransitionStyle::DjFilter);
-    let (rise, fall) = if dj {
+    let (rise, fall) = if effect {
+        curves::effect_intro_gains(p, hold, curves::effect_intro_db(plan))
+    } else if dj {
         curves::automix_gains(p, plan, hold)
     } else if hold > 0.0 {
         curves::cold_end_gains(p, hold)
@@ -45,10 +48,87 @@ pub(crate) fn transition_frame(plan: &TransitionPlan, progress: f64, fade_second
     };
     let mut outgoing = TransitionFilter::new(2, 44_100);
     let mut incoming = TransitionFilter::new(2, 44_100);
-    curves::ride_filters(p, plan, &mut outgoing, &mut incoming);
+    if effect {
+        let landing = curves::effect_landing(plan, hold);
+        curves::ride_effect_intro(p, hold, landing, plan.filter_sweep, &mut incoming);
+    } else {
+        curves::ride_filters(p, plan, &mut outgoing, &mut incoming);
+    }
     let (out_low, out_high) = outgoing.targets();
     let (in_low, in_high) = incoming.targets();
     [fall, rise, out_low, out_high, in_low, in_high]
+}
+
+pub(crate) fn has_effect(plan: &TransitionPlan) -> bool {
+    fx::Technique::of(plan.style).is_some()
+}
+
+pub(crate) fn render_tail(
+    plan: &TransitionPlan,
+    source: &[f32],
+    blend_start_seconds: f64,
+    fade_seconds: f64,
+) -> Vec<f32> {
+    const RATE: u32 = 44_100;
+    let frames = (fade_seconds.max(0.0) * RATE as f64).round() as usize;
+    let mut stream = source.to_vec();
+    if plan.bridge_repeats > 0 && plan.bridge_seconds > 0.0 {
+        let delay = ((plan.bridge_start_seconds - blend_start_seconds).max(0.0) * RATE as f64)
+            .round() as usize;
+        let unit = (plan.bridge_seconds * RATE as f64).round() as usize;
+        let cut = delay + unit;
+        if unit > 0 && cut * 2 <= stream.len() {
+            let mut bridge = bridge::VoiceBridge::new(delay as u64, unit as u64, plan.bridge_repeats);
+            let mut head = stream[..cut * 2].to_vec();
+            let mut pending = Vec::new();
+            let mut cursor = 0;
+            bridge.after_pull(&mut head, &mut pending, &mut cursor);
+            let mut replay = Vec::new();
+            bridge.replay_into(unit * plan.bridge_repeats as usize, RATE, &mut replay);
+            head.extend(replay);
+            head.extend_from_slice(&stream[cut * 2..]);
+            stream = head;
+        }
+    }
+    stream.resize(frames * 2, 0.0);
+    if !has_effect(plan) {
+        return stream;
+    }
+    let phrase_window = fx::window_seconds(plan.style, plan.beat_seconds)
+        .filter(|adaptive| plan.effect_seconds > *adaptive + 1e-6)
+        .map(|_| plan.effect_seconds);
+    let Some(mut effect) =
+        fx::DeckFx::new_with_window(plan.style, RATE, plan.beat_seconds, phrase_window)
+    else {
+        return stream;
+    };
+    let effect_start = ((plan.effect_start_seconds - blend_start_seconds) * RATE as f64)
+        .max(0.0) as usize;
+    let hold = curves::hold_fraction(plan, fade_seconds);
+    let intro = curves::effect_intro_db(plan);
+    let mut output = vec![0.0f32; frames * 2];
+    let mut frozen = None;
+    let mut at = 0;
+    while at < frames {
+        let count = 256.min(frames - at);
+        let count = if at < effect_start { count.min(effect_start - at) } else { count };
+        let (_, fall) = curves::effect_intro_gains(at as f64 / frames as f64, hold, intro);
+        let range = at * 2..(at + count) * 2;
+        if at < effect_start {
+            for (out, input) in output[range.clone()].iter_mut().zip(&stream[range]) {
+                *out = input * fall;
+            }
+        } else {
+            let gain = *frozen.get_or_insert(fall);
+            let dry: Vec<f32> = stream[range.clone()].iter().map(|s| s * gain).collect();
+            effect.render(&dry, &mut output[range], count);
+        }
+        at += count;
+    }
+    for sample in &mut output {
+        *sample = sample.clamp(-1.0, 1.0);
+    }
+    output
 }
 pub use deck::{
     loudness_gain, DeckLoudness, MAX_LOUDNESS_GAIN_DB, MAX_TRANSITION_BOOST_DB, MAX_TRANSITION_MATCH_DB,

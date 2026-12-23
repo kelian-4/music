@@ -22,6 +22,7 @@ pub unsafe extern "C" fn amber_mix_plan(
     album_sequential: bool,
     outgoing_seconds: f64,
     incoming_seconds: f64,
+    allow_effects: bool,
 ) -> *mut PhonePlan {
     let plan = plan_pair(
         text(outgoing),
@@ -31,6 +32,7 @@ pub unsafe extern "C" fn amber_mix_plan(
         album_sequential,
         outgoing_seconds,
         incoming_seconds,
+        allow_effects,
     );
     Box::into_raw(Box::new(plan))
 }
@@ -47,6 +49,8 @@ pub unsafe extern "C" fn amber_mix_info(plan: *const PhonePlan, out: *mut f64) {
         plan.end_seconds,
         plan.playback_rate,
         plan.glide_seconds,
+        plan.bridge_seconds,
+        if plan.has_effect { 1.0 } else { 0.0 },
     ];
     std::ptr::copy_nonoverlapping(values.as_ptr(), out, values.len());
 }
@@ -63,6 +67,16 @@ pub unsafe extern "C" fn amber_mix_frame(
     }
     let values = (*plan).frame(progress, fade_seconds);
     std::ptr::copy_nonoverlapping(values.as_ptr(), out, values.len());
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn amber_mix_render_tail(
+    plan: *const PhonePlan,
+    outgoing: *const c_char,
+    blend_start_seconds: f64,
+    output: *const c_char,
+) -> bool {
+    !plan.is_null() && (*plan).render_tail(text(outgoing), blend_start_seconds, text(output))
 }
 
 #[no_mangle]
@@ -123,13 +137,17 @@ mod tests {
                 assert!(amber_mix_configure(model.as_ptr(), empty.as_ptr()));
             }
             let plan = amber_mix_plan(
-                a.as_ptr(), b.as_ptr(), empty.as_ptr(), empty.as_ptr(), false, 120.0, 120.0,
+                a.as_ptr(), b.as_ptr(), empty.as_ptr(), empty.as_ptr(), false, 120.0, 120.0, true,
             );
-            let mut info = [0.0f64; 5];
+            let mut info = [0.0f64; 7];
             amber_mix_info(plan, info.as_mut_ptr());
             println!("plan {info:?}");
             assert!(info[0] > 1.0 && info[0] <= 33.0, "{info:?}");
             assert!((0.9..=1.1).contains(&info[3]), "{info:?}");
+            let tail = folder.join("amber_mix_tail.wav");
+            let out = CString::new(tail.to_str().unwrap()).unwrap();
+            assert!(amber_mix_render_tail(plan, a.as_ptr(), info[2] - info[0], out.as_ptr()));
+            assert!(std::fs::metadata(&tail).unwrap().len() > 44 + 44_100 * 8);
             amber_mix_free(plan);
         }
     }
