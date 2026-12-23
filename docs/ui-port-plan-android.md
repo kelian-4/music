@@ -167,6 +167,6 @@ The flat backdrop's gradient (black 6 % to 30 %) and the Replay card's (18, 30, 
 | Podcasts show public shelves when signed out | to do (needs a new fetch) |
 | Settings and library transfer open full screen | to check |
 | Queue history becomes optional, off by default; option to hide the status bar in the player | not ported: Android keeps its history; to decide |
-| Discord removed | not applied on Android; to decide |
+| Discord removed | applied to the Android app (decision by Kelian): presence, sign-in, settings page, strings and the community link; the stored token is erased at next start. The shared gateway code stays because the desktop uses it |
 | Live Activity, Siri, iPhone import, widget | iOS only |
 | Last.fm scrobbling, cache limit, silence skipping, normalisation, data saver, vocal removal, Automix | engine work on iOS; Android already has these settings or the engine they come from, not checked one by one |
