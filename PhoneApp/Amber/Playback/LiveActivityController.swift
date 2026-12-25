@@ -106,11 +106,11 @@ final class LiveActivityController {
       if let index = LyricTiming.activeRows(lines, position: position).last {
         line = lines[index].text
         previous = lines[..<index].last(where: { !$0.isGap })?.text ?? ""
-        let upcoming = lines[(index + 1)...].lazy.filter { !$0.isGap }.prefix(2).map(\.text)
+        let upcoming: [String] = lines[(index + 1)...].filter { !$0.isGap }.prefix(2).map(\.text)
         next = upcoming.first ?? ""
         later = upcoming.count > 1 ? upcoming[1] : ""
       } else {
-        let upcoming = lines.lazy.filter { !$0.isGap }.prefix(2).map(\.text)
+        let upcoming: [String] = lines.filter { !$0.isGap }.prefix(2).map(\.text)
         next = upcoming.first ?? ""
         later = upcoming.count > 1 ? upcoming[1] : ""
       }
