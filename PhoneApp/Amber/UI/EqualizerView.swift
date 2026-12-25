@@ -88,13 +88,11 @@ struct CrossfadeSection: View {
     @Bindable var player = player
     Section {
       VStack(alignment: .leading, spacing: 4) {
-        HStack {
-          Text("Crossfade")
-          Spacer()
+        SettingsLine(glyph: .crossfade, title: "Crossfade") {
           Text(player.crossfadeSeconds == 0 ? String(localized: "Off") : String(format: "%.0fs", player.crossfadeSeconds))
             .foregroundStyle(.secondary).monospacedDigit()
         }
-        Slider(value: $player.crossfadeSeconds, in: 0...12, step: 1)
+        Slider(value: $player.crossfadeSeconds, in: 0...12, step: 1).padding(.leading, 41)
       }
     } footer: {
       Text("Blends one track into the next; 0s keeps gapless playback")

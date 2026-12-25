@@ -7,7 +7,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     DEVELOPMENT_TEAM: ""
-    MARKETING_VERSION: "1.0.41"
+    MARKETING_VERSION: "1.0.42"
     CURRENT_PROJECT_VERSION: "17"
     AMBER_BUILD_REVISION: "unknown"
     DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
@@ -35,10 +35,12 @@ targets:
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
         NSAppleMusicUsageDescription: "Amber reads your music library to import your playlists."
+        NSPhotoLibraryAddUsageDescription: "Amber saves your lyric cards to your photo library."
+        NSLocationWhenInUseUsageDescription: "Only used to keep Amber running in the background so lyrics and downloads keep updating. Your position is never read or stored."
         ALTAppGroups: ["group.app.amber.Amber"]
         NSSupportsLiveActivitiesFrequentUpdates: true
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
-        UIBackgroundModes: [audio, processing, fetch]
+        UIBackgroundModes: [audio, processing, fetch, location]
         BGTaskSchedulerPermittedIdentifiers: ["app.amber.Amber.library-import.*", "app.amber.Amber.library-download", "app.amber.newreleases"]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

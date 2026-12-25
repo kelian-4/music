@@ -15,6 +15,7 @@ struct SpotifyImportView: View {
     let track: SpotifyTrack
     var status = "pending"
     var song: Song?
+    var included = false
   }
 
   @State private var input = ""
@@ -33,6 +34,7 @@ struct SpotifyImportView: View {
 
   private var matched: [Song] { rows.compactMap { $0.status == "matched" ? $0.song : nil } }
   private var ambiguous: [Song] { rows.compactMap { $0.status == "ambiguous" ? $0.song : nil } }
+  private var selected: [Song] { rows.compactMap { $0.included ? $0.song : nil } }
   private var missing: Int { rows.filter { $0.status == "missing" }.count }
 
   var body: some View {
@@ -106,9 +108,22 @@ struct SpotifyImportView: View {
           } footer: {
             Text(summary)
           }
+          if !ambiguous.isEmpty && !matching {
+            Section {
+              Button("Add All Songs to Check") {
+                for index in rows.indices where rows[index].status == "ambiguous" { rows[index].included = true }
+              }
+            } footer: {
+              Text("Tap a song to add it to the playlist or remove it.")
+            }
+          }
           Section {
             ForEach(rows) { row in
               HStack {
+                if row.song != nil {
+                  Image(systemName: row.included ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(row.included ? Color.accentColor : Color.secondary)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                   Text(row.track.title).lineLimit(1)
                   Text(row.song.map { $0.title + " · " + $0.artist } ?? row.track.artists)
@@ -116,6 +131,12 @@ struct SpotifyImportView: View {
                 }
                 Spacer()
                 icon(row.status)
+              }
+              .contentShape(Rectangle())
+              .onTapGesture {
+                if row.song != nil, let index = rows.firstIndex(where: { $0.id == row.id }) {
+                  rows[index].included.toggle()
+                }
               }
             }
           }
@@ -146,7 +167,7 @@ struct SpotifyImportView: View {
         if !rows.isEmpty {
           ToolbarItem(placement: .confirmationAction) {
             Button("Create") { create() }
-              .disabled(matching || matched.isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty)
+              .disabled(matching || selected.isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty)
           }
         }
       }
@@ -274,6 +295,7 @@ struct SpotifyImportView: View {
         if let index = rows.firstIndex(where: { $0.id == id }) {
           rows[index].status = match.status
           rows[index].song = song
+          rows[index].included = match.status == "matched" && song != nil
         }
         add()
       }
@@ -282,7 +304,7 @@ struct SpotifyImportView: View {
   }
 
   private func create() {
-    app.createPlaylist(named: name, songs: matched)
+    app.createPlaylist(named: name, songs: selected)
     dismiss()
   }
 }

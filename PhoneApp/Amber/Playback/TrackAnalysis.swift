@@ -27,6 +27,25 @@ enum AudioFileKey {
   }
 }
 
+enum AlbumLoudness {
+  private static let key = "album_track_gains"
+
+  static func gain(album: String, song: String, analysis: TrackAnalysis) -> Double {
+    var all = UserDefaults.standard.dictionary(forKey: key) as? [String: [String: Double]] ?? [:]
+    var tracks = all[album] ?? [:]
+    if analysis.lufs != nil, tracks[song] != analysis.gainDecibels {
+      tracks[song] = analysis.gainDecibels
+      all[album] = tracks
+      UserDefaults.standard.set(all, forKey: key)
+    }
+    guard !tracks.isEmpty else { return analysis.gainDecibels }
+    let power = tracks.values.reduce(0) { $0 + pow(10, -$1 / 10) } / Double(tracks.count)
+    let shared = -10 * log10(power)
+    guard let peak = analysis.peak else { return shared }
+    return min(shared, -0.5 - peak)
+  }
+}
+
 actor TrackAnalyzer {
   static let shared = TrackAnalyzer()
   private let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

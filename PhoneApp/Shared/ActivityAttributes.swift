@@ -8,6 +8,7 @@ struct LyricsActivityAttributes: ActivityAttributes {
     var line: String
     var nextLine: String
     var previousLine: String = ""
+    var laterLine: String = ""
     var isPlaying: Bool
     var progressStart: Date? = nil
     var progressEnd: Date? = nil

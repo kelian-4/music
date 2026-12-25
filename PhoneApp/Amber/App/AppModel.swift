@@ -1154,6 +1154,7 @@ final class AppModel {
         downloads.append(.init(song: savedSong, fileName: name, downloadedAt: .now,
           audioMetadataVersion: DownloadAudioMetadata.version))
         save()
+        if UserDefaults.standard.bool(forKey: "export_downloads") { Self.exportCopy(of: target, song: savedSong) }
         let collected = try await collectDownloadLyrics(savedSong)
         try Task.checkCancellation()
         if let index = downloads.firstIndex(where: { $0.id == song.id }) {
@@ -1171,6 +1172,25 @@ final class AppModel {
       }
     }
   }
+  func exportAllDownloads() {
+    let items = downloads.map { ($0.fileURL, $0.song) }
+    Task.detached(priority: .utility) {
+      for (file, song) in items { Self.exportCopy(of: file, song: song) }
+    }
+  }
+
+  nonisolated static func exportCopy(of file: URL, song: Song) {
+    let manager = FileManager.default
+    let folder = manager.urls(for: .documentDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("Music/Amber", isDirectory: true)
+    let name = "\(song.artist) - \(song.title)".components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
+    let target = folder.appendingPathComponent(String(name.prefix(120)) + " " + String(song.videoId.suffix(12)))
+      .appendingPathExtension(file.pathExtension)
+    guard !manager.fileExists(atPath: target.path) else { return }
+    try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
+    try? manager.copyItem(at: file, to: target)
+  }
+
   private func collectDownloadLyrics(_ song: Song) async throws -> Bool {
     do { try await downloadLyrics(song); return true }
     catch is CancellationError { throw CancellationError() }

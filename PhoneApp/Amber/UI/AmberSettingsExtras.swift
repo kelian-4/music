@@ -30,11 +30,14 @@ enum AmberPrefs {
 
 struct AmberExtraSettings: View {
   let section: AmberSettingsSection
+  @Environment(AppModel.self) private var app
   @AppStorage("pref_mix_with_others") private var mixWithOthers = false
   @AppStorage("pref_stop_backgrounded") private var stopWhenBackgrounded = false
   @AppStorage("audio_cache_limit_bytes") private var cacheLimit = 0
   @AppStorage("show_queue_history") private var queueHistory = false
   @State private var imageCacheCleared = false
+  @AppStorage("export_downloads") private var exportDownloads = false
+  @AppStorage(BackgroundKeepAlive.key) private var keepAlive = false
   @AppStorage("automix") private var automix = false
   @State private var beat = ModelStore.beat
   @AppStorage("skip_silence") private var skipSilence = false
@@ -48,7 +51,7 @@ struct AmberExtraSettings: View {
       SoundQualitySettings()
     case .playback:
       Section {
-        Toggle("Automix", isOn: $automix)
+        SettingsToggleLine(glyph: .automix, title: "Automix", subtitle: "Mixes songs like a DJ", isOn: $automix)
         if automix {
           switch beat.state {
           case .ready:
@@ -64,42 +67,48 @@ struct AmberExtraSettings: View {
         Text("Mixes songs like a DJ. It replaces the crossfade for downloaded and cached songs. The beat model makes the tempo matching possible.")
       }
       Section {
-        Toggle("Skip Silences", isOn: $skipSilence)
-        Toggle("Trim Silence at Start and End", isOn: $trimEdges)
-        Toggle("Skip Non-Music Sections", isOn: $skipNonMusic)
+        SettingsToggleLine(glyph: .skipSilence, title: "Skip Silences", subtitle: "Trim gaps longer than a second", isOn: $skipSilence)
+        SettingsToggleLine(glyph: .skipSilence, title: "Trim Silence at Start and End", isOn: $trimEdges)
+        SettingsToggleLine(glyph: .filter, title: "Skip Non-Music Sections", isOn: $skipNonMusic)
       } footer: {
         Text("Silences are detected on your iPhone. Non-music sections come from SponsorBlock, which receives the video identifier.")
       }
       Section {
-        Toggle(isOn: $mixWithOthers) {
-          VStack(alignment: .leading, spacing: 2) {
-            Text("Play Alongside Other Apps")
-            Text("Keep playing when another app plays audio").font(.footnote).foregroundStyle(.secondary)
-          }
-        }
-        .onChange(of: mixWithOthers) { _, _ in AmberPrefs.applySessionOptions() }
-        Toggle(isOn: $queueHistory) {
-          VStack(alignment: .leading, spacing: 2) {
-            Text("Show Queue History")
-            Text("Show the songs already played above the queue").font(.footnote).foregroundStyle(.secondary)
-          }
-        }
-        Toggle(isOn: $stopWhenBackgrounded) {
-          VStack(alignment: .leading, spacing: 2) {
-            Text("Stop When Backgrounded")
-            Text("Pause playback when you leave the app").font(.footnote).foregroundStyle(.secondary)
-          }
-        }
+        SettingsToggleLine(glyph: .musicOnly, title: "Play Alongside Other Apps",
+          subtitle: "Keep playing when another app plays audio", isOn: $mixWithOthers)
+          .onChange(of: mixWithOthers) { _, _ in AmberPrefs.applySessionOptions() }
+        SettingsToggleLine(glyph: .replay, title: "Show Queue History",
+          subtitle: "Show the songs already played above the queue", isOn: $queueHistory)
+        SettingsToggleLine(glyph: .skipSilence, title: "Stop When Backgrounded",
+          subtitle: "Pause playback when you leave the app", isOn: $stopWhenBackgrounded)
+      }
+      Section {
+        SettingsToggleLine(glyph: .liveActivity, title: "Keep Lyrics Updating When Locked",
+          subtitle: "Keeps Amber awake with approximate location so the Live Activity and downloads do not freeze. Uses more battery.",
+          isOn: $keepAlive)
+      } header: {
+        Text("Lock Screen")
+      } footer: {
+        Text("iOS blocks Live Activity updates from apps that only play audio. Your position is never read or stored.")
       }
     case .downloads:
       Section {
-        Picker("Audio Cache Limit", selection: $cacheLimit) {
+        SettingsToggleLine(glyph: .sharedFolder, title: "Export Compatible Downloads",
+          subtitle: "Copies downloads with readable names to Music/Amber in the Files app", isOn: $exportDownloads)
+          .onChange(of: exportDownloads) { _, value in
+            if value { app.exportAllDownloads() }
+          }
+      }
+      Section {
+        Picker(selection: $cacheLimit) {
           Text("No limit").tag(0)
           Text(verbatim: "256 MB").tag(268_435_456)
           Text(verbatim: "512 MB").tag(536_870_912)
           Text(verbatim: "1 GB").tag(1_073_741_824)
           Text(verbatim: "2 GB").tag(2_147_483_648)
           Text(verbatim: "4 GB").tag(4_294_967_296)
+        } label: {
+          SettingsLine(glyph: .storage, title: "Audio Cache Limit") { EmptyView() }
         }
         .onChange(of: cacheLimit) { _, _ in AudioCacheStore().trim() }
       } footer: {
@@ -110,9 +119,7 @@ struct AmberExtraSettings: View {
           AmberPrefs.clearImageCache()
           imageCacheCleared = true
         } label: {
-          HStack {
-            Text("Clear Image Cache")
-            Spacer()
+          SettingsLine(glyph: .clearImages, title: "Clear Image Cache") {
             if imageCacheCleared { Image(systemName: "checkmark") }
           }
         }
@@ -120,7 +127,8 @@ struct AmberExtraSettings: View {
       }
     case .appearance:
       Section {
-        Toggle("Hide Status Bar in Player", isOn: $hideStatusBar)
+        SettingsToggleLine(glyph: .fullBleed, title: "Hide Status Bar in Player",
+          subtitle: "Hides the iPhone status bar while Now Playing is open", isOn: $hideStatusBar)
       }
       Section {
         Button {
@@ -128,9 +136,7 @@ struct AmberExtraSettings: View {
             UIApplication.shared.open(url)
           }
         } label: {
-          HStack {
-            Text("App Language")
-            Spacer()
+          SettingsLine(glyph: .lyricsSources, title: "App Language", subtitle: "Follows system unless you pick one") {
             Image(systemName: "arrow.up.forward.app").foregroundStyle(.secondary)
           }
         }
@@ -244,14 +250,16 @@ enum AmberPlaybackPrefs {
   static var trimEdges: Bool { flag("trim_edge_silence", false) }
   static var automix: Bool { flag("automix", false) }
   static var skipNonMusic: Bool { flag("skip_non_music", false) }
+  private static var loudnessMode: String { UserDefaults.standard.string(forKey: "loudness_mode") ?? "TRACK" }
+  static var albumMode: Bool { loudnessMode == "ALBUM" }
   static var normalizes: Bool {
-    guard (UserDefaults.standard.string(forKey: "loudness_mode") ?? "TRACK") == "TRACK" else { return false }
+    guard loudnessMode != "OFF" else { return false }
     guard flag("loudness_off_on_speaker", true) else { return true }
     let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
     return !outputs.contains { $0.portType == .builtInSpeaker }
   }
   static var needsAnalysis: Bool {
-    skipSilence || trimEdges || (UserDefaults.standard.string(forKey: "loudness_mode") ?? "TRACK") == "TRACK"
+    skipSilence || trimEdges || loudnessMode != "OFF"
   }
 }
 
@@ -269,24 +277,33 @@ struct SoundQualitySettings: View {
   @AppStorage("data_saver") private var dataSaver = false
   @AppStorage("loudness_mode") private var loudness = "TRACK"
   @AppStorage("loudness_off_on_speaker") private var offOnSpeaker = true
+  @AppStorage("dolby_atmos") private var atmos = false
   @State private var model = ModelStore.vocals
 
   var body: some View {
     Section {
-      qualityPicker("Wi-Fi Quality", selection: $wifi)
-      qualityPicker("Cellular Quality", selection: $cellular).disabled(dataSaver)
-      Toggle("Data Saver", isOn: $dataSaver)
+      qualityPicker(.wifi, "Wi-Fi Quality", selection: $wifi)
+      qualityPicker(.cellular, "Cellular Quality", selection: $cellular).disabled(dataSaver)
+      SettingsToggleLine(glyph: .download, title: "Data Saver", isOn: $dataSaver)
     } footer: {
       Text("Data Saver uses low quality on cellular data. Low quality applies when the source offers it.")
     }
     Section {
-      Picker("Volume Normalization", selection: $loudness) {
+      Picker(selection: $loudness) {
         Text("Off").tag("OFF")
         Text("Per Track").tag("TRACK")
+        Text("Per Album").tag("ALBUM")
+      } label: {
+        SettingsLine(glyph: .loudness, title: "Volume Normalization") { EmptyView() }
       }
-      Toggle("Off on the iPhone Speaker", isOn: $offOnSpeaker).disabled(loudness == "OFF")
+      SettingsToggleLine(glyph: .hideVolume, title: "Off on the iPhone Speaker", isOn: $offOnSpeaker)
+        .disabled(loudness == "OFF")
     } footer: {
       Text("Evens out the volume of downloaded and cached songs")
+    }
+    Section {
+      SettingsToggleLine(glyph: .dolby, title: "Dolby Atmos",
+        subtitle: "Asks your addon sources for the Atmos version when they have one", isOn: $atmos)
     }
     Section {
       switch model.state {
@@ -304,10 +321,26 @@ struct SoundQualitySettings: View {
     }
   }
 
-  private func qualityPicker(_ title: LocalizedStringKey, selection: Binding<String>) -> some View {
-    Picker(title, selection: selection) {
+  private func qualityPicker(_ glyph: SettingsGlyph.Kind, _ title: String, selection: Binding<String>) -> some View {
+    Picker(selection: selection) {
       Text("Low").tag("LOW")
       Text("Best Available").tag("LOSSLESS")
+    } label: {
+      SettingsLine(glyph: glyph, title: title) { EmptyView() }
+    }
+  }
+}
+
+extension AmberSettingsSection {
+  var extraKeywords: String {
+    switch self {
+    case .audioQuality: "quality qualité wifi cellular data saver normalization normalisation loudness volume vocal model modèle karaoke"
+    case .playback: "automix dj mix silence non-music queue history background live activity lock screen verrouillé paroles lyrics other apps"
+    case .downloads: "cache storage stockage image limit limite export"
+    case .appearance: "status bar language langue"
+    case .about: "github license licence"
+    case .account: "last.fm lastfm scrobble"
+    default: ""
     }
   }
 }

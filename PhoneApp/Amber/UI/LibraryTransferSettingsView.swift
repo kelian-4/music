@@ -139,8 +139,14 @@ struct LibraryTransferSettingsView: View {
             Label("Library imported", systemImage: "checkmark.circle")
               .accessibilityIdentifier("library-import-complete")
             if !app.libraryImport.unresolved.isEmpty {
-              Text("\(app.libraryImport.unresolved.count) songs need review")
-                .font(.footnote).foregroundStyle(.secondary)
+              DisclosureGroup("\(app.libraryImport.unresolved.count) songs need review") {
+                ForEach(app.libraryImport.unresolved) { item in
+                  VStack(alignment: .leading, spacing: 2) {
+                    Text(item.track.title)
+                    Text(item.track.artist).font(.footnote).foregroundStyle(.secondary)
+                  }
+                }
+              }
             }
           } else if app.libraryImport.status == .cancelled {
             Text("Import cancelled")

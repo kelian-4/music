@@ -122,6 +122,7 @@ final class PlayerModel {
   }
 
   @ObservationIgnored private var analyses: [String: TrackAnalysis] = [:]
+  @ObservationIgnored private var albumGain: (song: String, value: Double)?
   @ObservationIgnored private var nonMusic: [String: [[Double]]] = [:]
   @ObservationIgnored private var requestedSegments: Set<String> = []
   @ObservationIgnored private var instrumentalRequest: URL?
@@ -149,6 +150,14 @@ final class PlayerModel {
     var decibels = 0.0
     if AmberPlaybackPrefs.normalizes, let songID, let found = analyses[songID] {
       decibels = found.gainDecibels
+      if AmberPlaybackPrefs.albumMode, let song = current, song.id == songID, let album = song.albumBrowseId ?? song.albumName {
+        if albumGain?.song != songID {
+          albumGain = (songID, AlbumLoudness.gain(album: album, song: songID, analysis: found))
+        }
+        decibels = albumGain?.value ?? decibels
+      } else if AmberPlaybackPrefs.albumMode, let held = albumGain, held.song == songID {
+        decibels = held.value
+      }
     }
     let value = Float(decibels)
     if unit.globalGain != value { unit.globalGain = value }

@@ -65,6 +65,7 @@ struct NowPlayingView: View {
     !ProcessInfo.processInfo.arguments.contains("--ui-test-reference-replay")
   @State private var favoritePassageSong: Song?
   @State private var lyricsOffset = false
+  @State private var lyricsShare: LyricsShareRequest?
   @State private var lyricsProviders = ProcessInfo.processInfo.arguments.contains(
     "--ui-test-providers")
   @State private var controlsInteraction = Date()
@@ -267,6 +268,11 @@ struct NowPlayingView: View {
       }
       .sheet(isPresented: $lyricsOffset) { LyricsOffsetSheet { lyricsOffset = false } }
       .sheet(isPresented: $lyricsProviders) { LyricsProviderSheet { lyricsProviders = false } }
+      .sheet(item: $lyricsShare) { request in
+        if let song = p.current {
+          LyricsShareSheet(song: song, lines: app.playerLyrics, initialSelection: request.selected)
+        }
+      }
       .sheet(isPresented: $effects) { EffectsSheet { effects = false } }
       .sheet(isPresented: $playlistPicker) {
         if let song = p.current { NavigationStack { AddToPlaylistView(song: song) } }
@@ -321,10 +327,10 @@ struct NowPlayingView: View {
       }
       .task(
         id:
-          "\(isPresented):\(lyrics):\(lyricsControls):\(lyricsProviders):\(lyricsOffset):\(effects):\(playlistPicker):\(actions):\(controlsDragging):\(controlsInteraction.timeIntervalSince1970):\(UIDevice.current.userInterfaceIdiom == .pad ? p.isPlaying : true)"
+          "\(isPresented):\(lyrics):\(lyricsControls):\(lyricsProviders):\(lyricsOffset):\(lyricsShare != nil):\(effects):\(playlistPicker):\(actions):\(controlsDragging):\(controlsInteraction.timeIntervalSince1970):\(UIDevice.current.userInterfaceIdiom == .pad ? p.isPlaying : true)"
       ) {
         guard
-          isPresented && lyrics && lyricsControls && !lyricsProviders && !lyricsOffset
+          isPresented && lyrics && lyricsControls && !lyricsProviders && !lyricsOffset && lyricsShare == nil
             && !effects && !playlistPicker && !actions && !controlsDragging
             && (UIDevice.current.userInterfaceIdiom != .pad || p.isPlaying)
         else { return }
@@ -756,6 +762,12 @@ struct NowPlayingView: View {
           .frame(width: 38, height: 38).background(.white.opacity(0.15), in: Circle())
       }.accessibilityLabel("Choose lyrics provider").accessibilityIdentifier("playerLyricsSources")
       Spacer()
+      if !app.playerLyrics.isEmpty {
+        Button { controlsInteraction = Date(); lyricsShare = LyricsShareRequest() } label: {
+          Image(systemName: "square.and.arrow.up").font(.system(size: 18, weight: .medium))
+            .frame(width: 38, height: 38).background(.white.opacity(0.15), in: Circle())
+        }.accessibilityLabel("Share Lyrics").accessibilityIdentifier("playerLyricsShare")
+      }
       if app.settings.showsPlayerEffects {
         Button { controlsInteraction = Date(); effects = true } label: {
           Image(systemName: "waveform").font(.system(size: 19, weight: .medium))
@@ -826,6 +838,11 @@ struct NowPlayingView: View {
             }.accessibilityIdentifier("chooseLyricsProvider")
             Button { controlsInteraction = Date(); lyricsOffset = true } label: {
               Label("Lyrics offset", systemImage: "clock.arrow.2.circlepath")
+            }
+            if !app.playerLyrics.isEmpty {
+              Button { controlsInteraction = Date(); lyricsShare = LyricsShareRequest() } label: {
+                Label("Share Lyrics", systemImage: "quote.bubble")
+              }
             }
             }.foregroundStyle(.primary).tint(.primary)
           } label: {
@@ -1354,6 +1371,7 @@ struct LyricsView: View {
   var revealControls: () -> Void = {}
   var hideControls: () -> Void = {}
   @State private var focusedLine: UUID?
+  @State private var shareRequest: LyricsShareRequest?
   @State private var presentationClock: LyricPresentationSnapshot?
   @State private var browsing = false
   @State private var lastBrowse = Date.distantPast
@@ -1497,6 +1515,14 @@ struct LyricsView: View {
                   .accessibilityRemoveTraits(.isModal)
                   .accessibilityIdentifier("lyricRow-\(index)")
                   .accessibilityValue(lineIsActive ? "Current lyric" : "")
+                  .onLongPressGesture {
+                    guard !line.isGap else { return }
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    shareRequest = LyricsShareRequest(selected: index)
+                  }
+                  .accessibilityAction(named: Text("Share Lyrics")) {
+                    shareRequest = LyricsShareRequest(selected: index)
+                  }
                   .onAppear { visibleLines.insert(line.id) }
                   .onDisappear { visibleLines.remove(line.id) }
 
@@ -1605,6 +1631,11 @@ struct LyricsView: View {
         browsing = false
         visibleLines = []
         await app.loadLyrics(for: p.current)
+      }
+      .sheet(item: $shareRequest) { request in
+        if let song = p.current {
+          LyricsShareSheet(song: song, lines: app.playerLyrics, initialSelection: request.selected)
+        }
       }
   }
 }

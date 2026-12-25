@@ -25,6 +25,7 @@ struct TabletLyricsView: View {
   @State private var revealsRows = false
   @State private var liftsOnEntry = false
   @State private var lastPresentedDocument: UUID?
+  @State private var shareRequest: LyricsShareRequest?
   @State private var scrollReader: ScrollViewProxy?
   @State private var requestedFocus: UUID?
   @State private var scrollPhase = ScrollPhase.idle
@@ -91,6 +92,11 @@ struct TabletLyricsView: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .opacity(visible || !lines.isEmpty ? 1 : 0)
+      .sheet(item: $shareRequest) { request in
+        if let song = player.current {
+          LyricsShareSheet(song: song, lines: lines, initialSelection: request.selected)
+        }
+      }
       .animation(motion ? .easeOut(duration: visible ? 0.28 : 0.16) : nil, value: visible)
       .clipped()
       .task(id: geometry.size) {
@@ -435,6 +441,11 @@ struct TabletLyricsView: View {
             hideControls()
           } label: { content }
           .buttonStyle(TabletLyricSeekButtonStyle(alignedEnd: line.alignedEnd, motion: motion))
+          .contextMenu {
+            Button { shareRequest = LyricsShareRequest(selected: index) } label: {
+              Label("Share Lyrics", systemImage: "quote.bubble")
+            }
+          }
         } else {
           content.accessibilityElement(children: .ignore)
         }

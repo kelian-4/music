@@ -250,7 +250,7 @@ final class AudioSourceRegistry {
     let generation = revision
     let (_, client) = try await admit(key.sourceID, download: download)
     let result: AddonStream
-    do { result = try await client.stream(key.trackID) }
+    do { result = try await client.stream(key.trackID, atmos: UserDefaults.standard.bool(forKey: "dolby_atmos")) }
     catch is CancellationError { throw CancellationError() }
     catch let error as AddonError {
       if case .unsupported = error { throw error }

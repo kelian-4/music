@@ -36,6 +36,7 @@ final class LiveActivityController {
   private var downloadsFailedAt = Date.distantPast
   private var downloadsSentAt = Date.distantPast
   private var batch = Set<String>()
+  private let keepAlive = BackgroundKeepAlive()
 
   func run(app: AppModel, player: PlayerModel) async {
     lyrics = Activity<LyricsActivityAttributes>.activities.first
@@ -43,6 +44,7 @@ final class LiveActivityController {
     while !Task.isCancelled {
       refreshLyrics(app: app, player: player)
       refreshDownloads(app: app)
+      keepAlive.update(needed: lyrics != nil || !batch.isEmpty)
       try? await Task.sleep(for: .milliseconds(700))
     }
   }
@@ -97,15 +99,20 @@ final class LiveActivityController {
     var line = ""
     var next = ""
     var previous = ""
+    var later = ""
     if app.settings.syncedLyrics, lines.contains(where: { $0.time > 0 }) {
       let elapsed = player.isPlaying ? min(Date.now.timeIntervalSince(player.positionSampledAt), 1.5) : 0
       let position = app.settings.adjustedLyricsPosition(player.position + elapsed)
       if let index = LyricTiming.activeRows(lines, position: position).last {
         line = lines[index].text
         previous = lines[..<index].last(where: { !$0.isGap })?.text ?? ""
-        next = lines[(index + 1)...].first(where: { !$0.isGap })?.text ?? ""
+        let upcoming = lines[(index + 1)...].lazy.filter { !$0.isGap }.prefix(2).map(\.text)
+        next = upcoming.first ?? ""
+        later = upcoming.count > 1 ? upcoming[1] : ""
       } else {
-        next = lines.first(where: { !$0.isGap })?.text ?? ""
+        let upcoming = lines.lazy.filter { !$0.isGap }.prefix(2).map(\.text)
+        next = upcoming.first ?? ""
+        later = upcoming.count > 1 ? upcoming[1] : ""
       }
     }
     var start: Date?
@@ -123,7 +130,7 @@ final class LiveActivityController {
       progressAnchor = nil
     }
     return LyricsActivityAttributes.ContentState(
-      title: song.title, artist: song.artist, line: line, nextLine: next, previousLine: previous,
+      title: song.title, artist: song.artist, line: line, nextLine: next, previousLine: previous, laterLine: later,
       isPlaying: player.isPlaying, progressStart: start, progressEnd: end)
   }
 

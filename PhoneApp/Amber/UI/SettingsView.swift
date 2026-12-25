@@ -78,7 +78,13 @@ struct SettingsView: View {
 
   private func sectionPage(_ section: AmberSettingsSection) -> some View {
     Form {
-      ForEach(sectionGroups(section)) { group in settingsGroup(group) }
+      ForEach(Array(sectionGroups(section).enumerated()), id: \.element.id) { index, group in
+        Section {
+          ForEach(group.controls) { control in settingsControl(control) }
+        } header: {
+          if index == 0 { Text(LocalizedStringKey(section.title)) }
+        }
+      }
       if section == .account {
         Section {
           NavigationLink("Listen Together") { ListenTogetherView() }
@@ -117,18 +123,24 @@ struct SettingsView: View {
     .onDisappear { app.save() }
   }
 
+  private var matchingExtras: [AmberSettingsSection] {
+    let words = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    guard !effectsOnly, !words.isEmpty else { return [] }
+    return AmberSettingsSection.visible.filter { $0.extraKeywords.contains(words) }
+  }
+
   private var sectionList: some View {
     Section {
       ForEach(AmberSettingsSection.visible) { section in
         NavigationLink { sectionPage(section) } label: {
-          Label {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(LocalizedStringKey(section.title))
-              Text(LocalizedStringKey(section.summary)).font(.footnote).foregroundStyle(.secondary)
-            }
-          } icon: { Image(systemName: section.systemImage) }
+          VStack(alignment: .leading, spacing: 4) {
+            Label(LocalizedStringKey(section.title), systemImage: section.systemImage)
+            Text(LocalizedStringKey(section.summary)).font(.caption).foregroundStyle(.secondary)
+          }.padding(.vertical, 3)
         }.accessibilityIdentifier("settings-section-" + section.rawValue)
       }
+    } header: {
+      Text("Settings")
     }
   }
 
@@ -142,7 +154,8 @@ struct SettingsView: View {
         sectionList
       } else {
         ForEach(groups) { group in settingsGroup(group) }
-        if groups.isEmpty { ContentUnavailableView.search(text: query) }
+        ForEach(matchingExtras) { section in AmberExtraSettings(section: section) }
+        if groups.isEmpty && matchingExtras.isEmpty { ContentUnavailableView.search(text: query) }
       }
     }
     .scrollDismissesKeyboard(.interactively)
@@ -270,11 +283,18 @@ struct SettingsView: View {
           range: -12...12, step: 1,
           label: player.pitch > 0 ? "+\(player.pitch)" : "\(player.pitch)")
       case .theme:
-        Picker(selection: setting(\.theme)) {
-          ForEach([ThemeChoice.system, .light, .dark], id: \.self) {
-            Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0)
+        VStack(alignment: .leading, spacing: 10) {
+          SettingsCardLabel(control: control)
+          Picker("Theme", selection: setting(\.theme)) {
+            ForEach([ThemeChoice.system, .light, .dark], id: \.self) {
+              Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0)
+            }
           }
-        } label: { SettingsCardLabel(control: control) }
+          .pickerStyle(.segmented)
+          .labelsHidden()
+          .padding(.leading, 41)
+        }
+        .padding(.vertical, 4)
       case .accentColor:
         navigationRow(control) { AccentColorSettingsView() }
       case .clearCache:
@@ -331,7 +351,7 @@ struct SettingsView: View {
       Slider(value: value, in: range, step: step).tint(app.accentColor)
         .accessibilityLabel(control.title).accessibilityValue(label)
         .accessibilityIdentifier("settings-" + control.id)
-        .padding(.top, 8)
+        .padding(.top, 8).padding(.leading, 41)
     }
   }
 
@@ -438,20 +458,20 @@ enum AmberSettingsSection: String, CaseIterable, Identifiable {
     case .appearance: "Appearance"
     case .yourData: "Your Data & Backup"
     case .advanced: "Advanced Options"
-    case .about: "About"
+    case .about: "About & Updates"
     }
   }
   var summary: String {
     switch self {
-    case .sources: "Audio sources and their order"
-    case .audioQuality: "Effects, speed and pitch"
-    case .playback: "Autoplay, haptics and queue"
-    case .downloads: "Offline downloads and storage"
-    case .appearance: "Theme, player and lyrics"
-    case .account: "Sign-in and connected services"
-    case .advanced: "Diagnostics"
-    case .yourData: "Library transfer and replay"
-    case .about: "Installed version"
+    case .sources: "Addons, source order, renewal and your libraries"
+    case .audioQuality: "Requested quality, decoded format, effects and device output"
+    case .playback: "Queue, transitions, speed and background playback"
+    case .downloads: "Offline quality, local folders and temporary storage"
+    case .appearance: "Player, lyrics, language and visual preferences"
+    case .account: "Sign-in, sharing and connected services"
+    case .advanced: "Models, analysis, performance and version alignment"
+    case .yourData: "Listening history, export and importing a backup"
+    case .about: "Installed build, latest release and installation"
     }
   }
   var systemImage: String {
@@ -632,34 +652,41 @@ private struct SettingsCardLabel: View {
     default: control.subtitle
     }
   }
+  private var glyph: SettingsGlyph.Kind {
+    switch control {
+    case .account: .person
+    case .sources: .sources
+    case .autoplay: .swipe
+    case .musicHaptics: .haptics
+    case .audioEffects, .effectsShortcut, .effect: .equalizer
+    case .resetAudio: .dontRepeat
+    case .speed: .speed
+    case .pitch: .musicOnly
+    case .theme: .theme
+    case .accentColor: .accent
+    case .reduceAnimation: .reduceMotion
+    case .reduceBlur, .lyricsBlur: .reduceBlur
+    case .fullBleedArtwork: .fullBleed
+    case .animatedCanvas: .canvas
+    case .canvasOverCellular: .cellular
+    case .syncedLyrics: .lyrics
+    case .lyricsSources: .lyricsSources
+    case .downloads: .download
+    case .wifiOnlyDownloads: .wifi
+    case .clearCache: .clearSongs
+    case .replay: .replay
+    case .libraryTransfer: .importData
+    case .swipeToNext: .swipe
+    case .hideVolumeBar: .hideVolume
+    case .showNerdStats: .nerd
+    }
+  }
   var body: some View {
-    HStack(spacing: 14) {
-      if let icon = control.icon {
-        Image(systemName: icon).font(.body).frame(width: 22, height: 22).accessibilityHidden(true)
-      } else if control == .accentColor {
-        Image(systemName: "paintpalette").font(.system(size: 21))
-          .frame(width: 22, height: 22).accessibilityHidden(true)
-      } else if control == .musicHaptics {
-        Image(systemName: "waveform").font(.system(size: 21))
-          .frame(width: 22, height: 22).accessibilityHidden(true)
-      } else if control == .libraryTransfer {
-        Image(systemName: "arrow.up.arrow.down").font(.system(size: 21))
-          .frame(width: 22, height: 22).accessibilityHidden(true)
-      }
-      VStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: 8) {
-          Text(LocalizedStringKey(control.title)).font(.body)
-          if control == .wifiOnlyDownloads && !app.downloadsAllowedNow {
-            Text("BLOCKING").font(.amber(size: 11, weight: .semibold))
-              .padding(.horizontal, 6).padding(.vertical, 2)
-              .background(Color.primary.opacity(0.16), in: RoundedRectangle(cornerRadius: 5))
-          }
-        }
-        if let subtitle {
-          Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(5)
-        }
-      }.frame(maxWidth: .infinity, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
+    SettingsLine(
+      glyph: glyph, title: control.title, subtitle: subtitle,
+      badge: control == .wifiOnlyDownloads && !app.downloadsAllowedNow ? "Blocking" : nil
+    ) {
+      EmptyView()
     }
   }
 }
