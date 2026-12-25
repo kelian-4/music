@@ -4,6 +4,8 @@ import SwiftUI
 struct ReplayView: View {
   private let history = ListeningHistory.shared
   @State private var period: ListeningPeriod = .thisYear
+  @State private var genres: [(String, Int)] = []
+  @AppStorage("replay_genres") private var worksOutGenres = true
   private var summary: ListeningSummary { history.summary(period) }
   var body: some View {
     ScrollView {
@@ -21,7 +23,15 @@ struct ReplayView: View {
         }
         replaySection("Top Songs", rows: topSongs)
         replaySection("Top Artists", rows: topArtists)
+        if worksOutGenres && !genres.isEmpty { replaySection("Top Genres", rows: genres) }
       }.padding(20).padding(.bottom, 120)
+    }.task(id: "\(period.rawValue):\(worksOutGenres)") {
+      let key = LastFmAccount.read("key")
+      guard worksOutGenres, !key.isEmpty else {
+        genres = []
+        return
+      }
+      genres = await ArtistGenres.shared.top(artists: topArtists, apiKey: key)
     }.navigationTitle("Replay").navigationBarTitleDisplayMode(.inline)
   }
   private var topSongs: [(String, Int)] {

@@ -18,6 +18,10 @@ actor MusicRepository {
 
   func preferredPlaybackSong(_ song: Song) async throws -> Song {
     guard song.isYouTube else { return song }
+    let prefs = UserDefaults.standard
+    if song.isMusicVideo, !(prefs.object(forKey: "convert_video_to_audio") as? Bool ?? true),
+      !prefs.bool(forKey: "prefer_music_only")
+    { return song }
     if song.isOfficialAudio && song.isExplicit == true { return song }
     try Task.checkCancellation()
     let key = song.lyricsRecordingKey

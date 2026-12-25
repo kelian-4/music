@@ -82,12 +82,17 @@ actor CanvasRepository {
       return cached.result
     }
     let result: CanvasArtwork?
-    if let apple = await AppleCanvasSource.shared.canvas(for: song), apple.matches(song) {
+    let preferSpotify = UserDefaults.standard.bool(forKey: "prioritize_spotify_canvas")
+    if preferSpotify, let spotify = await spotifyResult(for: song) {
+      result = spotify
+    } else if let apple = await AppleCanvasSource.shared.canvas(for: song), apple.matches(song) {
       result = apple
     } else if !Task.isCancelled, let tidal = await TidalCanvasSource.canvas(for: song),
       tidal.matches(song)
     {
       result = tidal
+    } else if !preferSpotify, !Task.isCancelled, let spotify = await spotifyResult(for: song) {
+      result = spotify
     } else if !Task.isCancelled, let community = await communityResult(for: song),
       community.matches(song)
     {
@@ -112,6 +117,10 @@ actor CanvasRepository {
   }
   private func releaseLookup() {
     if lookupWaiters.isEmpty { lookupBusy = false } else { lookupWaiters.removeFirst().resume() }
+  }
+  private func spotifyResult(for song: Song) async -> CanvasArtwork? {
+    guard let url = await SpotifyAccount.canvas(title: song.title, artist: song.artist) else { return nil }
+    return CanvasArtwork(url: url)
   }
   private func communityResult(for song: Song) async -> CanvasArtwork? {
     if Date().timeIntervalSince(fetchedAt) > 1800 || entries.isEmpty { await refresh() }

@@ -40,6 +40,8 @@ struct AmberExtraSettings: View {
   @AppStorage(BackgroundKeepAlive.key) private var keepAlive = false
   @AppStorage("automix") private var automix = false
   @AppStorage("dont_repeat_suggestions") private var dontRepeat = false
+  @AppStorage("smart_version_alignment") private var smartAlign = true
+  @AppStorage("show_cached_songs_in_library") private var showCached = false
   @State private var beat = ModelStore.beat
   @AppStorage("skip_silence") private var skipSilence = false
   @AppStorage("trim_edge_silence") private var trimEdges = false
@@ -68,7 +70,10 @@ struct AmberExtraSettings: View {
       } footer: {
         Text("Mixes songs like a DJ. It replaces the crossfade for downloaded and cached songs. The beat model makes the tempo matching possible.")
       }
+      VideoSettings()
       Section {
+        SettingsToggleLine(glyph: .align, title: "Smart Version Alignment",
+          subtitle: "Keeps your place when switching between versions of a track", isOn: $smartAlign)
         SettingsToggleLine(glyph: .dontRepeat, title: "Don’t Repeat Songs in Current Session",
           subtitle: "AutoPlay won’t suggest a song already played this session", isOn: $dontRepeat)
       }
@@ -98,6 +103,10 @@ struct AmberExtraSettings: View {
         Text("iOS blocks Live Activity updates from apps that only play audio. Your position is never read or stored.")
       }
     case .downloads:
+      Section {
+        SettingsToggleLine(glyph: .folder, title: "Show Cached Songs in Library",
+          subtitle: "Adds the stream cache to the Library's folders", isOn: $showCached)
+      }
       Section {
         SettingsToggleLine(glyph: .sharedFolder, title: "Export Compatible Downloads",
           subtitle: "Copies downloads with readable names to Music/Amber in the Files app", isOn: $exportDownloads)
@@ -132,6 +141,8 @@ struct AmberExtraSettings: View {
         .foregroundStyle(.primary)
       }
     case .appearance:
+      LyricsExtraSettings()
+      LookSettings()
       Section {
         SettingsToggleLine(glyph: .fullBleed, title: "Hide Status Bar in Player",
           subtitle: "Hides the iPhone status bar while Now Playing is open", isOn: $hideStatusBar)
@@ -164,6 +175,7 @@ struct AmberExtraSettings: View {
       }
     case .account:
       LastFmSettingsSection()
+      SpotifyCanvasSettings()
     default:
       EmptyView()
     }
@@ -403,6 +415,126 @@ struct AutomixSettings: View {
   }
 }
 
+struct LyricsExtraSettings: View {
+  @Environment(AppModel.self) private var app
+  @AppStorage("player_lyric_line") private var lyricLine = false
+  @AppStorage("translation_language") private var language = ""
+
+  var body: some View {
+    Section {
+      SettingsToggleLine(glyph: .lyrics, title: "Prefer Word-Synced Lyrics",
+        subtitle: "Keeps looking for a source that lights up word by word",
+        isOn: Binding(
+          get: { app.settings.prioritizeSyllableLyrics ?? true },
+          set: { app.settings.prioritizeSyllableLyrics = $0; app.save() }))
+      SettingsToggleLine(glyph: .lyrics, title: "Lyrics on Player",
+        subtitle: "Shows the current line above the progress bar", isOn: $lyricLine)
+      Picker("Translation Language", selection: $language) {
+        Text("Off").tag("")
+        ForEach(LyricsTranslationStore.languages, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+      }
+    } header: {
+      Text("Lyrics")
+    } footer: {
+      Text("Translations are made by Apple on your iPhone. iOS asks before downloading a language.")
+    }
+  }
+}
+
+struct LookSettings: View {
+  @AppStorage("hide_song_status") private var hideStatus = false
+  @AppStorage("artist_signatures_enabled") private var signatures = true
+  @AppStorage("artist_signatures_wikimedia_url") private var endpoint = ""
+  @AppStorage("legacy_mesh_gradient") private var legacyMesh = false
+  @AppStorage("high_performance_mode") private var performance = false
+  @AppStorage("performance_refresh_rate") private var rate = 120
+
+  var body: some View {
+    Section {
+      SettingsToggleLine(glyph: .songStatus, title: "Hide Song Status",
+        subtitle: "Hides the “Playing from” caption on the main player", isOn: $hideStatus)
+      SettingsToggleLine(glyph: .theme, title: "Artist Signatures",
+        subtitle: "Shows the signature of an artist when Wikimedia has one", isOn: $signatures)
+      if signatures {
+        TextField("Wikimedia API address (optional)", text: $endpoint)
+          .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+      }
+      SettingsToggleLine(glyph: .mesh, title: "Legacy Mesh",
+        subtitle: "A still background instead of moving colors", isOn: $legacyMesh)
+    }
+    Section {
+      SettingsToggleLine(glyph: .performance, title: "High Performance Mode",
+        subtitle: "Requests a sustained high refresh rate. Uses more battery.", isOn: $performance)
+      if performance {
+        Picker("Refresh Rate", selection: $rate) {
+          ForEach(PerformanceTuner.rates, id: \.self) { Text(verbatim: "\($0) Hz").tag($0) }
+        }
+      }
+    }
+    .onChange(of: [performance ? rate : 0]) { _, _ in PerformanceTuner.shared.applyStored() }
+  }
+}
+
+struct VideoSettings: View {
+  @AppStorage("show_music_videos") private var show = false
+  @AppStorage("video_over_cellular") private var cellular = false
+  @AppStorage("convert_video_to_audio") private var convert = true
+  @AppStorage("prefer_music_only") private var musicOnly = false
+
+  var body: some View {
+    Section {
+      SettingsToggleLine(glyph: .video, title: "Show Music Videos",
+        subtitle: "Plays the video over the cover while the player is open. Off at every launch.", isOn: $show)
+      SettingsSubToggle(title: "Play Music Videos over Cellular", isOn: $cellular).disabled(!show)
+      SettingsToggleLine(glyph: .video, title: "Stop Converting Video Songs to Audio",
+        subtitle: "Plays a music video upload as itself",
+        isOn: Binding(get: { !convert }, set: { convert = !$0 }))
+      SettingsToggleLine(glyph: .musicOnly, title: "Prefer Music Only",
+        subtitle: "Starts a music video result on its audio release", isOn: $musicOnly)
+    } header: {
+      Text("Music Videos")
+    }
+  }
+}
+
+struct SpotifyCanvasSettings: View {
+  @AppStorage("prioritize_spotify_canvas") private var preferred = false
+  @AppStorage("replay_genres") private var genres = true
+  @State private var cookie = ""
+  @State private var saved = SpotifyAccount.signedIn
+
+  var body: some View {
+    Section {
+      if saved {
+        LabeledContent("Spotify Session") { Image(systemName: "checkmark.circle.fill") }
+        Button("Remove Cookie", role: .destructive) {
+          SpotifyAccount.store(nil)
+          saved = false
+        }
+      } else {
+        SecureField("sp_dc cookie", text: $cookie)
+          .textInputAutocapitalization(.never).autocorrectionDisabled()
+        Button("Save Cookie") {
+          SpotifyAccount.store(cookie.trimmingCharacters(in: .whitespacesAndNewlines))
+          cookie = ""
+          saved = SpotifyAccount.signedIn
+        }
+        .disabled(cookie.trimmingCharacters(in: .whitespaces).isEmpty)
+      }
+      SettingsToggleLine(glyph: .canvas, title: "Prefer Spotify Canvas",
+        subtitle: "Asks Spotify first for the looping motion art", isOn: $preferred)
+    } header: {
+      Text("Spotify Canvas")
+    } footer: {
+      Text("Paste the sp_dc cookie of a Spotify web session, or sign in from the import screen.")
+    }
+    Section {
+      SettingsToggleLine(glyph: .genres, title: "Work Out Genres",
+        subtitle: "Adds Top Genres to Replay. Needs a Last.fm API key.", isOn: $genres)
+    }
+  }
+}
+
 struct SoundQualitySettings: View {
   @AppStorage("audio_quality_wifi") private var wifi = "LOSSLESS"
   @AppStorage("audio_quality_cellular") private var cellular = "LOSSLESS"
@@ -468,11 +600,11 @@ extension AmberSettingsSection {
   var extraKeywords: String {
     switch self {
     case .audioQuality: "quality qualité wifi cellular data saver normalization normalisation loudness volume vocal model modèle karaoke sound mode son clarity spatial bit perfect sample rate fréquence dac precision précision dolby atmos"
-    case .playback: "automix dj mix skip phrase sequencing enchaînement performance repeat répéter silence non-music queue history background live activity lock screen verrouillé paroles lyrics other apps"
-    case .downloads: "cache storage stockage image limit limite export"
-    case .appearance: "status bar language langue"
+    case .playback: "video vidéo clip version alignment automix dj mix skip phrase sequencing enchaînement performance repeat répéter silence non-music queue history background live activity lock screen verrouillé paroles lyrics other apps"
+    case .downloads: "cache storage stockage image limit limite export cached songs titres en cache"
+    case .appearance: "status bar language langue lyrics paroles translation traduction word synced mot song status signature mesh performance refresh"
     case .about: "github license licence"
-    case .account: "last.fm lastfm scrobble"
+    case .account: "last.fm lastfm scrobble spotify canvas sp_dc genres"
     default: ""
     }
   }

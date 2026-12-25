@@ -1739,7 +1739,7 @@ final class AppModel {
   var lyricsConfigurationKey: String {
     let sources = LyricsSource.ordered(settings.lyricsSourceOrder, enabled: settings.lyricsSources)
     return String(settings.syncedLyrics) + ":" + sources.map(\.rawValue).joined(separator: ",")
-      + ":" + String(settings.prioritizeSyllableLyrics ?? false)
+      + ":" + String(settings.prioritizeSyllableLyrics ?? true)
   }
 
   func lyricsBelong(to song: Song?) -> Bool {
@@ -1878,7 +1878,7 @@ final class AppModel {
     do {
       let lines = try await LyricsRepository.shared.lyrics(
         for: song, preferSynced: settings.syncedLyrics, sources: sources,
-        prioritizeSyllables: settings.prioritizeSyllableLyrics ?? false,
+        prioritizeSyllables: settings.prioritizeSyllableLyrics ?? true,
         onProviderResult: { [weak self] source, rows in
           await self?.recordLyricsProvider(source, rows: rows, key: key, generation: generation)
         })

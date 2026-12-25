@@ -41,6 +41,7 @@ struct TabletLyricsView: View {
   @State private var firstRowSize: TabletLyricFirstRowSize?
   @State private var frameContinuity = TabletLyricFrameContinuity()
   @State private var rowGeometry = TabletLyricRowGeometry()
+  @State private var translation = LyricsTranslationStore()
   @State private var textCache = TabletLyricTextCache()
   #if DEBUG
     @State private var scrollAudit = TabletLyricScrollAudit()
@@ -92,6 +93,7 @@ struct TabletLyricsView: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .opacity(visible || !lines.isEmpty ? 1 : 0)
+      .translatesLyrics(lines, into: translation)
       .sheet(item: $shareRequest) { request in
         if let song = player.current {
           LyricsShareSheet(song: song, lines: lines, initialSelection: request.selected)
@@ -422,6 +424,7 @@ struct TabletLyricsView: View {
           }
         }
       }
+      .modifier(LyricTranslationLine(text: translation.lines[line.id], trailing: line.alignedEnd, size: 22))
       .padding(.vertical, line.isGap ? 0 : 7)
       .multilineTextAlignment(line.alignedEnd ? .trailing : .leading)
       .contentShape(Rectangle())

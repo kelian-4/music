@@ -203,8 +203,87 @@ async fn run(request: &Value) -> Result<Value, String> {
             let tracks: Vec<Value> = items.iter().filter_map(parse_track).map(|t| track_json(&t)).collect();
             Ok(json!({"id": id, "name": name, "tracks": tracks}))
         }
+        "canvas" => {
+            let title = request.get("title").and_then(Value::as_str).unwrap_or("");
+            let artist = request.get("artist").and_then(Value::as_str).unwrap_or("");
+            canvas(&client, &token, title, artist).await
+        }
         _ => Err("Unknown request.".into()),
     }
+}
+
+fn same(a: &str, b: &str) -> bool {
+    let plain = |value: &str| -> String {
+        value.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect()
+    };
+    let (a, b) = (plain(a), plain(b));
+    !a.is_empty() && !b.is_empty() && (a.starts_with(&b) || b.starts_with(&a))
+}
+
+fn canvas_request(uri: &str) -> Vec<u8> {
+    fn field(value: &[u8]) -> Vec<u8> {
+        let mut out = vec![0x0a];
+        let mut length = value.len();
+        while length >= 0x80 {
+            out.push((length as u8 & 0x7f) | 0x80);
+            length >>= 7;
+        }
+        out.push(length as u8);
+        out.extend_from_slice(value);
+        out
+    }
+    field(&field(uri.as_bytes()))
+}
+
+fn canvas_url(body: &[u8]) -> Option<String> {
+    let text: String = body.iter().map(|&b| if (0x21..0x7f).contains(&b) { b as char } else { ' ' }).collect();
+    text.split(' ').find_map(|word| {
+        let start = word.find("https://")?;
+        let end = word[start..].find(".cnvs.mp4")? + ".cnvs.mp4".len();
+        Some(word[start..start + end].to_string())
+    })
+}
+
+async fn canvas(client: &reqwest::Client, token: &str, title: &str, artist: &str) -> Result<Value, String> {
+    let url = reqwest::Url::parse_with_params(
+        &format!("{API}/search"),
+        &[("q", format!("{title} {artist}").as_str()), ("type", "track"), ("limit", "10")],
+    )
+    .map_err(|_| "Unreadable request.".to_string())?;
+    let found = get(client, token, url.as_str()).await?;
+    let uri = found
+        .pointer("/tracks/items")
+        .and_then(Value::as_array)
+        .and_then(|items| {
+            items.iter().find(|item| {
+                let name = item.get("name").and_then(Value::as_str).unwrap_or("");
+                let credited = item
+                    .get("artists")
+                    .and_then(Value::as_array)
+                    .map(|list| {
+                        list.iter()
+                            .filter_map(|a| a.get("name").and_then(Value::as_str))
+                            .any(|a| artist.to_lowercase().contains(&a.to_lowercase()))
+                    })
+                    .unwrap_or(false);
+                same(name, title) && credited
+            })
+        })
+        .and_then(|item| item.get("uri").and_then(Value::as_str));
+    let Some(uri) = uri else {
+        return Ok(json!({}));
+    };
+    let response = client
+        .post("https://spclient.wg.spotify.com/canvaz-cache/v0/canvases")
+        .bearer_auth(token)
+        .header("Accept", "application/protobuf")
+        .header("Content-Type", "application/protobuf")
+        .body(canvas_request(uri))
+        .send()
+        .await
+        .map_err(|_| "Spotify could not be reached.".to_string())?;
+    let body = response.bytes().await.map_err(|_| "Spotify sent an unreadable answer.".to_string())?;
+    Ok(canvas_url(&body).map(|url| json!({"url": url})).unwrap_or_else(|| json!({})))
 }
 
 #[no_mangle]
@@ -228,6 +307,14 @@ mod tests {
         assert_eq!(token_from_payload(r#"{"access_token":"xyz"}"#), Some("xyz".into()));
         assert_eq!(token_from_payload(r#"{"accessToken":"abc","isAnonymous":true}"#), None);
         assert_eq!(token_from_payload("nope"), None);
+    }
+
+    #[test]
+    fn canvas_wire_format() {
+        assert_eq!(canvas_request("ab"), vec![0x0a, 4, 0x0a, 2, b'a', b'b']);
+        let body = b"\x0a\x40\x12\x2ahttps://canvaz.scdn.co/x/y.cnvs.mp4\x2a\x01";
+        assert_eq!(canvas_url(body), Some("https://canvaz.scdn.co/x/y.cnvs.mp4".into()));
+        assert_eq!(canvas_url(b"nothing"), None);
     }
 
     #[test]

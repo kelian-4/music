@@ -32,6 +32,16 @@ enum SpotifyAccount {
     return data
   }
 
+  static func canvas(title: String, artist: String) async -> URL? {
+    let cookie = Self.cookie
+    guard !cookie.isEmpty,
+      let data = try? await call(["cookie": cookie, "action": "canvas", "title": title, "artist": artist]),
+      let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      let value = root["url"] as? String
+    else { return nil }
+    return URL(string: value)
+  }
+
   private static func fetch(_ cookie: String, action: String, id: String? = nil) async throws -> SpotifyPlaylist {
     var request: [String: Any] = ["cookie": cookie, "action": action]
     if let id { request["id"] = id }

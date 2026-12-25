@@ -90,6 +90,7 @@ struct MusicLibraryView: View {
   @State private var tabletColumnCount = 4
   @State private var tabletGridMeasured = false
   @State private var editingSections = false
+  @AppStorage("show_cached_songs_in_library") private var showsCachedSongs = false
   @State private var sectionOrder = LibraryRootSection.allCases
   @State private var selectedSections = Set(LibraryRootSection.allCases)
   @State private var creatingPlaylist = false
@@ -180,6 +181,7 @@ struct MusicLibraryView: View {
           ForEach((app.settings.libraryRootLayout ?? LibraryRootLayout()).visibleSections) { section in
             rootFolder(section)
           }
+          cachedFolder
         } }
         if let error = app.accountLibraryError {
           VStack(alignment: .leading, spacing: 8) {
@@ -224,6 +226,13 @@ struct MusicLibraryView: View {
       }
       .animation(app.settings.reduceAnimation || reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.88),
         value: pins.map(\.id))
+  }
+  @ViewBuilder private var cachedFolder: some View {
+    if showsCachedSongs {
+      NavigationLink { CachedSongsView() } label: {
+        folderLabel("Cached Songs", icon: "internaldrive")
+      }.buttonStyle(.plain)
+    }
   }
   @ViewBuilder private func rootFolder(_ section: LibraryRootSection) -> some View {
     switch section {

@@ -12,6 +12,9 @@ struct CatalogueArtistView: View {
     await ArtistArtworkRepository.shared.artwork(for: $0)
   }
   var networkAvailable: () -> Bool? = { ConnectionCost.shared.isAvailable }
+  @State private var signature: ArtistSignature?
+  @AppStorage("artist_signatures_enabled") private var showsSignatures = true
+  @AppStorage("artist_signatures_wikimedia_url") private var signatureEndpoint = ""
   @State private var artworkIdentity: ArtistArtworkIdentity?
   @State private var information = false
   @State private var headerCollapsed = false
@@ -154,10 +157,30 @@ struct CatalogueArtistView: View {
         if let logo {
           Image(uiImage: logo).resizable().scaledToFit().frame(width: logoWidth, height: logoHeight)
             .accessibilityLabel(page.title).accessibilityIdentifier("artist-logo")
+        } else if showsSignatures, let signature, signature.artistName == page.title {
+          VStack(spacing: 3) {
+            AsyncImage(url: signature.imageURL) { image in
+              image.resizable().renderingMode(.template).scaledToFit()
+            } placeholder: {
+              Text(page.title).font(.system(size: 34, weight: .bold))
+            }
+            .frame(maxWidth: 300, maxHeight: 84)
+            .accessibilityLabel(page.title)
+            Text(page.title).font(.caption.weight(.medium)).opacity(0.85)
+          }
         } else {
         Text(page.title).font(.system(size: 34, weight: .bold)).multilineTextAlignment(.center)
         }
         }.accessibilityAddTraits(.isHeader).accessibilityIdentifier("artist-title")
+          .task(id: "\(page.title):\(showsSignatures):\(signatureEndpoint)") {
+            signature = nil
+            guard showsSignatures, !page.title.isEmpty else { return }
+            if case .found(let found) = await ArtistSignatureRepository.shared.signature(
+              for: page.title, endpointOverride: signatureEndpoint)
+            {
+              signature = found
+            }
+          }
         HStack(spacing: 24) {
           Button { information = true } label: {
             Image(systemName: "info").font(.system(size: 22, weight: .semibold))

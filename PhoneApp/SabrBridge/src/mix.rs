@@ -225,8 +225,7 @@ mod tests {
                 assert!(amber_mix_configure(model.as_ptr(), empty.as_ptr()));
             }
             let plan = amber_mix_plan(
-                a.as_ptr(), b.as_ptr(), empty.as_ptr(), empty.as_ptr(), false, 120.0, 120.0, true,
-            );
+                a.as_ptr(), b.as_ptr(), empty.as_ptr(), empty.as_ptr(), false, 120.0, 120.0, true, 1, 0);
             let mut info = [0.0f64; 7];
             amber_mix_info(plan, info.as_mut_ptr());
             println!("plan {info:?}");

@@ -779,8 +779,25 @@ final class PlayerModel {
       songs.insert(song, at: 0)
       selected = 0
     }
+    let resume = alignedPosition(for: song)
     configureQueue(songs, start: selected)
-    loadCurrent(autoplay: true, userInitiated: true)
+    loadCurrent(autoplay: true, userInitiated: true, startingAt: resume)
+  }
+
+  private func alignedPosition(for song: Song) -> Double {
+    guard UserDefaults.standard.object(forKey: "smart_version_alignment") as? Bool ?? true,
+      let playing = current, playWhenReady, playing.videoId != song.videoId
+    else { return 0 }
+    func plain(_ value: String) -> String {
+      value.replacingOccurrences(of: #"\s*[\(\[].*?[\)\]]"#, with: "", options: .regularExpression)
+        .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        .trimmingCharacters(in: .whitespaces)
+    }
+    let title = plain(song.title)
+    guard !title.isEmpty, title == plain(playing.title), plain(song.artist) == plain(playing.artist),
+      song.durationSeconds <= 0 || position < Double(song.durationSeconds) - 5
+    else { return 0 }
+    return position
   }
   func playRadio(_ song: Song, source: String = "Radio") {
     play(song, context: [song], source: source)
@@ -1344,6 +1361,7 @@ final class PlayerModel {
 
   private func rememberSession(_ song: Song?) {
     if let id = song?.videoId { sessionSongIDs.insert(id) }
+    CachedSongIndex.remember(song)
   }
 
   private func unheard(_ songs: [Song]) -> [Song] {

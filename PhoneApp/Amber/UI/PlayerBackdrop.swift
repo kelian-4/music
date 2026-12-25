@@ -475,11 +475,12 @@ private struct PlayerColorField: View {
   let moving: Bool
   var audioLevel: (() -> PlaybackBackdropAudioLevel)? = nil
   @State private var clock = PlayerBackdropClock()
+  @AppStorage("legacy_mesh_gradient") private var still = false
 
   var body: some View {
-    TimelineView(.animation(paused: !moving)) { timeline in
+    TimelineView(.animation(paused: !moving || still)) { timeline in
       let time = clock.time(at: timeline.date)
-      let audio = moving ? (audioLevel?() ?? player.backdropAudioLevel) : .silence
+      let audio = moving && !still ? (audioLevel?() ?? player.backdropAudioLevel) : .silence
       if #available(iOS 18, *) {
         MeshGradient(width: PlayerBackdropPalette.columns, height: PlayerBackdropPalette.rows.count,
           points: PlayerBackdropPalette.points(at: time, audio: audio),

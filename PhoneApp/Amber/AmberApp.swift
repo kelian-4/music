@@ -11,6 +11,8 @@ struct AmberApp: App {
 
   init() {
     CrashDiagnostics.shared.start()
+    UserDefaults.standard.set(false, forKey: "show_music_videos")
+    PerformanceTuner.shared.applyStored()
     NewReleaseNotifier.registerBackgroundTask()
   }
   #if DEBUG

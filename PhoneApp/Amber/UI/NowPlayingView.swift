@@ -49,6 +49,9 @@ struct NowPlayingView: View {
   var onClose: () -> Void
   var onRelease: (CGFloat) -> Void
   @AppStorage("hide_status_bar_in_player") private var hideStatusBar = false
+  @AppStorage("player_lyric_line") private var showsLyricLine = false
+  @AppStorage("show_music_videos") private var showsMusicVideo = false
+  @AppStorage("hide_song_status") private var hidesSongStatus = false
   @State var effects = ProcessInfo.processInfo.arguments.contains("--ui-test-effects")
   @State var actions = ProcessInfo.processInfo.arguments.contains("--ui-test-actions")
   @State private var panelShowsLyrics = ProcessInfo.processInfo.arguments.contains("--ui-test-lyrics")
@@ -454,6 +457,11 @@ struct NowPlayingView: View {
           .modifier(PlayerMotionVisibility(progress: collapsed ? 1 : 0,
             offset: dismissalOffset, travel: dismissalTravel, reveal: canvasReveal,
             fullBleed: fullBleed))
+          if showsMusicVideo && !collapsed && isPresented && dockT > 0.9999 {
+            MusicVideoSurface()
+              .frame(width: size.width, height: size.height)
+              .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+          }
         }
         .shadow(
           color: .black.opacity(fullBleed && !collapsed ? 0 : 0.4 * dockT),
@@ -799,6 +807,9 @@ struct NowPlayingView: View {
             color: .white.opacity(0.55), enabled: interactive && isPresented,
             startDelay: titleOverflowing ? 3 : 0)
         }
+        if !compact && !hidesSongStatus && p.current != nil && p.playbackSource != "Queue" {
+          Text("Playing from \(p.playbackSource)").font(.caption).opacity(0.45).lineLimit(1)
+        }
       }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 2)
         .foregroundStyle(.white)
       Group {
@@ -887,6 +898,11 @@ struct NowPlayingView: View {
           Scrubber(tint: tint, onEditingChanged: controlEditingChanged).offset(y: compact ? -5 : 0)
         }
       }.padding(.trailing, sliderInset)
+        .overlay(alignment: .top) {
+          if showsLyricLine && !compact && !lyrics {
+            PlayerLyricLine().offset(y: -22).allowsHitTesting(false)
+          }
+        }
       Color.clear.frame(height: compact ? 0 : widePortrait ? 12 : 14 + controlSpread / 2)
       HStack(spacing: 0) {
         if UIDevice.current.userInterfaceIdiom == .pad {
@@ -1372,6 +1388,7 @@ struct LyricsView: View {
   var hideControls: () -> Void = {}
   @State private var focusedLine: UUID?
   @State private var shareRequest: LyricsShareRequest?
+  @State private var translation = LyricsTranslationStore()
   @State private var presentationClock: LyricPresentationSnapshot?
   @State private var browsing = false
   @State private var lastBrowse = Date.distantPast
@@ -1452,6 +1469,7 @@ struct LyricsView: View {
                     }
                   }
                   .tracking(0).lineSpacing(isSynced ? 0 : 2)
+                  .modifier(LyricTranslationLine(text: translation.lines[line.id], trailing: line.alignedEnd))
                   .padding(
                     .leading, hasDuetAlignment && line.alignedEnd ? 44 : 0
                   )
@@ -1632,6 +1650,7 @@ struct LyricsView: View {
         visibleLines = []
         await app.loadLyrics(for: p.current)
       }
+      .translatesLyrics(lines, into: translation)
       .sheet(item: $shareRequest) { request in
         if let song = p.current {
           LyricsShareSheet(song: song, lines: app.playerLyrics, initialSelection: request.selected)

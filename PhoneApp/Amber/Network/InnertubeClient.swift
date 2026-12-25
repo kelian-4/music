@@ -565,6 +565,19 @@ actor InnertubeClient {
       osVersion: nil, model: nil, origin: "https://music.youtube.com")
   }
 
+  func musicVideoURL(for videoId: String) async -> URL? {
+    let client = ClientIdentity(
+      name: "IOS", version: "20.10.4", id: "5",
+      userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+      osName: "iPhone", osVersion: "18.3.2.22D82", model: "iPhone16,2", make: "Apple")
+    guard let base = URL(string: "https://www.youtube.com/youtubei/v1"),
+      let json = try? await post(base: base, endpoint: "player", client: client,
+        body: ["videoId": videoId, "contentCheckOk": true, "racyCheckOk": true], authenticated: false),
+      let manifest = json["streamingData"]?["hlsManifestUrl"]?.string
+    else { return nil }
+    return URL(string: manifest)
+  }
+
   private func post(
     base: URL, endpoint: String, client: ClientIdentity, body: [String: Any],
     query: [String: String] = [:], authenticated: Bool, requiresAccount: Bool = false, retryTransport: Bool = false
