@@ -39,6 +39,7 @@ struct AmberExtraSettings: View {
   @AppStorage("export_downloads") private var exportDownloads = false
   @AppStorage(BackgroundKeepAlive.key) private var keepAlive = false
   @AppStorage("automix") private var automix = false
+  @AppStorage("dont_repeat_suggestions") private var dontRepeat = false
   @State private var beat = ModelStore.beat
   @AppStorage("skip_silence") private var skipSilence = false
   @AppStorage("trim_edge_silence") private var trimEdges = false
@@ -53,6 +54,7 @@ struct AmberExtraSettings: View {
       Section {
         SettingsToggleLine(glyph: .automix, title: "Automix", subtitle: "Mixes songs like a DJ", isOn: $automix)
         if automix {
+          AutomixSettings()
           switch beat.state {
           case .ready:
             Button("Delete Beat Model", role: .destructive) { beat.remove() }
@@ -65,6 +67,10 @@ struct AmberExtraSettings: View {
         }
       } footer: {
         Text("Mixes songs like a DJ. It replaces the crossfade for downloaded and cached songs. The beat model makes the tempo matching possible.")
+      }
+      Section {
+        SettingsToggleLine(glyph: .dontRepeat, title: "Don’t Repeat Songs in Current Session",
+          subtitle: "AutoPlay won’t suggest a song already played this session", isOn: $dontRepeat)
       }
       Section {
         SettingsToggleLine(glyph: .skipSilence, title: "Skip Silences", subtitle: "Trim gaps longer than a second", isOn: $skipSilence)
@@ -250,6 +256,16 @@ enum AmberPlaybackPrefs {
   static var trimEdges: Bool { flag("trim_edge_silence", false) }
   static var automix: Bool { flag("automix", false) }
   static var skipNonMusic: Bool { flag("skip_non_music", false) }
+  static var smartSequencing: Bool { flag("automix_smart_sequence", true) }
+  static var mixOnSkip: Bool { flag("automix_on_skip", false) }
+  static var automixPerformance: UInt32 {
+    switch UserDefaults.standard.string(forKey: "automix_performance") {
+    case "EFFICIENT": 0
+    case "PERFORMANCE": 2
+    default: 1
+    }
+  }
+  static var phraseBars: UInt32 { UInt32(max(0, UserDefaults.standard.integer(forKey: "automix_phrase_bars"))) }
   private static var loudnessMode: String { UserDefaults.standard.string(forKey: "loudness_mode") ?? "TRACK" }
   static var albumMode: Bool { loudnessMode == "ALBUM" }
   static var normalizes: Bool {
@@ -263,11 +279,127 @@ enum AmberPlaybackPrefs {
   }
 }
 
+enum AmberOutput {
+  private static func flag(_ key: String, _ fallback: Bool) -> Bool {
+    UserDefaults.standard.object(forKey: key) as? Bool ?? fallback
+  }
+
+  static var wiredRoute: Bool {
+    let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+    let lossy: [AVAudioSession.Port] = [.bluetoothA2DP, .bluetoothLE, .bluetoothHFP, .airPlay, .builtInSpeaker]
+    return !outputs.isEmpty && !outputs.contains { lossy.contains($0.portType) }
+  }
+
+  static func graphRate(for file: AVAudioFile) -> Double {
+    guard flag("match_source_sample_rate", true), wiredRoute else { return 44100 }
+    return min(max(file.processingFormat.sampleRate, 44100), 192_000)
+  }
+
+  static func bitPerfect(for file: AVAudioFile?) -> Bool {
+    guard flag("bit_perfect_output", false), wiredRoute, let file else { return false }
+    let format = file.fileFormat.streamDescription.pointee.mFormatID
+    return format == kAudioFormatFLAC || format == kAudioFormatAppleLossless || format == kAudioFormatLinearPCM
+  }
+}
+
 enum AmberQuality {
   static func isLow(metered: Bool) -> Bool {
     let defaults = UserDefaults.standard
     if metered && defaults.bool(forKey: "data_saver") { return true }
     return defaults.string(forKey: metered ? "audio_quality_cellular" : "audio_quality_wifi") == "LOW"
+  }
+}
+
+struct SoundModeSettings: View {
+  @Environment(PlayerModel.self) private var player
+  @AppStorage("sound_mode") private var mode = "TRANSPARENT"
+  @AppStorage("clarity_preset") private var preset = "REFERENCE"
+  @AppStorage("clarity_wet") private var wet = 1.0
+  @AppStorage("clarity_trims") private var trims = ""
+  @AppStorage("spatial_audio") private var spatial = false
+  @AppStorage("match_source_sample_rate") private var matchRate = true
+  @AppStorage("bit_perfect_output") private var bitPerfect = false
+
+  private static let bands = ["Bass", "Warmth", "Body", "Mids", "Presence", "Detail", "Air", "Output"]
+
+  private var values: [Double] {
+    let saved = trims.split(separator: ",").compactMap { Double($0) }
+    return saved.count == 8 ? saved : Array(repeating: 0, count: 8)
+  }
+
+  var body: some View {
+    Section {
+      Picker("Sound Mode", selection: $mode) {
+        Text("Transparent").tag("TRANSPARENT")
+        Text("Enhanced").tag("ENHANCED")
+      }
+      .pickerStyle(.segmented)
+      if mode == "ENHANCED" {
+        Picker("Clarity", selection: $preset) {
+          Text("Reference").tag("REFERENCE")
+          Text("Speaker").tag("SPEAKER")
+          Text("Headphone").tag("HEADPHONE")
+          Text("DAC").tag("DAC")
+        }
+        LabeledContent("Mix") { Slider(value: $wet, in: 0...1) }
+        DisclosureGroup("Fine Tuning") {
+          ForEach(0..<8, id: \.self) { index in
+            LabeledContent(LocalizedStringKey(Self.bands[index])) {
+              Slider(value: Binding(
+                get: { values[index] },
+                set: { value in
+                  var next = values
+                  next[index] = value
+                  trims = next.map { String(format: "%.1f", $0) }.joined(separator: ",")
+                }), in: -6...6, step: 0.5)
+            }
+          }
+          Button("Reset") { trims = "" }
+        }
+        SettingsToggleLine(glyph: .spatial, title: "Spatial Audio",
+          subtitle: "Widens the sound and follows your head with AirPods", isOn: $spatial)
+      }
+    } header: {
+      Text("Sound")
+    } footer: {
+      Text("Transparent leaves the signal untouched. Enhanced adds Clarity and spatial widening.")
+    }
+    Section {
+      LabeledContent("Output Precision", value: "32-bit float")
+      SettingsToggleLine(glyph: .precision, title: "Match Source Sample Rate",
+        subtitle: "Runs the engine at the rate of the file on wired outputs", isOn: $matchRate)
+      SettingsToggleLine(glyph: .precision, title: "Bit-Perfect Output",
+        subtitle: "Turns off all processing for lossless files on wired outputs", isOn: $bitPerfect)
+    } header: {
+      Text("Output")
+    } footer: {
+      Text("iOS always mixes in 32-bit float and chooses the output device itself.")
+    }
+    .onChange(of: [mode, preset, trims, String(wet), String(spatial), String(matchRate), String(bitPerfect)]) { _, _ in
+      player.applyOutputSettings()
+    }
+  }
+}
+
+struct AutomixSettings: View {
+  @AppStorage("automix_on_skip") private var onSkip = false
+  @AppStorage("automix_phrase_bars") private var phraseBars = 0
+  @AppStorage("automix_smart_sequence") private var smart = true
+  @AppStorage("automix_performance") private var performance = "BALANCED"
+
+  var body: some View {
+    SettingsSubToggle(title: "Mix on Skip", isOn: $onSkip)
+    SettingsSubToggle(title: "Smart Sequencing", isOn: $smart)
+    Picker("Phrase Length", selection: $phraseBars) {
+      Text("Adaptive").tag(0)
+      Text("8 bars").tag(8)
+      Text("16 bars").tag(16)
+    }
+    Picker("Automix Performance", selection: $performance) {
+      Text("Efficient").tag("EFFICIENT")
+      Text("Balanced").tag("BALANCED")
+      Text("Performance").tag("PERFORMANCE")
+    }
   }
 }
 
@@ -301,6 +433,7 @@ struct SoundQualitySettings: View {
     } footer: {
       Text("Evens out the volume of downloaded and cached songs")
     }
+    SoundModeSettings()
     Section {
       SettingsToggleLine(glyph: .dolby, title: "Dolby Atmos",
         subtitle: "Asks your addon sources for the Atmos version when they have one", isOn: $atmos)
@@ -334,8 +467,8 @@ struct SoundQualitySettings: View {
 extension AmberSettingsSection {
   var extraKeywords: String {
     switch self {
-    case .audioQuality: "quality qualité wifi cellular data saver normalization normalisation loudness volume vocal model modèle karaoke"
-    case .playback: "automix dj mix silence non-music queue history background live activity lock screen verrouillé paroles lyrics other apps"
+    case .audioQuality: "quality qualité wifi cellular data saver normalization normalisation loudness volume vocal model modèle karaoke sound mode son clarity spatial bit perfect sample rate fréquence dac precision précision dolby atmos"
+    case .playback: "automix dj mix skip phrase sequencing enchaînement performance repeat répéter silence non-music queue history background live activity lock screen verrouillé paroles lyrics other apps"
     case .downloads: "cache storage stockage image limit limite export"
     case .appearance: "status bar language langue"
     case .about: "github license licence"

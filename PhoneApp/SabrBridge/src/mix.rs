@@ -1,4 +1,4 @@
-use native_core::phone::{plan_pair, PhonePlan};
+use native_core::phone::{plan_pair, PhonePlan, PhoneSound};
 use std::ffi::{c_char, CStr};
 
 unsafe fn text<'a>(value: *const c_char) -> &'a str {
@@ -23,6 +23,8 @@ pub unsafe extern "C" fn amber_mix_plan(
     outgoing_seconds: f64,
     incoming_seconds: f64,
     allow_effects: bool,
+    performance: u32,
+    phrase_bars: u32,
 ) -> *mut PhonePlan {
     let plan = plan_pair(
         text(outgoing),
@@ -33,6 +35,8 @@ pub unsafe extern "C" fn amber_mix_plan(
         outgoing_seconds,
         incoming_seconds,
         allow_effects,
+        performance,
+        phrase_bars,
     );
     Box::into_raw(Box::new(plan))
 }
@@ -83,6 +87,90 @@ pub unsafe extern "C" fn amber_mix_render_tail(
 pub unsafe extern "C" fn amber_mix_free(plan: *mut PhonePlan) {
     if !plan.is_null() {
         drop(Box::from_raw(plan));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn amber_mix_rank(
+    current: *const c_char,
+    candidates: *const c_char,
+    current_text: *const c_char,
+    candidate_texts: *const c_char,
+    crossfade_seconds: f64,
+    out: *mut u32,
+    capacity: usize,
+) -> usize {
+    let lines = |value: *const c_char| -> Vec<String> {
+        unsafe { text(value) }.split('\n').map(str::to_string).collect()
+    };
+    let order = native_core::phone::rank(
+        text(current),
+        lines(candidates),
+        text(current_text),
+        lines(candidate_texts),
+        crossfade_seconds,
+    );
+    let count = order.len().min(capacity);
+    if !out.is_null() {
+        std::ptr::copy_nonoverlapping(order.as_ptr(), out, count);
+    }
+    count
+}
+
+#[no_mangle]
+pub extern "C" fn amber_sound_new(rate: u32) -> *mut PhoneSound {
+    Box::into_raw(Box::new(PhoneSound::new(rate)))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn amber_sound_set(
+    sound: *mut PhoneSound,
+    enhanced: bool,
+    preset: u32,
+    wet: f32,
+    trims: *const f32,
+    spatial: bool,
+) {
+    if sound.is_null() || trims.is_null() {
+        return;
+    }
+    (*sound).set(enhanced, preset, wet, std::slice::from_raw_parts(trims, 8), spatial);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn amber_sound_head(sound: *mut PhoneSound, yaw: f32) {
+    if !sound.is_null() {
+        (*sound).set_head_yaw(yaw);
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn amber_sound_flush(sound: *mut PhoneSound) {
+    if !sound.is_null() {
+        (*sound).flush();
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn amber_sound_process(
+    sound: *mut PhoneSound,
+    left: *mut f32,
+    right: *mut f32,
+    frames: usize,
+) {
+    if sound.is_null() || left.is_null() || right.is_null() || left == right {
+        return;
+    }
+    (*sound).process(
+        std::slice::from_raw_parts_mut(left, frames),
+        std::slice::from_raw_parts_mut(right, frames),
+    );
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn amber_sound_free(sound: *mut PhoneSound) {
+    if !sound.is_null() {
+        drop(Box::from_raw(sound));
     }
 }
 

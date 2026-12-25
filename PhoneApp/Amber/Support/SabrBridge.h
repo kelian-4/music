@@ -28,9 +28,17 @@ uint32_t amber_vocals_progress(void);
 void amber_vocals_cancel(void);
 typedef struct AmberMixPlan AmberMixPlan;
 bool amber_mix_configure(const char *beat_model, const char *vocal_model);
-AmberMixPlan *amber_mix_plan(const char *outgoing, const char *incoming, const char *outgoing_text, const char *incoming_text, bool album_sequential, double outgoing_seconds, double incoming_seconds, bool allow_effects);
+AmberMixPlan *amber_mix_plan(const char *outgoing, const char *incoming, const char *outgoing_text, const char *incoming_text, bool album_sequential, double outgoing_seconds, double incoming_seconds, bool allow_effects, uint32_t performance, uint32_t phrase_bars);
 void amber_mix_info(const AmberMixPlan *plan, double *out);
 void amber_mix_frame(const AmberMixPlan *plan, double progress, double fade_seconds, float *out);
 bool amber_mix_render_tail(const AmberMixPlan *plan, const char *outgoing, double blend_start_seconds, const char *output);
 void amber_mix_free(AmberMixPlan *plan);
+size_t amber_mix_rank(const char *current, const char *candidates, const char *current_text, const char *candidate_texts, double crossfade_seconds, uint32_t *out, size_t capacity);
+typedef struct AmberSound AmberSound;
+AmberSound *amber_sound_new(uint32_t rate);
+void amber_sound_set(AmberSound *sound, bool enhanced, uint32_t preset, float wet, const float *trims, bool spatial);
+void amber_sound_head(AmberSound *sound, float yaw);
+void amber_sound_flush(AmberSound *sound);
+void amber_sound_process(AmberSound *sound, float *left, float *right, size_t frames);
+void amber_sound_free(AmberSound *sound);
 #endif

@@ -1,4 +1,6 @@
 use crate::mixer::transition_frame;
+use crate::sound::{Clarity, ClarityPreset, ClarityTuning, Protector, SoundMode};
+use crate::spatial::SpatialRenderer;
 pub use crate::mixer::TransitionPlan;
 use crate::AutomixTier;
 
@@ -85,11 +87,13 @@ pub fn plan_pair(
     outgoing_seconds: f64,
     incoming_seconds: f64,
     allow_effects: bool,
+    performance: u32,
+    phrase_bars: u32,
 ) -> PhonePlan {
-    let tier = if crate::analyzer::analyzer_ready() {
-        AutomixTier::Balanced
-    } else {
-        AutomixTier::Efficient
+    let tier = match (performance, crate::analyzer::analyzer_ready()) {
+        (0, _) | (_, false) => AutomixTier::Efficient,
+        (2, true) => AutomixTier::Performance,
+        _ => AutomixTier::Balanced,
     };
     PhonePlan::new(crate::api::plan_phone(
         outgoing,
@@ -101,12 +105,108 @@ pub fn plan_pair(
         incoming_seconds,
         tier,
         allow_effects,
+        if phrase_bars == 8 || phrase_bars == 16 { phrase_bars } else { 0 },
     ))
+}
+
+pub fn rank(
+    current: &str,
+    candidates: Vec<String>,
+    current_text: &str,
+    texts: Vec<String>,
+    crossfade_seconds: f64,
+) -> Vec<u32> {
+    crate::api::rank_automix_candidates(
+        current.to_string(),
+        candidates,
+        current_text.to_string(),
+        texts,
+        crossfade_seconds,
+        false,
+    )
+}
+
+pub struct PhoneSound {
+    clarity: Clarity,
+    spatial: SpatialRenderer,
+    protector: Protector,
+    enhanced: bool,
+    buffer: Vec<f32>,
+}
+
+impl PhoneSound {
+    pub fn new(rate: u32) -> Self {
+        Self {
+            clarity: Clarity::new(rate),
+            spatial: SpatialRenderer::new(rate),
+            protector: Protector::new(rate),
+            enhanced: false,
+            buffer: Vec::with_capacity(8192),
+        }
+    }
+
+    pub fn set(&mut self, enhanced: bool, preset: u32, wet: f32, trims_db: &[f32], spatial: bool) {
+        let preset = match preset {
+            1 => ClarityPreset::Speaker,
+            2 => ClarityPreset::Headphone,
+            3 => ClarityPreset::Dac,
+            _ => ClarityPreset::Reference,
+        };
+        let mode = if enhanced { SoundMode::Enhanced } else { SoundMode::Transparent };
+        self.enhanced = enhanced;
+        self.clarity.set(mode, ClarityTuning { preset, wet, trims_db: trims_db.to_vec() });
+        self.spatial.set_enabled(spatial && enhanced);
+    }
+
+    pub fn set_head_yaw(&mut self, yaw: f32) {
+        self.spatial.set_head_yaw(yaw);
+    }
+
+    pub fn flush(&mut self) {
+        self.clarity.reset();
+        self.spatial.flush();
+        self.protector.reset();
+    }
+
+    pub fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
+        if !self.enhanced && !self.clarity.active() && !self.spatial.enabled() {
+            return;
+        }
+        self.buffer.clear();
+        for (l, r) in left.iter().zip(right.iter()) {
+            self.buffer.push(*l);
+            self.buffer.push(*r);
+        }
+        self.spatial.process(&mut self.buffer);
+        self.clarity.process(&mut self.buffer);
+        self.protector.process(&mut self.buffer, self.enhanced);
+        for (index, frame) in self.buffer.chunks_exact(2).enumerate() {
+            left[index] = frame[0];
+            right[index] = frame[1];
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transparent_sound_is_untouched_and_enhanced_changes_it() {
+        let tone: Vec<f32> = (0..4096).map(|i| (i as f32 * 0.02).sin() * 0.3).collect();
+        let mut sound = PhoneSound::new(44_100);
+        let (mut left, mut right) = (tone.clone(), tone.clone());
+        sound.process(&mut left, &mut right);
+        assert_eq!(left, tone);
+        sound.set(true, 0, 1.0, &[0.0; 8], true);
+        for _ in 0..8 {
+            left = tone.clone();
+            right = tone.clone();
+            sound.process(&mut left, &mut right);
+        }
+        assert_ne!(left, tone);
+        assert!(left.iter().chain(right.iter()).all(|s| s.is_finite() && s.abs() <= 1.0));
+    }
 
     #[test]
     fn frames_start_on_the_outgoing_and_end_on_the_incoming() {

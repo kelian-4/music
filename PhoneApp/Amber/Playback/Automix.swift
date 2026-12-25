@@ -53,6 +53,8 @@ struct AutomixRequest: Equatable, Sendable {
   let incoming: URL
   let outgoingText: String
   let incomingText: String
+  let performance: UInt32
+  let phraseBars: UInt32
   let albumSequential: Bool
   let outgoingSeconds: Double
   let incomingSeconds: Double
@@ -83,16 +85,28 @@ enum AutomixPlanner {
     return AutomixResult(plan: plan, tail: tail, blendStart: blendStart)
   }
 
+  static func best(current: String, candidates: String, currentText: String, texts: String,
+    count: Int, fade: Double) async -> Int? {
+    await withCheckedContinuation { continuation in
+      queue.async {
+        var order = [UInt32](repeating: 0, count: count)
+        let found = amber_mix_rank(current, candidates, currentText, texts, fade, &order, count)
+        continuation.resume(returning: found > 0 ? Int(order[0]) : nil)
+      }
+    }
+  }
+
   private static func planNow(_ request: AutomixRequest) -> AutomixPlan? {
     let beat = DownloadableModel.beat.installed ? DownloadableModel.beat.location.path : ""
-    let vocals = DownloadableModel.vocals.installed ? DownloadableModel.vocals.location.path : ""
+    let vocals = request.performance != 0 && DownloadableModel.vocals.installed ? DownloadableModel.vocals.location.path : ""
     if configured != beat + "|" + vocals {
       _ = amber_mix_configure(beat, vocals)
       configured = beat + "|" + vocals
     }
     guard let handle = amber_mix_plan(
       request.outgoing.path, request.incoming.path, request.outgoingText, request.incomingText,
-      request.albumSequential, request.outgoingSeconds, request.incomingSeconds, request.allowEffects)
+      request.albumSequential, request.outgoingSeconds, request.incomingSeconds, request.allowEffects,
+      request.performance, request.phraseBars)
     else { return nil }
     let plan = AutomixPlan(handle)
     return plan.fade > 0.5 ? plan : nil

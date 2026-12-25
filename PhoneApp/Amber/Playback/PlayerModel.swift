@@ -51,6 +51,8 @@ final class PlayerModel {
     didSet {
       if loadState == .ready {
         savePlaybackCheckpoint(refreshClock: false)
+        sequenceUpcoming()
+        applyOutputSettings()
         prepareUpcoming()
       }
     }
@@ -148,7 +150,7 @@ final class PlayerModel {
   private func applyGain(_ target: AVAudioPlayerNode, songID: String?) {
     guard let unit = gainUnits[ObjectIdentifier(target)] else { return }
     var decibels = 0.0
-    if AmberPlaybackPrefs.normalizes, let songID, let found = analyses[songID] {
+    if AmberPlaybackPrefs.normalizes, !bitPerfectActive, let songID, let found = analyses[songID] {
       decibels = found.gainDecibels
       if AmberPlaybackPrefs.albumMode, let song = current, song.id == songID, let album = song.albumBrowseId ?? song.albumName {
         if albumGain?.song != songID {
@@ -594,6 +596,15 @@ final class PlayerModel {
   private let upcomingAudioRequest: (@Sendable (Song) async throws -> URL)?
   private let androidDSP = AndroidDSPFactory.make()
   private let equalizer = AVAudioUnitEQ(numberOfBands: 7)
+  private let amberSound = AmberSoundFactory.make()
+  private let headTracker = HeadYawTracker()
+  private let tailFilter = AVAudioUnitEQ(numberOfBands: 2)
+  private var graphRate = 0.0
+  private var bitPerfectActive = false
+  private var sessionSongIDs: Set<String> = []
+  private var sequencedFor: String?
+  private var sequencingTask: Task<Void, Never>?
+  private var skipMixTask: Task<Void, Never>?
   private var gainUnits: [ObjectIdentifier: AVAudioUnitEQ] = [:]
   private var stretchUnits: [ObjectIdentifier: AVAudioUnitTimePitch] = [:]
   @ObservationIgnored private var glideTask: Task<Void, Never>?
@@ -701,9 +712,8 @@ final class PlayerModel {
     self.scrobblePreferences = scrobblePreferences
     self.soundPreferences = soundPreferences
     self.playbackPreferences = playbackPreferences
-    [node, standbyNode, tailNode, sourceMixer, androidDSP, equalizer, pitchUnit, varispeed].forEach(engine.attach)
-    let sourceFormat = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!
-    for (bus, player) in [node, standbyNode].enumerated() {
+    [node, standbyNode, tailNode, sourceMixer, androidDSP, amberSound, equalizer, pitchUnit, varispeed].forEach(engine.attach)
+    for player in [node, standbyNode] {
       let gain = AVAudioUnitEQ(numberOfBands: 2)
       gain.bands[0].filterType = .lowPass
       gain.bands[1].filterType = .highPass
@@ -713,22 +723,12 @@ final class PlayerModel {
       engine.attach(stretch)
       gainUnits[ObjectIdentifier(player)] = gain
       stretchUnits[ObjectIdentifier(player)] = stretch
-      engine.connect(player, to: gain, format: sourceFormat)
-      engine.connect(gain, to: stretch, format: sourceFormat)
-      engine.connect(stretch, to: sourceMixer, fromBus: 0, toBus: AVAudioNodeBus(bus), format: sourceFormat)
     }
-    let tailFilter = AVAudioUnitEQ(numberOfBands: 2)
     tailFilter.bands[0].filterType = .lowPass
     tailFilter.bands[1].filterType = .highPass
     engine.attach(tailFilter)
     gainUnits[ObjectIdentifier(tailNode)] = tailFilter
-    engine.connect(tailNode, to: tailFilter, format: sourceFormat)
-    engine.connect(tailFilter, to: sourceMixer, fromBus: 0, toBus: 2, format: sourceFormat)
-    engine.connect(sourceMixer, to: androidDSP, format: sourceFormat)
-    engine.connect(androidDSP, to: equalizer, format: nil)
-    engine.connect(equalizer, to: pitchUnit, format: nil)
-    engine.connect(pitchUnit, to: varispeed, format: nil)
-    engine.connect(varispeed, to: engine.mainMixerNode, format: nil)
+    connectGraph(rate: 44100)
     let savedSpeed = soundPreferences?.object(forKey: "sound_speed") as? Float ?? 1
     let savedPitch = soundPreferences?.integer(forKey: "sound_pitch") ?? 0
     let savedEffects = Set(soundPreferences?.stringArray(forKey: "sound_effects") ?? [])
@@ -742,6 +742,7 @@ final class PlayerModel {
     restoringSound = false
     applySound()
     applyEqualizer()
+    applyOutputSettings()
     engine.mainMixerNode.outputVolume = volume
     musicHaptics.clock = { [weak self] in
       guard let self else { return .init(position: 0, rate: 1, running: false) }
@@ -792,7 +793,7 @@ final class PlayerModel {
         try Task.checkCancellation()
         guard playbackGeneration == generation, current?.id == song.id else { return }
         var seen = Set(queue.map(\.id))
-        let additions = songs.filter { seen.insert($0.id).inserted }
+        let additions = unheard(songs).filter { seen.insert($0.id).inserted }
         addToQueue(additions, tier: .context)
       } catch {
 
@@ -1091,6 +1092,7 @@ final class PlayerModel {
   }
   func next() {
     guard canSkipNext else { return }
+    if mixIntoUpcoming() { return }
     index = index + 1 < queue.count ? index + 1 : 0
     loadCurrent(autoplay: true, userInitiated: true)
   }
@@ -1293,6 +1295,120 @@ final class PlayerModel {
     }
   }
 
+  private func connectGraph(rate: Double) {
+    guard rate != graphRate, let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
+    graphRate = rate
+    for (bus, player) in [node, standbyNode].enumerated() {
+      guard let gain = gainUnits[ObjectIdentifier(player)], let stretch = stretchUnits[ObjectIdentifier(player)] else { continue }
+      engine.connect(player, to: gain, format: format)
+      engine.connect(gain, to: stretch, format: format)
+      engine.connect(stretch, to: sourceMixer, fromBus: 0, toBus: AVAudioNodeBus(bus), format: format)
+    }
+    engine.connect(tailNode, to: tailFilter, format: format)
+    engine.connect(tailFilter, to: sourceMixer, fromBus: 0, toBus: 2, format: format)
+    engine.connect(sourceMixer, to: androidDSP, format: format)
+    engine.connect(androidDSP, to: amberSound, format: format)
+    engine.connect(amberSound, to: equalizer, format: format)
+    engine.connect(equalizer, to: pitchUnit, format: format)
+    engine.connect(pitchUnit, to: varispeed, format: format)
+    engine.connect(varispeed, to: engine.mainMixerNode, format: format)
+  }
+
+  private func matchOutputRate(to file: AVAudioFile) {
+    let rate = AmberOutput.graphRate(for: file)
+    guard rate != graphRate else { return }
+    engine.stop()
+    connectGraph(rate: rate)
+    try? AVAudioSession.sharedInstance().setPreferredSampleRate(rate)
+  }
+
+  func applyOutputSettings() {
+    let direct = AmberOutput.bitPerfect(for: file)
+    let changed = direct != bitPerfectActive
+    bitPerfectActive = direct
+    let settings = AmberSoundSettings.stored()
+    let unit = amberSound.auAudioUnit as? AmberSoundAudioUnit
+    unit?.apply(settings)
+    amberSound.bypass = direct || !settings.enhanced
+    androidDSP.bypass = direct
+    equalizer.bypass = direct || !equalizerEnabled
+    pitchUnit.bypass = direct
+    if changed { applyGain(node, songID: current?.id) }
+    if settings.enhanced && settings.spatial && !direct && playWhenReady {
+      headTracker.start { [weak unit] yaw in unit?.setYaw(yaw) }
+    } else {
+      headTracker.stop()
+      unit?.setYaw(0)
+    }
+  }
+
+  private func rememberSession(_ song: Song?) {
+    if let id = song?.videoId { sessionSongIDs.insert(id) }
+  }
+
+  private func unheard(_ songs: [Song]) -> [Song] {
+    guard UserDefaults.standard.bool(forKey: "dont_repeat_suggestions") else { return songs }
+    return songs.filter { !sessionSongIDs.contains($0.videoId) }
+  }
+
+  private func sequenceUpcoming() {
+    guard AmberPlaybackPrefs.automix, AmberPlaybackPrefs.smartSequencing, repeatMode != 1,
+      let song = current, sequencedFor != song.id, queue.indices.contains(index + 1),
+      queue[index + 1].queueTier == .autoplay || shuffle,
+      let currentURL = localOrCachedURL(for: song) else { return }
+    let candidates = queue.dropFirst(index + 1).prefix(12).compactMap { entry -> (Song, URL)? in
+      guard entry.queueTier != .user, let url = localOrCachedURL(for: entry) else { return nil }
+      return (entry, url)
+    }
+    guard candidates.count > 1 else { return }
+    sequencedFor = song.id
+    let fade = crossfadeSeconds > 0 ? crossfadeSeconds : 8
+    let currentText = [song.title, song.artist].joined(separator: " ")
+    let paths = candidates.map(\.1.path).joined(separator: "\n")
+    let texts = candidates.map { [$0.0.title, $0.0.artist].joined(separator: " ").replacingOccurrences(of: "\n", with: " ") }
+      .joined(separator: "\n")
+    let count = candidates.count
+    sequencingTask?.cancel()
+    sequencingTask = Task { [weak self] in
+      let best = await AutomixPlanner.best(current: currentURL.path, candidates: paths,
+        currentText: currentText, texts: texts, count: count, fade: fade)
+      guard let self, !Task.isCancelled, let best, best < candidates.count, current?.id == song.id,
+        !upcomingScheduled, queue.indices.contains(index + 1),
+        let from = queue.indices.first(where: { $0 > index && queue[$0].id == candidates[best].0.id }),
+        from != index + 1
+      else { return }
+      let chosen = queue.remove(at: from)
+      queue.insert(chosen, at: index + 1)
+      prepareUpcoming()
+    }
+  }
+
+  private func mixIntoUpcoming() -> Bool {
+    guard AmberPlaybackPrefs.automix, AmberPlaybackPrefs.mixOnSkip, repeatMode != 1,
+      isPlaying, streamingPlayer == nil, engine.isRunning, skipMixTask == nil,
+      let identity = upcomingIdentity, identity == nextUpcomingIdentity(), let prepared = upcomingAudio
+    else { return false }
+    cancelScheduledUpcomingAudio()
+    let beginning = passage(for: prepared.song, duration: Double(prepared.file.length) / prepared.file.processingFormat.sampleRate)?.lowerBound ?? 0
+    incomingStartFrame = AVAudioFramePosition(beginning * prepared.file.processingFormat.sampleRate)
+    standbyNode.stop()
+    enqueueSegment(prepared.file, frame: incomingStartFrame, generation: scheduleGeneration,
+      playerNode: standbyNode, song: prepared.song, targetIndex: identity.index)
+    applyGain(standbyNode, songID: prepared.song.id)
+    standbyNode.play()
+    upcomingScheduled = true
+    startCrossfadeRamp(seconds: 2.5)
+    let generation = scheduleGeneration
+    skipMixTask = Task { [weak self] in
+      try? await Task.sleep(for: .milliseconds(2600))
+      guard let self else { return }
+      defer { skipMixTask = nil }
+      guard !Task.isCancelled, scheduleGeneration == generation, upcomingScheduled, upcomingIdentity == identity else { return }
+      _ = commitUpcoming()
+    }
+    return true
+  }
+
   private func applyEqualizer() {
     let limit = Self.equalizerRange
     for (index, band) in equalizer.bands.enumerated() where index < Self.equalizerFrequencies.count {
@@ -1305,7 +1421,7 @@ final class PlayerModel {
     }
     let boost = max(equalizerBands.max() ?? 0, 0)
     equalizer.globalGain = Float(-boost)
-    equalizer.bypass = !equalizerEnabled
+    equalizer.bypass = bitPerfectActive || !equalizerEnabled
   }
 
   private func persistEqualizer() {
@@ -1958,7 +2074,8 @@ final class PlayerModel {
     #if DEBUG
       let beforeDSPReset = ContinuousClock.now
     #endif
-    if !nodeIsStopped { androidDSP.auAudioUnit.reset() }
+    if !nodeIsStopped { androidDSP.auAudioUnit.reset(); amberSound.auAudioUnit.reset() }
+    matchOutputRate(to: file)
     let range = passage(for: current, duration: Double(file.length) / file.processingFormat.sampleRate)
     let requested = frame == 0 ? AVAudioFramePosition((range?.lowerBound ?? 0) * file.processingFormat.sampleRate) : frame
     startFrame = min(max(0, requested), file.length - 1)
@@ -1974,6 +2091,7 @@ final class PlayerModel {
     do { if !engine.isRunning { try engine.start() } }
     catch { failPlayback(error); return false }
     needsReschedule = false
+    rememberSession(current)
     if autoplay && !interrupted {
       node.play()
       isPlaying = engine.isRunning && node.isPlaying
@@ -2332,6 +2450,7 @@ final class PlayerModel {
       if reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
         Task { @MainActor [weak self] in self?.pause() }
       }
+      Task { @MainActor [weak self] in self?.applyOutputSettings() }
     })
     lifetime.notifications.append(center.addObserver(forName: .AVAudioEngineConfigurationChange,
       object: engine, queue: .main) { [weak self] _ in
@@ -2448,6 +2567,8 @@ final class PlayerModel {
     if stopScheduled { cancelScheduledUpcomingAudio() }
   }
   private func cancelScheduledUpcomingAudio() {
+    skipMixTask?.cancel()
+    skipMixTask = nil
     guard upcomingScheduled else { return }
     standbyNode.stop()
     upcomingScheduled = false
@@ -2569,6 +2690,8 @@ final class PlayerModel {
         outgoing: currentFile.url, incoming: prepared.file.url,
         outgoingText: [current?.title, current?.artist, current?.albumName].compactMap { $0 }.joined(separator: " "),
         incomingText: [prepared.song.title, prepared.song.artist, prepared.song.albumName].compactMap { $0 }.joined(separator: " "),
+        performance: AmberPlaybackPrefs.automixPerformance,
+        phraseBars: AmberPlaybackPrefs.phraseBars,
         albumSequential: current?.albumBrowseId != nil && current?.albumBrowseId == prepared.song.albumBrowseId,
         outgoingSeconds: outgoingSeconds, incomingSeconds: incomingSeconds,
         allowEffects: !(recentEffects.count == 3 && recentEffects.allSatisfy { $0 }))
@@ -2671,6 +2794,8 @@ final class PlayerModel {
     isPlaying = node.isPlaying
     finishPlaybackPreparation()
     loadState = .ready
+    rememberSession(current)
+    applyOutputSettings()
     updateNowPlaying()
     return true
   }
@@ -2705,7 +2830,7 @@ final class PlayerModel {
           try Task.checkCancellation()
           guard current?.id == song.id, index == endedIndex else { return }
           var seen = Set(queue.map(\.id))
-          let additions = recommendations.filter { seen.insert($0.id).inserted }.map { song in
+          let additions = unheard(recommendations).filter { seen.insert($0.id).inserted }.map { song in
             var entry = song
             entry.queueEntryID = UUID()
             entry.queueTier = .autoplay

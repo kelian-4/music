@@ -89,6 +89,7 @@ pub(super) fn plan_phone(
     incoming_duration_seconds: f64,
     tier: AutomixTier,
     allow_effects: bool,
+    phrase_bars: u32,
 ) -> crate::mixer::TransitionPlan {
     let _inference_budget = crate::analyzer::InferenceBudget::new(tier.inference_threads());
     let _paced = crate::pace::Paced::arm(tier.analysis_duty());
@@ -105,7 +106,7 @@ pub(super) fn plan_phone(
         !tier.runs_vocal_model(),
         tier.name(),
         allow_effects,
-        0,
+        phrase_bars,
         |path, start, dur, mono| {
             decode_region_at_rate(path, start, dur, mono, &headers,
                 mono.then_some(crate::analyzer::BEAT_SPECTROGRAM_SAMPLE_RATE as u32))
