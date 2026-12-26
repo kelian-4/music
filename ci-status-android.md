@@ -1,11 +1,11 @@
 # CI status
 
 - workflow: Build Android (dev debug)
-- run: 51920145475
+- run: 51920868528
 - branch: feat/amber
-- commit: 79397b411e358a27faf02414bd12aaa99da0ec37
+- commit: d02b8c6f78c522e400173d7cb24a27c21e93d368
 - event: push
-- written: 2026-12-26T08:18:22Z
+- written: 2026-12-26T08:27:14Z
 
 | job | result |
 | --- | --- |
@@ -163,7 +163,7 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilat
 	... 2 more
 
 
-BUILD FAILED in 5m 23s
+BUILD FAILED in 7m 28s
 ##[error]Process completed with exit code 1.
 ##[group]Run actions/upload-artifact@v4
 with:
@@ -186,7 +186,7 @@ env:
   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
 ##[endgroup]
-(node:2964) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(node:3336) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 ##[warning]No files were found with the provided path: **/build/reports/tests/
 **/build/reports/*.html. No artifacts will be uploaded.
@@ -196,12 +196,12 @@ Cache is read-only: will not save state for use in subsequent builds.
 Generating Job Summary
 Completed post-action step
 Post job cleanup.
-(node:2988) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(node:3361) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 Post job cleanup.
 [command]/usr/bin/git version
 git version 2.56.1
-Temporarily overriding HOME='/home/runner/work/_temp/db817f61-1f40-4ff0-be26-2984615827f0' before making global git config changes
+Temporarily overriding HOME='/home/runner/work/_temp/826513b4-2f14-469b-84da-739f8d12e735' before making global git config changes
 Adding repository directory to the temporary git global config as a safe directory
 [command]/usr/bin/git config --global --add safe.directory /home/runner/work/music/music
 [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
@@ -213,17 +213,17 @@ http.https://github.com/.extraheader
 [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
 [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
 Cleaning up orphan processes
-Terminate orphan process: pid (2452) (java)
-Terminate orphan process: pid (2659) (java)
+Terminate orphan process: pid (2266) (java)
+Terminate orphan process: pid (2492) (java)
 ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 ```
 
 ### Compiler errors
 
 ```
-e: file:///home/runner/work/music/music/sharedUi/src/jvmSharedMain/kotlin/com/music/amber/ui/player/NowPlayingScreen.kt:655:24 Unresolved reference 'TextOverflow'.
-Execution failed for task ':sharedUi:compileDebugKotlinAndroid'.
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':sharedUi:compileDebugKotlinAndroid'.
+e: file:///home/runner/work/music/music/app/src/main/java/com/music/amber/ui/screens/SettingsSheet.kt:1765:36 Unresolved reference 'LyricsQuote'.
+Execution failed for task ':app:compileDevDebugKotlin'.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileDevDebugKotlin'.
 ```
 
 ## Last lines of the other jobs
