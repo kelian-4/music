@@ -1466,4 +1466,6 @@
     <string name="update_banner_dismiss">Masquer cette mise à jour</string>
     <string name="lyric_line_on_player">Paroles sur le lecteur</string>
     <string name="lyric_line_on_player_subtitle">Affiche la ligne en cours au-dessus de la barre de progression</string>
+    <string name="mix_on_skip">Mix au saut</string>
+    <string name="mix_on_skip_subtitle">Enchaîne en fondu vers le titre suivant quand tu passes un morceau</string>
 </resources>

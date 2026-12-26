@@ -340,6 +340,7 @@ class CrossfadeController(
      * first tick.
      */
     private var smartFadeActive = false
+    private var skipMix = false
 
     /**
      * Where the incoming track is cued when the lap hands the queue over, in
@@ -829,6 +830,31 @@ class CrossfadeController(
      */
     fun onSkipRequested() {
         if (phase != Phase.IDLE) bail()
+    }
+
+    fun mixOnSkip(): Boolean {
+        if (!AppSettings.mixOnSkip.value || !AppSettings.smartFadeEnabled.value) return false
+        if (phase != Phase.IDLE || versionSwapActive() || ListenTogether.state.value.inParty) return false
+        if (BitPerfectOutput.status.value.active) return false
+        val player = active()
+        if (!player.isPlaying || player.repeatMode == Player.REPEAT_MODE_ONE || !player.hasNextMediaItem()) return false
+        if (!nextStreamReady(player.getMediaItemAt(player.nextMediaItemIndex))) return false
+        val duration = player.duration
+        if (duration == C.TIME_UNSET || duration - player.currentPosition <= SKIP_MIX_MS + SKIP_MIX_ARM_MS) return false
+        skipMix = true
+        if (!begin(SKIP_MIX_MS, endMs = player.currentPosition + SKIP_MIX_MS, smart = false)) {
+            skipMix = false
+            return false
+        }
+        armDeadline = SystemClock.elapsedRealtime() + SKIP_MIX_ARM_MS
+        start()
+        return true
+    }
+
+    private fun abandonArming(out: ExoPlayer) {
+        val skipping = skipMix
+        bail()
+        if (skipping) out.seekToNextMediaItem()
     }
 
     // ---- Ticker -------------------------------------------------------------
@@ -1616,7 +1642,7 @@ class CrossfadeController(
         // Paused while armed: the transition is no longer imminent, and holding
         // a prepared decoder open against a stopped player is worse than arming
         // again when playback resumes.
-        if (!out.playWhenReady) return bail()
+        if (!out.playWhenReady) return abandonArming(out)
 
         val expired = SystemClock.elapsedRealtime() > armDeadline
         val ready = into.playbackState == Player.STATE_READY
@@ -1624,7 +1650,7 @@ class CrossfadeController(
         // A standby that never got the incoming track ready has nothing to fade
         // up. Give up and let the queue move on plainly rather than fading into
         // silence.
-        if (expired && !ready) return bail()
+        if (expired && !ready) return abandonArming(out)
 
         // Both sinks write seconds ahead of the speaker. The standby fills its
         // whole buffer while it waits here, so its filter has to be at the
@@ -1852,7 +1878,9 @@ class CrossfadeController(
         // setting that actually started it — a Automix normally runs with
         // [configuredFadeMs] at zero, and reading that as "turned off" would
         // end every Automix on its first tick.
-        val settingSwitchedOff = if (smartFadeActive) {
+        val settingSwitchedOff = if (skipMix) {
+            false
+        } else if (smartFadeActive) {
             !AppSettings.smartFadeEnabled.value
         } else {
             configuredFadeMs() <= 0L
@@ -3021,6 +3049,7 @@ class CrossfadeController(
         outgoing = null
         incoming = null
         handedOff = false
+        skipMix = false
         outgoingItemIndex = C.INDEX_UNSET
         queuedItemCount = 0
         incomingCueTimeMs = 0L
@@ -3035,7 +3064,8 @@ class CrossfadeController(
 
     /** Still a next track, still playing, still switched on — by whichever setting armed this one. */
     private fun stillWorthFading(): Boolean {
-        val stillOn = if (smartFadeActive) AppSettings.smartFadeEnabled.value else configuredFadeMs() > 0L
+        val stillOn = skipMix ||
+            (if (smartFadeActive) AppSettings.smartFadeEnabled.value else configuredFadeMs() > 0L)
         return stillOn && (outgoing ?: active()).hasNextMediaItem()
     }
 
@@ -3922,6 +3952,8 @@ class CrossfadeController(
          * a missed crossfade rather than a broken one.
          */
         const val ARM_TIMEOUT_MS = 12_000L
+        const val SKIP_MIX_MS = 2_500L
+        const val SKIP_MIX_ARM_MS = 2_000L
 
         /**
          * Where the outgoing low-pass sits the instant a filter ride begins.

@@ -268,6 +268,8 @@ object AppSettings {
      */
     val smartFadeEnabled = MutableStateFlow(false)
 
+    val mixOnSkip = MutableStateFlow(false)
+
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
     val skipSilence = MutableStateFlow(false)
@@ -917,6 +919,7 @@ object AppSettings {
         com.music.amber.playback.audio.SingModeState.enabled = singMode.value
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        mixOnSkip.value = prefs.getBoolean(KEY_MIX_ON_SKIP, false)
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
@@ -1243,6 +1246,11 @@ object AppSettings {
     fun setCrossfadeSeconds(value: Int) {
         crossfadeSeconds.value = value
         prefs.edit().putInt(KEY_CROSSFADE, value).apply()
+    }
+
+    fun setMixOnSkip(value: Boolean) {
+        mixOnSkip.value = value
+        prefs.edit().putBoolean(KEY_MIX_ON_SKIP, value).apply()
     }
 
     fun setSmartFadeEnabled(value: Boolean) {
@@ -2133,6 +2141,7 @@ object AppSettings {
     private const val KEY_SING_MODE = "sing_mode"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_MIX_ON_SKIP = "automix_on_skip"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"

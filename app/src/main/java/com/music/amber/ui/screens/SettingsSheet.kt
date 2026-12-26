@@ -232,6 +232,7 @@ fun SettingsScreen(
     val metered by AppSettings.meteredConnection.collectAsStateWithLifecycle()
     val crossfade by AppSettings.crossfadeSeconds.collectAsStateWithLifecycle()
     val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    val mixOnSkip by AppSettings.mixOnSkip.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
@@ -895,6 +896,25 @@ fun SettingsScreen(
                         },
                         onClick = { AppSettings.setSmartFadeEnabled(!smartFade) },
                     )
+                }
+            }
+            if (smartFade) {
+                val mixOnSkipTitle = stringResource(R.string.mix_on_skip)
+                row(mixOnSkipTitle, "automix", "skip") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        SettingsRow(
+                            icon = SfIcons.AutoAwesome,
+                            title = mixOnSkipTitle,
+                            subtitle = stringResource(R.string.mix_on_skip_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = mixOnSkip,
+                                    onCheckedChange = AppSettings::setMixOnSkip,
+                                )
+                            },
+                            onClick = { AppSettings.setMixOnSkip(!mixOnSkip) },
+                        )
+                    }
                 }
             }
             val automixPerformanceTitle = stringResource(R.string.automix_performance)
