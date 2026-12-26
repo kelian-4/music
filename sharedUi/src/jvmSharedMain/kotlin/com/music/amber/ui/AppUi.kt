@@ -5,7 +5,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.music.amber.data.canvas.CanvasArtwork
 import com.music.amber.data.model.ShelfItem
 import com.music.amber.data.settings.LibrarySort
-import com.music.amber.data.settings.PlaylistFolder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,15 +28,10 @@ interface AppUiHost {
     /** How a Library "Show all" grid is ordered. */
     val librarySort: StateFlow<LibrarySort>
 
-    val playlistFolders: StateFlow<List<PlaylistFolder>> get() = NO_FOLDERS
 
-    fun createPlaylistFolder(name: String): Boolean = false
 
-    fun renamePlaylistFolder(id: String, name: String): Boolean = false
 
-    fun deletePlaylistFolder(id: String) {}
 
-    val supportsPlaylistFolders: Boolean get() = false
 
     /** Video ids of the tracks already downloaded, for the mark on their rows. */
     @Composable
@@ -80,4 +74,3 @@ object AppUi {
  */
 val LocalPullToRefreshEnabled = staticCompositionLocalOf { true }
 
-private val NO_FOLDERS = MutableStateFlow<List<PlaylistFolder>>(emptyList()).asStateFlow()

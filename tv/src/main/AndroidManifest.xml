@@ -96,11 +96,6 @@
             android:name="com.samsung.android.support.ongoing_activity"
             android:value="true" />
 
-        <!-- The tap on a "new songs in this playlist" notification. See PlaylistSync. -->
-        <receiver
-            android:name="com.music.amber.download.PlaylistSyncApproval"
-            android:exported="false" />
-
         <!--
           TV-only hooks into shared code, in place before any component starts.
           WorkManager comes up on first use instead of at every launch, since the

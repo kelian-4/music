@@ -239,13 +239,6 @@ object AppSettings {
      */
     val exportDownloads = MutableStateFlow(false)
 
-    /**
-     * Check the playlists downloaded whole for newly added songs and download
-     * them, in the background. Off by default: it spends data and storage
-     * without being asked each time. See [com.music.amber.download.PlaylistSync].
-     */
-    val syncDownloadedPlaylists = MutableStateFlow(false)
-
     val newReleaseNotifications = MutableStateFlow(false)
     val singMode = MutableStateFlow(false)
 
@@ -731,7 +724,6 @@ object AppSettings {
 
     val pinnedShelfItems = MutableStateFlow<List<ShelfItem>>(emptyList())
 
-    val playlistFolders = MutableStateFlow<List<PlaylistFolder>>(emptyList())
 
     // ── Scrobbling ──────────────────────────────────────────────────────
 
@@ -920,7 +912,6 @@ object AppSettings {
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         dataSaver.value = prefs.getBoolean(KEY_DATA_SAVER, false)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
-        syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         newReleaseNotifications.value = prefs.getBoolean(KEY_NEW_RELEASE_NOTIFICATIONS, false)
         singMode.value = prefs.getBoolean(KEY_SING_MODE, false)
         com.music.amber.playback.audio.SingModeState.enabled = singMode.value
@@ -1080,7 +1071,6 @@ object AppSettings {
         if (storedPins == null && pins.isNotEmpty()) {
             prefs.edit().putString(KEY_PINNED_ITEMS, PinnedItemsPolicy.encode(pins)).apply()
         }
-        playlistFolders.value = PlaylistFoldersPolicy.decode(prefs.getString(KEY_PLAYLIST_FOLDERS, null))
         authStore.forgetDiscord()
         prefs.edit().apply { prefs.all.keys.filter { it.startsWith("discord_") }.forEach { remove(it) } }.apply()
     }
@@ -1780,10 +1770,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SING_MODE, value).apply()
     }
 
-    fun setSyncDownloadedPlaylists(value: Boolean) {
-        syncDownloadedPlaylists.value = value
-        prefs.edit().putBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, value).apply()
-    }
 
     fun setLastfmPrimaryArtistOnly(value: Boolean) {
         lastfmPrimaryArtistOnly.value = value
@@ -2009,26 +1995,10 @@ object AppSettings {
         browseId = if (pin.kind == PinKind.SONG) null else pin.id,
     )
 
-    fun createPlaylistFolder(name: String): Boolean =
-        updatePlaylistFolders { PlaylistFoldersPolicy.create(it, name, "f_" + java.util.UUID.randomUUID()) }
 
-    fun renamePlaylistFolder(id: String, name: String): Boolean =
-        updatePlaylistFolders { PlaylistFoldersPolicy.rename(it, id, name) }
 
-    fun deletePlaylistFolder(id: String) {
-        updatePlaylistFolders { PlaylistFoldersPolicy.delete(it, id) }
-    }
 
-    fun movePlaylistToFolder(playlistId: String, folderId: String?) {
-        updatePlaylistFolders { PlaylistFoldersPolicy.assign(it, playlistId, folderId) }
-    }
 
-    private fun updatePlaylistFolders(change: (List<PlaylistFolder>) -> List<PlaylistFolder>?): Boolean {
-        val updated = change(playlistFolders.value) ?: return false
-        playlistFolders.value = updated
-        prefs.edit().putString(KEY_PLAYLIST_FOLDERS, PlaylistFoldersPolicy.encode(updated)).apply()
-        return true
-    }
 
     private fun readDetailSongSorts(): Map<String, SongSort> =
         prefs.getString(KEY_DETAIL_SONG_SORTS, null)
@@ -2159,7 +2129,6 @@ object AppSettings {
     private const val KEY_DATA_SAVER = "data_saver"
     private const val KEY_DATA_SAVER_SNAPSHOT = "data_saver_snapshot"
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
-    private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_NEW_RELEASE_NOTIFICATIONS = "new_release_notifications"
     private const val KEY_SING_MODE = "sing_mode"
     private const val KEY_CROSSFADE = "crossfade_seconds"
@@ -2249,7 +2218,6 @@ object AppSettings {
     private const val KEY_SMB_USERNAME = "smb_username"
     private const val KEY_PINNED_PLAYLISTS = "pinned_playlists"
     private const val KEY_PINNED_ITEMS = "pinned_items"
-    private const val KEY_PLAYLIST_FOLDERS = "playlist_folders"
 
     private const val KEY_LASTFM_ENABLED = "lastfm_enabled"
     private const val KEY_LASTFM_USERNAME = "lastfm_username"

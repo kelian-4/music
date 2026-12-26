@@ -53,8 +53,6 @@ import com.music.amber.data.model.LibraryPage
 import com.music.amber.data.model.ShelfItem
 import com.music.amber.data.model.UiState
 import com.music.amber.data.settings.LibrarySort
-import com.music.amber.data.settings.PlaylistFoldersPolicy
-import com.music.amber.ui.components.PlaylistFolderBar
 import com.music.amber.ui.AppUi
 import com.music.amber.ui.icons.AmberIcons
 import com.music.amber.ui.components.LIBRARY_GRID_SPACING
@@ -228,34 +226,9 @@ fun LibraryScreen(
                     shelves.forEach { shelf ->
                         item(key = "shelf:${shelf.title}") {
                             if (shelf.title == PLAYLISTS) {
-                                val folders by AppUi.host.playlistFolders.collectAsStateWithLifecycle()
-                                var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
-                                val pinnedFirst = shelf.pinnedFirst(pinnedPlaylists).let { ordered ->
-                                    ordered.copy(
-                                        items = PlaylistFoldersPolicy.visible(
-                                            ordered.items,
-                                            { it.browseId },
-                                            folders,
-                                            selectedFolder,
-                                        ),
-                                    )
-                                }
+                                val pinnedFirst = shelf.pinnedFirst(pinnedPlaylists)
                                 PlaylistShelf(
                                     shelf = pinnedFirst,
-                                    belowHeader = if (AppUi.host.supportsPlaylistFolders) {
-                                        {
-                                            PlaylistFolderBar(
-                                                folders = folders,
-                                                selectedId = selectedFolder,
-                                                onSelect = { selectedFolder = it },
-                                                onCreate = AppUi.host::createPlaylistFolder,
-                                                onRename = AppUi.host::renamePlaylistFolder,
-                                                onDelete = AppUi.host::deletePlaylistFolder,
-                                            )
-                                        }
-                                    } else {
-                                        null
-                                    },
                                     onItemClick = onShelfItemClick,
                                     onItemLongPress = onShelfItemLongPress,
                                     onNewPlaylist = onNewPlaylist,

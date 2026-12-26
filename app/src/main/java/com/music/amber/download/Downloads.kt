@@ -353,7 +353,7 @@ object Downloads {
     /**
      * Fetch [songs] here and now, for a caller with no window to start
      * [DownloadService] from: Android refuses a background job that, so
-     * [PlaylistSync] does the work inside the job itself instead.
+     * [DownloadResumeWorker] does the work inside the job itself instead.
      *
      * Claims the tracks in [running] rather than queueing them in [pending], so
      * the service can't pick up a track only to have it die with this job. They
