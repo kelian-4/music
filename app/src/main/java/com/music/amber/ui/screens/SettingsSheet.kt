@@ -1762,7 +1762,7 @@ fun SettingsScreen(
             val lyricLineTitle = stringResource(R.string.lyric_line_on_player)
             row(lyricLineTitle, "player", "lyrics") {
                 SettingsRow(
-                    icon = SfIcons.LyricsQuote,
+                    icon = SfIcons.Translate,
                     title = lyricLineTitle,
                     subtitle = stringResource(R.string.lyric_line_on_player_subtitle),
                     trailing = {
