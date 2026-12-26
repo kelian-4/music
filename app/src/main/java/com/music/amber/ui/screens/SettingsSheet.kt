@@ -168,7 +168,6 @@ import com.music.amber.data.sources.DeviceCodecs
 import com.music.amber.data.settings.AudioQuality
 import com.music.amber.data.settings.DownloadQuality
 import com.music.amber.data.settings.ThemeMode
-import com.music.amber.data.settings.AppFont
 import com.music.amber.data.settings.PlayerTheme
 import com.music.amber.data.LibraryTransfer
 import com.music.amber.data.stats.Backup
@@ -263,7 +262,6 @@ fun SettingsScreen(
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
-    val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
     val outputPcmMode by AppSettings.outputPcmMode.collectAsStateWithLifecycle()
     val preferUsbDac by AppSettings.preferUsbDac.collectAsStateWithLifecycle()
@@ -297,11 +295,6 @@ fun SettingsScreen(
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
     val preferMusicOnly by AppSettings.preferMusicOnly.collectAsStateWithLifecycle()
-    val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
-    val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
-    val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
-    val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
-    val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
@@ -1008,78 +1001,6 @@ fun SettingsScreen(
                     onClick = { AppSettings.setPreferMusicOnly(!preferMusicOnly) },
                 )
             }
-            val hideRecentsTitle = stringResource(R.string.hide_recents)
-            row(hideRecentsTitle, "recents", "recent", "history", "feed", "home") {
-                SettingsRow(
-                    icon = SfIcons.VisibilityOff,
-                    title = hideRecentsTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideRecents,
-                            onCheckedChange = AppSettings::setHideRecents,
-                        )
-                    },
-                    onClick = { AppSettings.setHideRecents(!hideRecents) },
-                )
-            }
-            val hideHomeVideosTitle = stringResource(R.string.hide_home_videos)
-            row(hideHomeVideosTitle, "video", "music video", "feed", "home") {
-                SettingsRow(
-                    icon = SfIcons.VisibilityOff,
-                    title = hideHomeVideosTitle,
-                    subtitle = stringResource(R.string.hide_home_videos_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hideHomeVideos,
-                            onCheckedChange = AppSettings::setHideHomeVideos,
-                        )
-                    },
-                    onClick = { AppSettings.setHideHomeVideos(!hideHomeVideos) },
-                )
-            }
-            val hideTopPicksTitle = stringResource(R.string.hide_top_picks)
-            row(hideTopPicksTitle, "top picks", "recommendations", "feed", "home") {
-                SettingsRow(
-                    icon = SfIcons.AutoAwesome,
-                    title = hideTopPicksTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideTopPicks,
-                            onCheckedChange = AppSettings::setHideTopPicks,
-                        )
-                    },
-                    onClick = { AppSettings.setHideTopPicks(!hideTopPicks) },
-                )
-            }
-            val hideHomeMoodsTitle = stringResource(R.string.hide_home_moods)
-            row(hideHomeMoodsTitle, "mood", "moods", "find your mood", "feed", "home") {
-                SettingsRow(
-                    icon = SfIcons.Star,
-                    title = hideHomeMoodsTitle,
-                    trailing = {
-                        IosSwitch(
-                            checked = hideHomeMoods,
-                            onCheckedChange = AppSettings::setHideHomeMoods,
-                        )
-                    },
-                    onClick = { AppSettings.setHideHomeMoods(!hideHomeMoods) },
-                )
-            }
-            val squareVideoThumbnailsTitle = stringResource(R.string.square_video_thumbnails)
-            row(squareVideoThumbnailsTitle, "video", "thumbnail", "cover", "artwork", "player") {
-                SettingsRow(
-                    icon = SfIcons.Apps,
-                    title = squareVideoThumbnailsTitle,
-                    subtitle = stringResource(R.string.square_video_thumbnails_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = squareVideoThumbnails,
-                            onCheckedChange = AppSettings::setSquareVideoThumbnails,
-                        )
-                    },
-                    onClick = { AppSettings.setSquareVideoThumbnails(!squareVideoThumbnails) },
-                )
-            }
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
@@ -1091,16 +1012,6 @@ fun SettingsScreen(
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "sf pro", "legacy") {
-                SettingsRow(
-                    icon = SfIcons.Font,
-                    title = fontTitle,
-                    subtitle = appFont.description(),
-                    value = appFont.localizedLabel(),
-                    onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
             }
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
@@ -1233,7 +1144,7 @@ fun SettingsScreen(
                 )
             }
             val playerThemeTitle = stringResource(R.string.player_theme)
-            row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur") {
+            row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy") {
                 SettingsRow(
                     icon = SfIcons.Gradient,
                     title = playerThemeTitle,
@@ -2188,7 +2099,6 @@ private fun PlayerTheme.localizedLabel(): String = stringResource(
     when (this) {
         PlayerTheme.DEFAULT -> R.string.player_theme_default
         PlayerTheme.LEGACY -> R.string.player_theme_legacy
-        PlayerTheme.SIMPLE -> R.string.player_theme_simple
     },
 )
 
@@ -2197,24 +2107,6 @@ private fun PlayerTheme.description(): String = stringResource(
     when (this) {
         PlayerTheme.DEFAULT -> R.string.player_theme_default_subtitle
         PlayerTheme.LEGACY -> R.string.player_theme_legacy_subtitle
-        PlayerTheme.SIMPLE -> R.string.player_theme_simple_subtitle
-    },
-)
-
-@Composable
-private fun AppFont.localizedLabel(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default
-        AppFont.LEGACY -> R.string.font_legacy
-    },
-)
-
-/** The typeface each [AppFont] sets, named under its label. */
-@Composable
-private fun AppFont.description(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default_subtitle
-        AppFont.LEGACY -> R.string.font_legacy_subtitle
     },
 )
 
@@ -2965,7 +2857,6 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     DOWNLOAD_QUALITY(R.string.download_quality),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
-    FONT(R.string.font),
 }
 
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */
@@ -3085,19 +2976,6 @@ fun SettingsChoicePage(
                 }
             }
 
-            SettingsChoiceKind.FONT -> {
-                val selected by AppSettings.appFont.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = AppFont.entries,
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { it.description() },
-                    footer = stringResource(R.string.font_footer),
-                ) { font ->
-                    AppSettings.setAppFont(font)
-                    onChosen()
-                }
-            }
         }
         Spacer(Modifier.height(32.dp))
     }

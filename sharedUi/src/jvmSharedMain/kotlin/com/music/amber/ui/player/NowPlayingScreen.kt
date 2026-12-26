@@ -150,7 +150,6 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.amber.ui.components.ExplicitBadge
-import com.music.amber.ui.components.VideoThumbnails
 import com.music.amber.ui.components.menuAnchor
 import com.music.amber.ui.theme.HideStatusBar
 import com.music.amber.ui.theme.rememberScreenOrientation
@@ -972,7 +971,6 @@ fun NowPlayingScreen(
     val videoMode = showsMusicVideo(song)
     // Square video thumbnails: the picture takes the sleeve's own slot, cropped
     // to it, in place of the full-width box at the video's shape.
-    val squareVideo = videoMode && VideoThumbnails.square
     val canvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }?.let {
         // Apple's 3:4 rendition runs under the whole phone screen, the way its
         // own player shows it; the square one stays the fallback.
@@ -1028,12 +1026,9 @@ fun NowPlayingScreen(
     val canvasCover = remember(canvas?.url) { mutableFloatStateOf(0f) }
     // What the main player stands on — see [PlayerTheme].
     val playerTheme by PlayerSettings.playerTheme.collectAsStateWithLifecycle()
-    // Both meshes follow a playing clip's colours. The blurred still cover has
-    // nothing to re-tint, and each read is a GPU readback.
-    val tintsOffClip = playerTheme != PlayerTheme.SIMPLE
     // How often those colours are re-read — see CanvasArtworkPlayer's
     // refreshFrameEveryMs.
-    val meshRefreshMs = MESH_REFRESH_MS.takeIf { tintsOffClip }
+    val meshRefreshMs = MESH_REFRESH_MS
 
     val scrub = rememberPlayerScrub(song.videoId, position, durationMs)
     // Read by the scrubber itself — see [PlayerScrubber.shown].
@@ -1805,7 +1800,7 @@ fun NowPlayingScreen(
         // Straight away when it is the main player's backdrop too: the decode
         // and blur run off the main thread, and the last cover's blur is held
         // on screen until this one is ready.
-        prepare = playerTheme == PlayerTheme.SIMPLE || landscape || tabletArtworkBackdrop ||
+        prepare = landscape || tabletArtworkBackdrop ||
             lyricsOpen || queueOpen || playerPrewarmStage >= 1,
     )
     // One movable Image node, not two backdrop call sites. Compose carries it
@@ -2507,7 +2502,7 @@ fun NowPlayingScreen(
                             onResumed = onClipResumed,
                             onRenderedChanged = { canvasRendered = it },
                             // Frames only for a mesh that will use them.
-                            frameCapturePx = if (tintsOffClip && !clipFullscreen && !tabletArtworkBackdrop) {
+                            frameCapturePx = if (!clipFullscreen && !tabletArtworkBackdrop) {
                                 CANVAS_FRAME_CAPTURE_PX
                             } else {
                                 0
@@ -3028,7 +3023,7 @@ fun NowPlayingScreen(
                         // Collapsed, the thumbnail is a music video's own shape at
                         // the header's height, as every list shows one — see
                         // [trackArtSize] — and the credits start past it.
-                        val thumbWidth = if (videoMode && !squareVideo) THUMB_SIZE * (16f / 9f) else THUMB_SIZE
+                        val thumbWidth = if (videoMode) THUMB_SIZE * (16f / 9f) else THUMB_SIZE
                         fun titleStart(): Dp = lerp(0.dp, thumbWidth + 12.dp, p())
 
                         // How far down the *screen* the sleeve's bottom edge sits, which
@@ -3105,7 +3100,7 @@ fun NowPlayingScreen(
                                 ),
                                 size = Size(side, side),
                             )
-                            if (!videoMode || squareVideo) return@with square
+                            if (!videoMode) return@with square
                             // A music video's card is its picture box: the
                             // player's full width at the video's shape, centred
                             // on the square's slot — the frame the sleeve flies
@@ -3479,7 +3474,7 @@ fun NowPlayingScreen(
                                         onStillCaptured = onStillCaptured,
                                         onResumed = onClipResumed,
                                         onRenderedChanged = { canvasRendered = it },
-                                        frameCapturePx = if (tintsOffClip && !tabletArtworkBackdrop) {
+                                        frameCapturePx = if (!tabletArtworkBackdrop) {
                                             CANVAS_FRAME_CAPTURE_PX
                                         } else {
                                             0
@@ -3582,20 +3577,13 @@ fun NowPlayingScreen(
                                 Box(
                                     modifier = Modifier
                                         .offset {
-                                            if (squareVideo) {
-                                                val side = artSize().roundToPx()
-                                                return@offset IntOffset(
-                                                    fromStart(artStart().roundToPx().toFloat(), side.toFloat()).roundToInt(),
-                                                    artTop().roundToPx(),
-                                                )
-                                            }
                                             val height = (boxWidthPx / aspect).roundToInt()
                                             val centre = (artTop() + artSize() / 2).roundToPx()
                                             IntOffset(0, centre - height / 2)
                                         }
                                         .layout { measurable, _ ->
-                                            val width = if (squareVideo) artSize().roundToPx() else boxWidthPx
-                                            val height = if (squareVideo) width else (boxWidthPx / aspect).roundToInt()
+                                            val width = boxWidthPx
+                                            val height = (boxWidthPx / aspect).roundToInt()
                                             val placeable = measurable.measure(Constraints.fixed(width, height))
                                             layout(width, height) { placeable.placeRelative(0, 0) }
                                         }
@@ -3615,7 +3603,7 @@ fun NowPlayingScreen(
                                     }
                                     MusicVideoSurface(
                                         videoId = song.videoId,
-                                        fit = !squareVideo,
+                                        fit = true,
                                         onRenderedChanged = { videoRendered = it },
                                         modifier = Modifier
                                             .fillMaxSize()

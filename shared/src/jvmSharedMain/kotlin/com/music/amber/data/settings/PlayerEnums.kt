@@ -34,9 +34,6 @@ enum class PlayerTheme {
 
     /** v1.5's four quantised blobs, drifting behind the whole screen. */
     LEGACY,
-
-    /** The cover blurred across the whole screen, as the lyrics and queue are. */
-    SIMPLE,
 }
 
 /** The surface that was last open inside the expanded player. */

@@ -169,20 +169,10 @@ val SHELF_CARD_WIDTH = 150.dp
  * A track's thumbnail box at [height]: square for a song, 16:9 at the same
  * height for a music video — its picture's own shape, as YouTube Music lists
  * one, rather than a still cropped into a square — unless the listener asked
- * for square, see [VideoThumbnails].
+ *.
  */
 fun Modifier.trackArtSize(height: Dp, isVideo: Boolean): Modifier =
-    if (isVideo && !VideoThumbnails.square) size(width = height * (16f / 9f), height = height) else size(height)
-
-/**
- * The "Square video thumbnails" setting, as every surface that sizes a music
- * video reads it. Compose state rather than a flow so a plain read anywhere in
- * composition follows it, [trackArtSize] and [VIDEO_CARD_WIDTH][com.music.amber.ui.screens.VIDEO_CARD_WIDTH]
- * included, without each caller collecting it.
- */
-object VideoThumbnails {
-    var square by mutableStateOf(false)
-}
+    if (isVideo) size(width = height * (16f / 9f), height = height) else size(height)
 
 /** Share of the row a page of tracks takes, so the next page peeks in past it. */
 private const val TRACK_COLUMN_FRACTION = 0.88f

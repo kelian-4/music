@@ -423,7 +423,7 @@ fun MiniPlayer(
             // mini player does, rather than cropped into the square cover.
             val showsPicture = song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)
             val artWidth by animateDpAsState(
-                targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else MINI_ART_SIZE,
+                targetValue = if (showsPicture) VIDEO_ART_WIDTH else MINI_ART_SIZE,
                 label = "miniArtWidth",
             )
             Box(

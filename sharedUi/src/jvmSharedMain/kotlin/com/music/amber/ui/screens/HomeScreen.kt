@@ -84,7 +84,6 @@ import com.music.amber.ui.components.PAGE_GUTTER
 import com.music.amber.ui.components.RowMoreButton
 import com.music.amber.ui.components.PullToRefresh
 import com.music.amber.ui.components.SHELF_CARD_WIDTH
-import com.music.amber.ui.components.VideoThumbnails
 import com.music.amber.ui.components.PlaybackArtworkOverlay
 import com.music.amber.ui.components.SignInBanner
 import com.music.amber.ui.components.feedMoreSkeleton
@@ -914,11 +913,11 @@ fun VideoShelfCard(
     }
 }
 
-/** A music video's frame, or a square one when the listener asked for that — see [VideoThumbnails]. */
-val VIDEO_ASPECT: Float get() = if (VideoThumbnails.square) 1f else 16f / 9f
+/** A music video's frame. */
+val VIDEO_ASPECT: Float get() = 16f / 9f
 
 /** Wide enough that a 16:9 card stands about as tall as a square [SHELF_CARD_WIDTH] one. */
-val VIDEO_CARD_WIDTH: Dp get() = if (VideoThumbnails.square) SHELF_CARD_WIDTH else 248.dp
+val VIDEO_CARD_WIDTH: Dp get() = 248.dp
 
 /**
  * A card that isn't a thing yet — the dashed "New playlist" tile at the head

@@ -128,7 +128,7 @@ fun rememberFullArtworkBlurImage(
 /**
  * The player's backdrop wherever there is no sleeve to hang a mesh off: the
  * lyrics, the queue and a tablet — and the main player too under
- * [PlayerTheme.SIMPLE][com.music.amber.data.settings.PlayerTheme.SIMPLE]. One
+ * the blurred cover. One
  * copy of the cover cropped across the complete bounds and blurred in place,
  * with any artwork above feathering its own bottom edge into it.
  *
