@@ -292,6 +292,7 @@ fun SettingsScreen(
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
+    val lyricLineOnPlayer by AppSettings.lyricLineOnPlayer.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
@@ -1756,6 +1757,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowQueueHistory(!showQueueHistory) },
+                )
+            }
+            val lyricLineTitle = stringResource(R.string.lyric_line_on_player)
+            row(lyricLineTitle, "player", "lyrics") {
+                SettingsRow(
+                    icon = SfIcons.LyricsQuote,
+                    title = lyricLineTitle,
+                    subtitle = stringResource(R.string.lyric_line_on_player_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lyricLineOnPlayer,
+                            onCheckedChange = AppSettings::setLyricLineOnPlayer,
+                        )
+                    },
+                    onClick = { AppSettings.setLyricLineOnPlayer(!lyricLineOnPlayer) },
                 )
             }
             val hideSongStatusTitle = stringResource(R.string.hide_song_status)

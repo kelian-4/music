@@ -1333,4 +1333,6 @@
     <string name="update_banner_subtitle">Amber %1$s is ready to download.</string>
     <string name="update_banner_action">Update</string>
     <string name="update_banner_dismiss">Dismiss this update</string>
+    <string name="lyric_line_on_player">Lyrics on player</string>
+    <string name="lyric_line_on_player_subtitle">Show the current line above the progress bar</string>
 </resources>

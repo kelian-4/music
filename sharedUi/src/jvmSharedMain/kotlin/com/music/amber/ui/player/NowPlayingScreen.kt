@@ -138,6 +138,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -642,6 +643,25 @@ private fun playerDeckSlideIn() = slideInVertically(
     initialOffsetY = { it },
 )
 
+@Composable
+private fun PlayerLyricLine(lyrics: List<LyricLine>?, positionMs: Long, offsetMs: Int) {
+    val line = lyrics?.lastOrNull { it.timeMs + offsetMs <= positionMs }?.text?.takeIf { it.isNotBlank() } ?: return
+    Box(Modifier.fillMaxWidth().height(0.dp)) {
+        Text(
+            text = line,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.75f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight(Alignment.Bottom, unbounded = true)
+                .padding(horizontal = 8.dp),
+        )
+    }
+}
+
 private fun playerDeckSlideOut() = slideOutVertically(
     animationSpec = tween(
         SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS,
@@ -902,6 +922,7 @@ fun NowPlayingScreen(
     var showLyricsProviders by remember { mutableStateOf(false) }
     // Gated on the Bluetooth permission the first time — see [rememberOutputPicker].
     val openAudioOutput = rememberOutputPicker { showAudioOutput = true }
+    val automixEnabled by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     val queueModes = QueueModes(
         shuffle = shuffleEnabled,
         repeatMode = repeatMode,
@@ -909,7 +930,8 @@ fun NowPlayingScreen(
         onShuffle = onToggleShuffle,
         onRepeat = onCycleRepeat,
         onAutoplay = onToggleAutoplay,
-        onAudio = { showAudioPipeline = true },
+        automix = automixEnabled,
+        onAutomix = { PlayerSettings.setSmartFadeEnabled(!automixEnabled) },
     )
     // Listening in a party whose host has taken the controls: the transport
     // keeps only play/pause, which from here moves this device alone.
@@ -4104,6 +4126,10 @@ fun NowPlayingScreen(
                     }
                     }
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
+                    val showsLyricLine by PlayerSettings.lyricLineOnPlayer.collectAsStateWithLifecycle()
+                    if (showsLyricLine && !lyricsOpen && !queueOpen) {
+                        PlayerLyricLine(lyrics, position.positionMs, lyricsOffsetMs)
+                    }
                     PlayerScrubber(
                         shown = shown,
                         durationMs = durationMs,

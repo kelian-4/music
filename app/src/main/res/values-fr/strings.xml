@@ -1459,4 +1459,6 @@
     <string name="update_banner_subtitle">Amber %1$s est prête à être téléchargée.</string>
     <string name="update_banner_action">Mettre à jour</string>
     <string name="update_banner_dismiss">Masquer cette mise à jour</string>
+    <string name="lyric_line_on_player">Paroles sur le lecteur</string>
+    <string name="lyric_line_on_player_subtitle">Affiche la ligne en cours au-dessus de la barre de progression</string>
 </resources>

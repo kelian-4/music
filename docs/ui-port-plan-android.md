@@ -170,3 +170,15 @@ The flat backdrop's gradient (black 6 % to 30 %) and the Replay card's (18, 30, 
 | Discord removed | applied to the Android app (decision by Kelian): presence, sign-in, settings page, strings and the community link; the stored token is erased at next start. The shared gateway code stays because the desktop uses it |
 | Live Activity, Siri, iPhone import, widget | iOS only |
 | Last.fm scrobbling, cache limit, silence skipping, normalisation, data saver, vocal removal, Automix | engine work on iOS; Android already has these settings or the engine they come from, not checked one by one |
+
+## iOS Amber 1.0.39 to 1.0.45 (up to 99643505)
+
+| Change on iOS | Android |
+| --- | --- |
+| Queue panel: the fourth button is Automix (on or off) instead of Audio | applied; the audio pipeline stays reachable from the quality label |
+| Current lyric line above the progress bar, off by default | applied (Settings, Lyrics on player) |
+| Lyric sharing, translation, music videos, Spotify canvas, artist signatures, queue history, hide status, legacy mesh, data saver, Atmos, export of downloads, Replay genres | already in Android |
+| Sound mode (transparent, enhanced, clarity, reference), per album loudness, mix on skip, smart sequencing, phrase length | not ported: no Android engine setting for them |
+| Automix transition effects and loop bridge (native-core) | not ported: Android does not use native-core; its Automix is its own Kotlin code |
+| Live Activity, widget button, iPhone and Apple Music import, crash report | iOS only |
+

@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
@@ -168,7 +169,8 @@ internal class QueueModes(
     val onShuffle: () -> Unit,
     val onRepeat: () -> Unit,
     val onAutoplay: () -> Unit,
-    val onAudio: (() -> Unit)?,
+    val automix: Boolean,
+    val onAutomix: () -> Unit,
 )
 
 @Composable
@@ -199,9 +201,12 @@ private fun QueueModeRow(modes: QueueModes) {
             tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
             onClick = modes.onAutoplay,
         )
-        modes.onAudio?.let { onAudio ->
-            QueueModeButton(icon = Icons.Rounded.GraphicEq, active = false, haptic = Haptic.Tap, onClick = onAudio)
-        }
+        QueueModeButton(
+            icon = Icons.Rounded.AutoAwesome,
+            active = modes.automix,
+            haptic = if (modes.automix) Haptic.ToggleOff else Haptic.ToggleOn,
+            onClick = modes.onAutomix,
+        )
     }
 }
 
