@@ -1,5 +1,7 @@
 package com.music.amber.ui.screens
 
+import com.music.amber.playback.audio.ClarityPreset
+import com.music.amber.playback.audio.SoundSettings
 import com.music.amber.ui.icons.SfIcons
 import com.music.amber.wear.WatchInstaller
 import android.content.Context
@@ -242,6 +244,8 @@ fun SettingsScreen(
     // which caches the codec-list walk for the life of the process.
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val sound by AppSettings.soundSettings.collectAsStateWithLifecycle()
+    var fineTuning by remember { mutableStateOf(false) }
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -957,33 +961,140 @@ fun SettingsScreen(
                     )
                 }
             }
-            val spatialAudioTitle = stringResource(R.string.spatial_audio)
-            row(spatialAudioTitle, "surround", "3d") {
+            val soundModeTitle = stringResource(R.string.sound_mode)
+            row(soundModeTitle, "clarity", "enhanced", "transparent") {
                 BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.SurroundSound,
-                        title = spatialAudioTitle,
-                        // Widening a JOC stream would fight the object-based mix
-                        // Dolby has already spatialized, so the service holds this
-                        // off for the duration of an Atmos track — see
-                        // `PlaybackService.applySpatialAudioEnabled`. Said on the
-                        // row because the switch stays where the listener left it,
-                        // and a switch reading "on" over an effect that is not
-                        // running is the same silent lie the equaliser screen used
-                        // to tell.
-                        subtitle = if (playingDolbyAtmos) {
-                            stringResource(R.string.spatial_audio_atmos_subtitle)
-                        } else {
-                            stringResource(R.string.spatial_audio_subtitle)
-                        },
-                        trailing = {
-                            IosSwitch(
-                                checked = spatialAudio,
-                                onCheckedChange = AppSettings::setSpatialAudio,
+                    Column {
+                        SettingsRow(
+                            icon = SfIcons.AutoAwesome,
+                            title = soundModeTitle,
+                            subtitle = stringResource(R.string.sound_mode_subtitle),
+                        )
+                        SegmentedControl(
+                            options = listOf(
+                                stringResource(R.string.sound_mode_transparent),
+                                stringResource(R.string.sound_mode_enhanced),
+                            ),
+                            selectedIndex = if (sound.enhanced) 1 else 0,
+                            onSelect = { AppSettings.setSoundSettings(sound.copy(enhanced = it == 1)) },
+                            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                        )
+                    }
+                }
+            }
+            if (sound.enhanced) {
+                val clarityTitle = stringResource(R.string.clarity)
+                row(clarityTitle, "preset", "speaker", "headphone", "dac") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        Column {
+                            SettingsRow(icon = SfIcons.AutoAwesome, title = clarityTitle)
+                            SegmentedControl(
+                                options = listOf(
+                                    stringResource(R.string.clarity_reference),
+                                    stringResource(R.string.clarity_speaker),
+                                    stringResource(R.string.clarity_headphone),
+                                    stringResource(R.string.clarity_dac),
+                                ),
+                                selectedIndex = sound.preset.ordinal,
+                                onSelect = {
+                                    AppSettings.setSoundSettings(sound.copy(preset = ClarityPreset.entries[it]))
+                                },
+                                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                             )
-                        },
-                        onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
-                    )
+                        }
+                    }
+                }
+                val mixTitle = stringResource(R.string.clarity_mix)
+                row(mixTitle, "clarity") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        SliderRow(
+                            icon = SfIcons.AutoAwesome,
+                            title = mixTitle,
+                            value = "${(sound.wet * 100).roundToInt()} %",
+                            sliderValue = sound.wet,
+                            onSliderValue = { AppSettings.setSoundSettings(sound.copy(wet = it)) },
+                            valueRange = 0f..1f,
+                            steps = 0,
+                        )
+                    }
+                }
+                val fineTitle = stringResource(R.string.clarity_fine_tuning)
+                row(fineTitle, "clarity", "bass", "air") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        SettingsRow(
+                            icon = SfIcons.AutoAwesome,
+                            title = fineTitle,
+                            onClick = { fineTuning = !fineTuning },
+                        )
+                    }
+                }
+                if (fineTuning) {
+                    listOf(
+                        R.string.clarity_band_bass,
+                        R.string.clarity_band_warmth,
+                        R.string.clarity_band_body,
+                        R.string.clarity_band_mids,
+                        R.string.clarity_band_presence,
+                        R.string.clarity_band_detail,
+                        R.string.clarity_band_air,
+                        R.string.clarity_band_output,
+                    ).forEachIndexed { index, label ->
+                        val bandTitle = stringResource(label)
+                        row(bandTitle, "clarity") {
+                            SliderRow(
+                                icon = SfIcons.AutoAwesome,
+                                title = bandTitle,
+                                value = "${sound.trims[index]} dB",
+                                sliderValue = sound.trims[index],
+                                onSliderValue = { raw ->
+                                    val next = sound.trims.toMutableList()
+                                    next[index] = (raw * 2).roundToInt() / 2f
+                                    AppSettings.setSoundSettings(sound.copy(trims = next))
+                                },
+                                valueRange = -6f..6f,
+                                steps = 23,
+                            )
+                        }
+                    }
+                    val resetTitle = stringResource(R.string.clarity_reset)
+                    row(resetTitle, "clarity") {
+                        SettingsRow(
+                            icon = SfIcons.AutoAwesome,
+                            title = resetTitle,
+                            onClick = { AppSettings.setSoundSettings(sound.copy(trims = SoundSettings().trims)) },
+                        )
+                    }
+                }
+            }
+            if (sound.enhanced) {
+                val spatialAudioTitle = stringResource(R.string.spatial_audio)
+                row(spatialAudioTitle, "surround", "3d") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        SettingsRow(
+                            icon = SfIcons.SurroundSound,
+                            title = spatialAudioTitle,
+                            // Widening a JOC stream would fight the object-based mix
+                            // Dolby has already spatialized, so the service holds this
+                            // off for the duration of an Atmos track — see
+                            // `PlaybackService.applySpatialAudioEnabled`. Said on the
+                            // row because the switch stays where the listener left it,
+                            // and a switch reading "on" over an effect that is not
+                            // running is the same silent lie the equaliser screen used
+                            // to tell.
+                            subtitle = if (playingDolbyAtmos) {
+                                stringResource(R.string.spatial_audio_atmos_subtitle)
+                            } else {
+                                stringResource(R.string.spatial_audio_subtitle)
+                            },
+                            trailing = {
+                                IosSwitch(
+                                    checked = spatialAudio,
+                                    onCheckedChange = AppSettings::setSpatialAudio,
+                                )
+                            },
+                            onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
+                        )
+                    }
                 }
             }
             // The system panel is not listed here as well. A device with a

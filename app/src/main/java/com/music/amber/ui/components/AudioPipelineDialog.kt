@@ -155,7 +155,9 @@ fun AudioPipelineDialog(
 
     val eqEnabled by AppSettings.equalizerEnabled.collectAsStateWithLifecycle()
     val eqPreset by AppSettings.equalizerPreset.collectAsStateWithLifecycle()
-    val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val spatialRequested by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val sound by AppSettings.soundSettings.collectAsStateWithLifecycle()
+    val spatialAudio = spatialRequested && sound.enhanced
     val loudnessNormalization by AppSettings.loudnessNormalization.collectAsStateWithLifecycle()
 
     val context = LocalContext.current

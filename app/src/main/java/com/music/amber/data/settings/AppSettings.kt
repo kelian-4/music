@@ -1,5 +1,8 @@
 package com.music.amber.data.settings
 
+import com.music.amber.playback.audio.ClarityPreset
+import com.music.amber.playback.audio.SoundSettings
+import com.music.amber.playback.audio.SoundState
 import com.music.amber.data.webdav.update
 import com.music.amber.data.model.ShelfItem
 import android.content.Context
@@ -364,6 +367,8 @@ object AppSettings {
      * us a stereo stream, so there's no Atmos-style source to render.
      */
     val spatialAudio = MutableStateFlow(false)
+
+    val soundSettings = MutableStateFlow(SoundSettings())
 
     /**
      * The app's own equaliser, master switch.
@@ -943,6 +948,19 @@ object AppSettings {
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
+        publishSoundSettings(
+            SoundSettings(
+                enhanced = prefs.getString(KEY_SOUND_MODE, null) == SOUND_MODE_ENHANCED,
+                preset = ClarityPreset.entries.firstOrNull { it.name == prefs.getString(KEY_CLARITY_PRESET, null) }
+                    ?: ClarityPreset.REFERENCE,
+                wet = prefs.getFloat(KEY_CLARITY_WET, 1f),
+                trims = prefs.getString(KEY_CLARITY_TRIMS, null)
+                    ?.split(",")
+                    ?.mapNotNull { it.toFloatOrNull() }
+                    ?.takeIf { it.size == SoundSettings.TRIM_COUNT }
+                    ?: SoundSettings().trims,
+            ),
+        )
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
             EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)
@@ -1281,6 +1299,21 @@ object AppSettings {
     fun setSpatialAudio(value: Boolean) {
         spatialAudio.value = value
         prefs.edit().putBoolean(KEY_SPATIAL_AUDIO, value).apply()
+    }
+
+    fun setSoundSettings(value: SoundSettings) {
+        publishSoundSettings(value)
+        prefs.edit()
+            .putString(KEY_SOUND_MODE, if (value.enhanced) SOUND_MODE_ENHANCED else SOUND_MODE_TRANSPARENT)
+            .putString(KEY_CLARITY_PRESET, value.preset.name)
+            .putFloat(KEY_CLARITY_WET, value.wet)
+            .putString(KEY_CLARITY_TRIMS, value.trims.joinToString(","))
+            .apply()
+    }
+
+    private fun publishSoundSettings(value: SoundSettings) {
+        soundSettings.value = value
+        SoundState.settings = value
     }
 
     fun setEqualizerEnabled(value: Boolean) {
@@ -2154,6 +2187,12 @@ object AppSettings {
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
+    private const val KEY_SOUND_MODE = "sound_mode"
+    private const val KEY_CLARITY_PRESET = "clarity_preset"
+    private const val KEY_CLARITY_WET = "clarity_wet"
+    private const val KEY_CLARITY_TRIMS = "clarity_trims"
+    private const val SOUND_MODE_ENHANCED = "ENHANCED"
+    private const val SOUND_MODE_TRANSPARENT = "TRANSPARENT"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"

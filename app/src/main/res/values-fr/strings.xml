@@ -1468,4 +1468,24 @@
     <string name="lyric_line_on_player_subtitle">Affiche la ligne en cours au-dessus de la barre de progression</string>
     <string name="mix_on_skip">Mix au saut</string>
     <string name="mix_on_skip_subtitle">Enchaîne en fondu vers le titre suivant quand tu passes un morceau</string>
+    <string name="sound_mode">Mode de son</string>
+    <string name="sound_mode_subtitle">Transparent ne touche pas au signal. Amélioré ajoute Clarity et l\'élargissement spatial.</string>
+    <string name="sound_mode_transparent">Transparent</string>
+    <string name="sound_mode_enhanced">Amélioré</string>
+    <string name="clarity">Clarity</string>
+    <string name="clarity_reference">Référence</string>
+    <string name="clarity_speaker">Enceinte</string>
+    <string name="clarity_headphone">Casque</string>
+    <string name="clarity_dac">DAC</string>
+    <string name="clarity_mix">Dosage</string>
+    <string name="clarity_fine_tuning">Réglage fin</string>
+    <string name="clarity_band_bass">Graves</string>
+    <string name="clarity_band_warmth">Chaleur</string>
+    <string name="clarity_band_body">Corps</string>
+    <string name="clarity_band_mids">Médiums</string>
+    <string name="clarity_band_presence">Présence</string>
+    <string name="clarity_band_detail">Détail</string>
+    <string name="clarity_band_air">Air</string>
+    <string name="clarity_band_output">Sortie</string>
+    <string name="clarity_reset">Réinitialiser</string>
 </resources>

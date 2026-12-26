@@ -37,6 +37,7 @@ class DspChain(
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
     val vocalReducer: VocalReducer = VocalReducer(),
+    val clarity: ClarityProcessor = ClarityProcessor(),
 ) : FloatAudioProcessor {
 
     private var currentSampleRate: Int = 0
@@ -49,6 +50,7 @@ class DspChain(
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
         vocalReducer.configure(sampleRate, channelCount)
+        clarity.configure(sampleRate, channelCount)
     }
 
     /** A new track has begun gaplessly on this sink; see [LoudnessProcessor.onStreamBoundary]. */
@@ -82,6 +84,7 @@ class DspChain(
         vocalReducer.enabled = SingModeState.enabled
         vocalReducer.process(block)
         spatial.process(block)
+        clarity.process(block)
         equalizer.process(block)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
@@ -97,6 +100,7 @@ class DspChain(
         transition.flush()
         loudness.flush()
         vocalReducer.flush()
+        clarity.flush()
     }
 
     override fun reset() {
@@ -106,6 +110,7 @@ class DspChain(
         transition.reset()
         loudness.reset()
         vocalReducer.reset()
+        clarity.reset()
     }
 
     companion object {

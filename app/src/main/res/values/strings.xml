@@ -1342,4 +1342,24 @@
     <string name="lyric_line_on_player_subtitle">Show the current line above the progress bar</string>
     <string name="mix_on_skip">Mix on Skip</string>
     <string name="mix_on_skip_subtitle">Blends into the next track when you skip</string>
+    <string name="sound_mode">Sound Mode</string>
+    <string name="sound_mode_subtitle">Transparent leaves the signal untouched. Enhanced adds Clarity and spatial widening.</string>
+    <string name="sound_mode_transparent">Transparent</string>
+    <string name="sound_mode_enhanced">Enhanced</string>
+    <string name="clarity">Clarity</string>
+    <string name="clarity_reference">Reference</string>
+    <string name="clarity_speaker">Speaker</string>
+    <string name="clarity_headphone">Headphone</string>
+    <string name="clarity_dac">DAC</string>
+    <string name="clarity_mix">Mix</string>
+    <string name="clarity_fine_tuning">Fine Tuning</string>
+    <string name="clarity_band_bass">Bass</string>
+    <string name="clarity_band_warmth">Warmth</string>
+    <string name="clarity_band_body">Body</string>
+    <string name="clarity_band_mids">Mids</string>
+    <string name="clarity_band_presence">Presence</string>
+    <string name="clarity_band_detail">Detail</string>
+    <string name="clarity_band_air">Air</string>
+    <string name="clarity_band_output">Output</string>
+    <string name="clarity_reset">Reset</string>
 </resources>
