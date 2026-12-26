@@ -174,6 +174,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _explore = MutableStateFlow<UiState<List<MoodGenreSection>>>(UiState.Loading)
     val explore: StateFlow<UiState<List<MoodGenreSection>>> = _explore.asStateFlow()
 
+    private val _podcasts = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val podcasts: StateFlow<UiState<List<HomeShelf>>> = _podcasts.asStateFlow()
+
+    fun loadPodcasts() {
+        viewModelScope.launch {
+            if (_podcasts.value !is UiState.Success) _podcasts.value = UiState.Loading
+            YtMusicRepository.podcasts().fold(
+                onSuccess = { _podcasts.value = UiState.Success(it) },
+                onFailure = {
+                    if (_podcasts.value !is UiState.Success) _podcasts.value = UiState.Error(it.message.orEmpty())
+                },
+            )
+        }
+    }
+
     private val _selectedMoodGenre = MutableStateFlow<MoodGenre?>(null)
     val selectedMoodGenre: StateFlow<MoodGenre?> = _selectedMoodGenre.asStateFlow()
 

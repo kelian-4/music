@@ -1315,6 +1315,7 @@
     <string name="connect_profile_to_amber">Connect your YouTube Music profile to Amber.</string>
     <string name="podcasts">Podcasts</string>
     <string name="podcasts_sign_in">Sign in to see the podcasts you follow</string>
+    <string name="your_podcasts">Your podcasts</string>
     <string name="podcasts_empty">Podcasts you follow show up here</string>
     <string name="turn_on_vpn">Turn on a VPN, then try again.</string>
     <string name="like_added">Added to liked songs</string>

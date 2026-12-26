@@ -353,6 +353,7 @@ import com.music.amber.ui.components.MessageState
 import com.music.amber.ui.screens.LibraryGridPage
 import com.music.amber.ui.screens.LibraryScreen
 import com.music.amber.ui.screens.MoodGenrePlaylistsScreen
+import com.music.amber.ui.screens.PodcastShelves
 import com.music.amber.ui.screens.SearchScreen
 import com.music.amber.data.settings.SongSort
 import com.music.amber.ui.onboarding.OnboardingScreen
@@ -894,6 +895,10 @@ private fun AmberApp(
         override = AppSettings.streamCeilingOverride.collectAsStateWithLifecycle().value,
     )
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    val podcastsState by viewModel.podcasts.collectAsStateWithLifecycle()
+    LaunchedEffect(selectedTab, signedIn) {
+        if (selectedTab == TAB_PODCASTS) viewModel.loadPodcasts()
+    }
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
     var activeJamInviteCode by rememberSaveable { mutableStateOf<String?>(null) }
     var activeJamInviteServer by rememberSaveable { mutableStateOf<String?>(null) }
@@ -3486,35 +3491,33 @@ private fun AmberApp(
                                 contentPadding = listPadding,
                             )
                             TAB_PODCASTS -> {
-                                val podcastShelf = (libraryState as? UiState.Success)?.data?.shelves
+                                val followed = (libraryState as? UiState.Success)?.data?.shelves
                                     ?.firstOrNull { it.title == "Podcasts" }
+                                    ?.takeIf { signedIn && it.items.isNotEmpty() }
+                                    ?.copy(title = stringResource(R.string.your_podcasts))
+                                val discovery = (podcastsState as? UiState.Success)?.data.orEmpty()
+                                val shelves = listOfNotNull(followed) + discovery
                                 when {
-                                    !signedIn -> MessageState(
-                                        message = stringResource(R.string.podcasts_sign_in),
-                                        actionLabel = stringResource(R.string.sign_in),
-                                        onAction = { webSession = WebSessionMode.SIGN_IN },
-                                        modifier = Modifier.padding(listPadding),
+                                    shelves.isNotEmpty() -> PodcastShelves(
+                                        shelves = shelves,
+                                        listState = podcastsListState,
+                                        contentPadding = listPadding,
+                                        onItemClick = onLibraryItemClick,
+                                        onItemLongPress = onBrowseLongPress,
                                     )
-                                    libraryState is UiState.Loading -> Box(
+                                    podcastsState is UiState.Loading -> Box(
                                         Modifier.fillMaxSize().padding(listPadding),
                                         contentAlignment = Alignment.Center,
                                     ) { CircularProgressIndicator() }
-                                    libraryState is UiState.Error -> MessageState(
-                                        message = (libraryState as UiState.Error).message,
+                                    podcastsState is UiState.Error -> MessageState(
+                                        message = (podcastsState as UiState.Error).message,
                                         actionLabel = stringResource(R.string.retry),
-                                        onAction = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
+                                        onAction = { viewModel.loadPodcasts() },
                                         modifier = Modifier.padding(listPadding),
                                     )
-                                    podcastShelf == null || podcastShelf.items.isEmpty() -> MessageState(
+                                    else -> MessageState(
                                         message = stringResource(R.string.podcasts_empty),
                                         modifier = Modifier.padding(listPadding),
-                                    )
-                                    else -> LibraryGridPage(
-                                        shelf = podcastShelf,
-                                        gridState = podcastsGridState,
-                                        onItemClick = onLibraryItemClick,
-                                        onItemLongPress = onBrowseLongPress,
-                                        contentPadding = listPadding,
                                     )
                                 }
                             }

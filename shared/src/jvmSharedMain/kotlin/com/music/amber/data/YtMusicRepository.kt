@@ -300,6 +300,33 @@ object YtMusicRepository {
     private suspend fun shelvesOf(browseId: String): List<HomeShelf> =
         InnertubeParser.parseHome(Innertube.browse(browseId))
 
+    suspend fun podcasts(): Result<List<HomeShelf>> = call("podcasts") {
+        var failure: Throwable? = null
+        var shelves = emptyList<HomeShelf>()
+        runCatching {
+            InnertubeParser.podcastChip(Innertube.browse("FEmusic_home"))?.let { (id, params) ->
+                shelves = InnertubeParser.parseHome(Innertube.browse(id, params))
+            }
+        }.onFailure { failure = it }
+        for (id in listOf("FEmusic_non_music_audio", "FEmusic_podcasts")) {
+            if (shelves.isNotEmpty()) break
+            runCatching { shelves = shelvesOf(id) }.onFailure { failure = failure ?: it }
+        }
+        if (shelves.isEmpty()) {
+            runCatching {
+                val shows = InnertubeParser.parseSearch(Innertube.search("podcast", PODCAST_SEARCH_PARAMS))
+                    .mapNotNull { (it as? SearchResult.Browse)?.item }
+                    .distinctBy { it.browseId }
+                    .map { ShelfItem(it.title, it.subtitle, it.thumbnailUrl, null, it.browseId) }
+                if (shows.isNotEmpty()) shelves = listOf(HomeShelf("Podcasts", shows))
+            }.onFailure { failure = failure ?: it }
+        }
+        if (shelves.isEmpty()) failure?.let { throw it }
+        shelves
+    }
+
+    private const val PODCAST_SEARCH_PARAMS = "EgWKAQJQAWoKEAkQChAFEAMQBA=="
+
     /** The server-defined mood and genre categories used by Explore. */
     suspend fun moodAndGenres(): Result<List<MoodGenreSection>> = call("moods-and-genres") {
         InnertubeParser.parseMoodAndGenres(Innertube.browse("FEmusic_moods_and_genres"))

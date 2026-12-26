@@ -797,6 +797,21 @@ private fun HeroShelfCard(
 }
 
 @Composable
+fun PodcastShelves(
+    shelves: List<HomeShelf>,
+    listState: LazyListState,
+    contentPadding: PaddingValues,
+    onItemClick: (ShelfItem) -> Unit,
+    onItemLongPress: ((ShelfItem) -> Unit)? = null,
+) {
+    LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+        items(shelves) { shelf ->
+            Shelf(shelf = shelf, onItemClick = onItemClick, onItemLongPress = onItemLongPress)
+        }
+    }
+}
+
+@Composable
 internal fun Shelf(
     shelf: HomeShelf,
     hero: Boolean = false,
