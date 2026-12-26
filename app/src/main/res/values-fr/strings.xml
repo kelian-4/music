@@ -1454,6 +1454,10 @@
     <string name="library_transfer_exported">%1$d playlists exportées</string>
     <string name="library_transfer_imported">%1$d playlists importées</string>
     <string name="library_transfer_nothing">Rien de nouveau à importer</string>
+    <string name="library_transfer_importing">Importation…</string>
+    <string name="library_transfer_library_playlist">Bibliothèque importée</string>
+    <string name="library_transfer_favorites_playlist">Favoris importés</string>
+    <string name="library_transfer_missing">%1$d titres introuvables</string>
     <string name="library_transfer_invalid">Ce fichier n\'est pas un export de bibliothèque Amber</string>
     <string name="update_banner_title">Une mise à jour est disponible</string>
     <string name="update_banner_subtitle">Amber %1$s est prête à être téléchargée.</string>

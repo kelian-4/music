@@ -391,10 +391,18 @@ fun SettingsScreen(
     ) { source ->
         if (source == null) return@rememberLauncherForActivityResult
         backupScope.launch {
-            transferStatus = LibraryTransfer.importFrom(context, source).fold(
-                onSuccess = { count ->
-                    if (count == 0) context.getString(R.string.library_transfer_nothing)
-                    else context.getString(R.string.library_transfer_imported, count)
+            transferStatus = context.getString(R.string.library_transfer_importing)
+            transferStatus = LibraryTransfer.importFrom(
+                context,
+                source,
+                context.getString(R.string.library_transfer_library_playlist),
+                context.getString(R.string.library_transfer_favorites_playlist),
+            ).fold(
+                onSuccess = { report ->
+                    val done = if (report.playlists == 0) context.getString(R.string.library_transfer_nothing)
+                    else context.getString(R.string.library_transfer_imported, report.playlists)
+                    if (report.missing == 0) done
+                    else done + " · " + context.getString(R.string.library_transfer_missing, report.missing)
                 },
                 onFailure = {
                     if (it is LibraryTransfer.InvalidFile) {

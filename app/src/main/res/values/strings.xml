@@ -1328,6 +1328,10 @@
     <string name="library_transfer_exported">Exported %1$d playlists</string>
     <string name="library_transfer_imported">Imported %1$d playlists</string>
     <string name="library_transfer_nothing">Nothing new to import</string>
+    <string name="library_transfer_importing">Importing…</string>
+    <string name="library_transfer_library_playlist">Imported library</string>
+    <string name="library_transfer_favorites_playlist">Imported favorites</string>
+    <string name="library_transfer_missing">%1$d tracks not found</string>
     <string name="library_transfer_invalid">That file isn\'t an Amber library export</string>
     <string name="update_banner_title">An update is available</string>
     <string name="update_banner_subtitle">Amber %1$s is ready to download.</string>
