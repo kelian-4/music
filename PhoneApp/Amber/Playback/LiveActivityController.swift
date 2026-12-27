@@ -24,6 +24,7 @@ final class LiveActivityController {
   private var lyricsState: LyricsActivityAttributes.ContentState?
   private var lyricsFailedAt = Date.distantPast
   private var lyricsSuppressed = false
+  private var wasForeground = true
   private var pausedSince: Date?
   private var requestedLyrics: String?
   private var lyricsWorker: Task<Void, Never>?
@@ -63,6 +64,7 @@ final class LiveActivityController {
       lyrics = nil
       lyricsState = nil
       lyricsSuppressed = true
+      CrashDiagnostics.shared.note("live activity: ended or dismissed by the system or the user")
     }
     if lyricsSuppressed { return }
     if player.isPlaying { pausedSince = nil } else if pausedSince == nil { pausedSince = Date() }
@@ -78,6 +80,10 @@ final class LiveActivityController {
     let state = lyricsState(app: app, player: player, song: song)
     guard state != lyricsState else { return }
     lyricsState = state
+    if foreground != wasForeground {
+      wasForeground = foreground
+      CrashDiagnostics.shared.note("live activity: app \(foreground ? "foreground" : "background"), activity \(lyrics == nil ? "none" : "present")")
+    }
     if let activity = lyrics {
       queueLyricsUpdate(activity, state)
     } else if foreground, Date().timeIntervalSince(lyricsFailedAt) > 5 {
@@ -86,6 +92,7 @@ final class LiveActivityController {
           attributes: LyricsActivityAttributes(name: "lyrics"),
           content: ActivityContent(state: state, staleDate: nil, relevanceScore: 50), pushType: nil)
       } catch {
+        CrashDiagnostics.shared.note("live activity: request failed, \(error)")
         lyricsFailedAt = Date()
         lyricsState = nil
       }

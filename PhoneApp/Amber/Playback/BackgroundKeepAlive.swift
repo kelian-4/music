@@ -11,6 +11,7 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
   func update(needed: Bool) {
     guard needed, UserDefaults.standard.bool(forKey: Self.key) else {
       stop()
+      if needed { report("setting is off") }
       if !UserDefaults.standard.bool(forKey: Self.key) { asked = false }
       return
     }
@@ -26,15 +27,25 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
       manager.allowsBackgroundLocationUpdates = true
       manager.startUpdatingLocation()
       running = true
+      report("running")
     default:
-      break
+      report("location denied")
     }
+  }
+
+  private var reported = ""
+
+  private func report(_ text: String) {
+    guard text != reported else { return }
+    reported = text
+    CrashDiagnostics.shared.note("live activity keep alive: " + text)
   }
 
   private func makeManager() -> CLLocationManager {
     let manager = CLLocationManager()
     manager.delegate = self
-    manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
+    manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    manager.showsBackgroundLocationIndicator = true
     manager.distanceFilter = kCLDistanceFilterNone
     manager.pausesLocationUpdatesAutomatically = false
     manager.activityType = .other
@@ -45,6 +56,7 @@ final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
   private func stop() {
     guard running else { return }
     running = false
+    report("stopped")
     manager?.stopUpdatingLocation()
     manager?.allowsBackgroundLocationUpdates = false
   }

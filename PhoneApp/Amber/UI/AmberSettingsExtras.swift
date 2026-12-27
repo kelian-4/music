@@ -95,7 +95,7 @@ struct AmberExtraSettings: View {
       }
       Section {
         SettingsToggleLine(glyph: .liveActivity, title: "Keep Lyrics Updating When Locked",
-          subtitle: "Keeps Amber awake with approximate location so the Live Activity and downloads do not freeze. Uses more battery.",
+          subtitle: "Keeps Amber awake with your location so the Live Activity and downloads do not freeze. iOS shows a blue pill around the clock. Uses more battery.",
           isOn: $keepAlive)
       } header: {
         Text("Lock Screen")
