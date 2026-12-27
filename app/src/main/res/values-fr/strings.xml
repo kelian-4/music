@@ -1488,4 +1488,5 @@
     <string name="clarity_band_air">Air</string>
     <string name="clarity_band_output">Sortie</string>
     <string name="clarity_reset">Réinitialiser</string>
+    <string name="loudness_per_album">Même niveau sur tout un album</string>
 </resources>

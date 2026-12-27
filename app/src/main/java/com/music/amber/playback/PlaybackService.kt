@@ -1242,6 +1242,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        AlbumLoudness.init(this)
 
         if (com.music.amber.data.innertube.Innertube.cookie == null) {
             com.music.amber.data.innertube.Innertube.cookie = com.music.amber.auth.AuthStore(this).cookie
@@ -1920,7 +1921,11 @@ class PlaybackService : MediaLibraryService() {
             // the session player at the handoff — so the incoming track is
             // levelled on its own sink before it renders a frame, and the
             // outgoing track keeps its own gain for the rest of the blend.
-            onArmIncoming = { item, nextId -> spareLoudness().track(item.mediaId, nextId) },
+            onArmIncoming = { item, nextId ->
+                registerAlbum(item)
+                AlbumLoudness.release(item.mediaId)
+                spareLoudness().track(item.mediaId, nextId)
+            },
             // Both sinks, not a role: the trim is about what the pair sums to.
             onBlendHeadroom = { trim ->
                 loudnessA.setBlendTrim(trim)
@@ -7277,6 +7282,9 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.soundSettings.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.loudnessPerAlbum.collect { setupLoudness(player?.currentMediaItem?.mediaId) }
+        }
+        scope.launch {
             AppSettings.loudnessNormalization.collect {
                 setupLoudness(player?.currentMediaItem?.mediaId)
             }
@@ -7378,7 +7386,8 @@ class PlaybackService : MediaLibraryService() {
             AudioOutputStatus.current.value.routeKind == AudioRouting.Kind.PHONE
         ) return null
         val id = mediaId?.takeIf { it.isNotBlank() } ?: return null
-        val loudnessDb = StreamResolver.loudnessDbFor(id) ?: return null
+        val own = StreamResolver.loudnessDbFor(id) ?: return null
+        val loudnessDb = if (AppSettings.loudnessPerAlbum.value) AlbumLoudness.loudnessFor(id, own.toDouble()) else own.toDouble()
         return (-loudnessDb * 100.0).roundToInt().coerceIn(MIN_LOUDNESS_GAIN_MB, MAX_LOUDNESS_GAIN_MB)
     }
 
@@ -7392,8 +7401,21 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun setupLoudness(mediaId: String?) {
         val exoPlayer = player ?: return
+        exoPlayer.currentMediaItem?.let(::registerAlbum)
+        val next = exoPlayer.nextMediaItemIndex
+        if (next != C.INDEX_UNSET && next < exoPlayer.mediaItemCount) registerAlbum(exoPlayer.getMediaItemAt(next))
+        if (mediaId != loudnessTrack) {
+            loudnessTrack = mediaId
+            mediaId?.let(AlbumLoudness::release)
+        }
         activeLoudness().track(mediaId, nextMediaIdOf(exoPlayer))
         publishLoudnessFor(mediaId)
+    }
+
+    private var loudnessTrack: String? = null
+
+    private fun registerAlbum(item: MediaItem) {
+        AlbumLoudness.register(item.mediaId, item.mediaMetadata.albumTitle?.toString())
     }
 
     /** The track [exoPlayer] will move onto gaplessly, if any. */

@@ -278,6 +278,7 @@ fun SettingsScreen(
     val convertForLimitedDac by AppSettings.convertForLimitedDac.collectAsStateWithLifecycle()
     val loudnessNormalization by AppSettings.loudnessNormalization.collectAsStateWithLifecycle()
     val loudnessOffOnSpeaker by AppSettings.loudnessOffOnSpeaker.collectAsStateWithLifecycle()
+    val loudnessPerAlbum by AppSettings.loudnessPerAlbum.collectAsStateWithLifecycle()
     val outputStatus by AudioOutputStatus.current.collectAsStateWithLifecycle()
     val playingFormat by NerdStats.current.collectAsStateWithLifecycle()
     val playingDolbyAtmos = playingFormat?.isDolbyAtmos == true
@@ -858,6 +859,16 @@ fun SettingsScreen(
                         title = loudnessSpeakerTitle,
                         checked = loudnessOffOnSpeaker,
                         onCheckedChange = AppSettings::setLoudnessOffOnSpeaker,
+                    )
+                }
+            }
+            val loudnessAlbumTitle = stringResource(R.string.loudness_per_album)
+            row(loudnessAlbumTitle, "album", "normalization") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsSubRow(
+                        title = loudnessAlbumTitle,
+                        checked = loudnessPerAlbum,
+                        onCheckedChange = AppSettings::setLoudnessPerAlbum,
                     )
                 }
             }
