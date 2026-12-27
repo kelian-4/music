@@ -45,6 +45,13 @@ struct LibraryDestination: Hashable {
   }
 }
 
+private struct GridRoute: Identifiable, Hashable {
+  let id: String
+  let screen: () -> AnyView
+  static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+  func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
 struct LibraryDestinationView: View {
   @Environment(AppModel.self) private var app
   let destination: LibraryDestination
@@ -540,6 +547,7 @@ enum MusicLibraryCategory: String, CaseIterable {
 }
 
 struct MusicLibraryBrowser: View {
+  @State private var gridRoute: GridRoute?
   @Environment(AppModel.self) private var app
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -590,6 +598,7 @@ struct MusicLibraryBrowser: View {
         }
       }
     }.listStyle(.plain)
+      .navigationDestination(item: $gridRoute) { $0.screen() }
       .navigationTitle("Playlists").navigationBarTitleDisplayMode(.large)
       .searchable(text: $query, prompt: "Search playlists")
       .toolbar {
@@ -639,11 +648,22 @@ struct MusicLibraryBrowser: View {
       }
       .sheet(isPresented: $creatingPlaylist) { NavigationStack { NewMusicPlaylistView() }.tint(app.accentColor) }
   }
-  private func playlistLink(_ playlist: LibraryPlaylistEntry, grid: Bool) -> some View {
-    NavigationLink(value: LibraryDestination(.playlist(playlist))) {
-      LibraryPlaylistSummary(playlist: playlist, grid: grid)
-    }.buttonStyle(.plain).navigationLinkIndicatorVisibility(grid ? .hidden : .visible)
-      .accessibilityIdentifier("libraryPlaylist-" + playlist.id)
+  @ViewBuilder private func playlistLink(_ playlist: LibraryPlaylistEntry, grid: Bool) -> some View {
+    Group {
+      if grid {
+        Button {
+          gridRoute = GridRoute(id: playlist.id) {
+            AnyView(LibraryDestinationView(destination: LibraryDestination(.playlist(playlist))))
+          }
+        } label: {
+          LibraryPlaylistSummary(playlist: playlist, grid: true).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+      } else {
+        NavigationLink(value: LibraryDestination(.playlist(playlist))) {
+          LibraryPlaylistSummary(playlist: playlist, grid: false)
+        }.buttonStyle(.plain)
+      }
+    }.accessibilityIdentifier("libraryPlaylist-" + playlist.id)
       .modifier(LibraryPlaylistContextMenu(playlist: playlist))
   }
   private func update(_ edit: (inout LibraryPlaylistPreferences) -> Void) {
@@ -1320,6 +1340,7 @@ private struct LibraryAlbumSummary: View {
 }
 
 private struct LibraryAlbumsBrowser: View {
+  @State private var gridRoute: GridRoute?
   @Environment(AppModel.self) private var app
   var importsOnly = false
   @Environment(PlayerModel.self) private var player
@@ -1401,6 +1422,7 @@ private struct LibraryAlbumsBrowser: View {
         }.modifier(LibrarySectionIndex(letter: section.letter.isEmpty ? nil : section.letter))
       }
     }.listStyle(.plain)
+      .navigationDestination(item: $gridRoute) { $0.screen() }
       .background {
         GeometryReader { geometry in
           Color.clear.onChange(of: geometry.size.width, initial: true) { _, width in availableWidth = width }
@@ -1469,14 +1491,26 @@ private struct LibraryAlbumsBrowser: View {
         .background(Color(.secondarySystemBackground), in: Capsule())
     }.buttonStyle(.plain)
   }
-  private func albumLink(_ album: LibraryCollectionRecord, grid: Bool) -> some View {
-    NavigationLink(value: LibraryDestination(.collection(album), namespace: transitions, importsOnly: importsOnly)) {
-      LibraryAlbumSummary(title: album.title, artist: album.artistName, artworkURL: album.artworkURL,
-        explicit: app.librarySnapshot(importsOnly: importsOnly).tracks(in: album).contains { $0.isExplicit == true },
-        favorite: app.musicLibrary.favoriteCollectionIDs?.contains(album.id) == true,
-        grid: grid, zoomID: album.id, namespace: transitions)
-    }.buttonStyle(.plain).navigationLinkIndicatorVisibility(.hidden)
-      .accessibilityIdentifier("libraryAlbums-" + album.id)
+  private func albumSummary(_ album: LibraryCollectionRecord, grid: Bool) -> some View {
+    LibraryAlbumSummary(title: album.title, artist: album.artistName, artworkURL: album.artworkURL,
+      explicit: app.librarySnapshot(importsOnly: importsOnly).tracks(in: album).contains { $0.isExplicit == true },
+      favorite: app.musicLibrary.favoriteCollectionIDs?.contains(album.id) == true,
+      grid: grid, zoomID: album.id, namespace: transitions)
+  }
+  @ViewBuilder private func albumLink(_ album: LibraryCollectionRecord, grid: Bool) -> some View {
+    let destination = LibraryDestination(.collection(album), namespace: transitions, importsOnly: importsOnly)
+    Group {
+      if grid {
+        Button {
+          gridRoute = GridRoute(id: album.id) { AnyView(LibraryDestinationView(destination: destination)) }
+        } label: {
+          albumSummary(album, grid: true).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+      } else {
+        NavigationLink(value: destination) { albumSummary(album, grid: false) }
+          .buttonStyle(.plain).navigationLinkIndicatorVisibility(.hidden)
+      }
+    }.accessibilityIdentifier("libraryAlbums-" + album.id)
       .modifier(LibraryCollectionContextMenu(collection: album))
   }
 }
@@ -1762,6 +1796,7 @@ private struct DownloadedTransfersToolbar: ViewModifier {
 }
 
 private struct DownloadedMusicBrowser: View {
+  @State private var gridRoute: GridRoute?
   @Environment(AppModel.self) private var app
   @Environment(PlayerModel.self) private var player
   @Environment(\.dismiss) private var dismiss
@@ -1844,6 +1879,7 @@ private struct DownloadedMusicBrowser: View {
         ForEach(collections) { collectionLink($0, grid: false) }
       }
     }.listStyle(.plain)
+      .navigationDestination(item: $gridRoute) { $0.screen() }
       .navigationTitle(collection?.title ?? String(localized: String.LocalizationValue(category.rawValue)))
       .navigationBarTitleDisplayMode(collection == nil ? .large : .inline)
       .searchable(text: $query, prompt: Text(LocalizedStringKey(searchPrompt)))
@@ -1931,12 +1967,12 @@ private struct DownloadedMusicBrowser: View {
       playbackSong: song, selecting: selecting, selected: selectedIDs.contains(song.id),
       onSelect: { toggle([song.id]) }, downloaded: true)
   }
-  private func collectionLink(_ value: DownloadedMusicCollection, grid: Bool) -> some View {
-    NavigationLink {
-      if value.kind == .artist {
-        MusicLibraryArtistView(artist: artistRecord(value), downloadsOnly: true, onTransfers: onTransfers)
-      } else { DownloadedReleaseView(collection: value, onTransfers: onTransfers) }
-    } label: {
+  private func collectionScreen(_ value: DownloadedMusicCollection) -> AnyView {
+    value.kind == .artist
+      ? AnyView(MusicLibraryArtistView(artist: artistRecord(value), downloadsOnly: true, onTransfers: onTransfers))
+      : AnyView(DownloadedReleaseView(collection: value, onTransfers: onTransfers))
+  }
+  private func collectionLabel(_ value: DownloadedMusicCollection, grid: Bool) -> some View {
       Group {
         if value.kind == .artist {
           HStack(spacing: 12) {
@@ -1957,7 +1993,20 @@ private struct DownloadedMusicBrowser: View {
             .foregroundStyle(app.accentColor)
         }
       }
-    }.disabled(selecting).navigationLinkIndicatorVisibility(grid || value.kind == .album ? .hidden : .visible)
+  }
+  private func collectionLink(_ value: DownloadedMusicCollection, grid: Bool) -> some View {
+    Group {
+      if grid && value.kind != .artist {
+        Button {
+          gridRoute = GridRoute(id: value.id) { collectionScreen(value) }
+        } label: {
+          collectionLabel(value, grid: true).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+      } else {
+        NavigationLink { collectionScreen(value) } label: { collectionLabel(value, grid: grid) }
+          .navigationLinkIndicatorVisibility(grid || value.kind == .album ? .hidden : .visible)
+      }
+    }.disabled(selecting)
       .overlay { if selecting { Color.clear.contentShape(Rectangle()).onTapGesture { toggle(Set(value.songs.map(\.id))) } } }
       .accessibilityIdentifier("downloadCollection-" + value.id)
       .listRowInsets(EdgeInsets(top: value.kind == .playlist ? 8 : 4, leading: 20,
