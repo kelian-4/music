@@ -326,7 +326,7 @@ struct AmberApp: App {
     WindowGroup {
       RootView().environment(app).environment(player)
         .font(.amber(size: 16))
-        .preferredColorScheme(displayScheme)
+        .background(InterfaceStyle(scheme: displayScheme).frame(width: 0, height: 0))
         .tint(app.accentColor)
         .task { await liveActivities.run(app: app, player: player) }
         .task { PlayerBridge.shared.attach(player: player) }
@@ -698,5 +698,23 @@ extension AppModel {
   var accentColor: Color { settings.accentColor.map { Color(uiColor: $0.readableUIColor) } ?? .blue }
   var accentFillContentColor: Color {
     settings.accentColor.map { Color(uiColor: $0.readableFillContentUIColor) } ?? .white
+  }
+}
+
+private struct InterfaceStyle: UIViewRepresentable {
+  let scheme: ColorScheme?
+
+  final class Probe: UIView {
+    var style = UIUserInterfaceStyle.unspecified { didSet { apply() } }
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      apply()
+    }
+    private func apply() { window?.overrideUserInterfaceStyle = style }
+  }
+
+  func makeUIView(context: Context) -> Probe { Probe() }
+  func updateUIView(_ view: Probe, context: Context) {
+    view.style = scheme == .dark ? .dark : scheme == .light ? .light : .unspecified
   }
 }
