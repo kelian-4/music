@@ -179,6 +179,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.util.Locale
 
+private val PHRASE_CHOICES = listOf(0, 8, 16)
+
 /**
  * Grouped settings, in the shape phones have taught people to expect: inset
  * cards of rows, a leading glyph per row, the current value on the right, and a
@@ -235,6 +237,8 @@ fun SettingsScreen(
     val crossfade by AppSettings.crossfadeSeconds.collectAsStateWithLifecycle()
     val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     val mixOnSkip by AppSettings.mixOnSkip.collectAsStateWithLifecycle()
+    val smartSequencing by AppSettings.smartSequencing.collectAsStateWithLifecycle()
+    val phraseBars by AppSettings.automixPhraseBars.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
@@ -928,6 +932,46 @@ fun SettingsScreen(
                             },
                             onClick = { AppSettings.setMixOnSkip(!mixOnSkip) },
                         )
+                    }
+                }
+                val sequencingTitle = stringResource(R.string.smart_sequencing)
+                row(sequencingTitle, "automix", "order") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        SettingsRow(
+                            icon = SfIcons.AutoAwesome,
+                            title = sequencingTitle,
+                            subtitle = stringResource(R.string.smart_sequencing_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = smartSequencing,
+                                    onCheckedChange = AppSettings::setSmartSequencing,
+                                )
+                            },
+                            onClick = { AppSettings.setSmartSequencing(!smartSequencing) },
+                        )
+                    }
+                }
+                val phraseTitle = stringResource(R.string.phrase_length)
+                row(phraseTitle, "automix", "bars") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        Column {
+                            SettingsRow(
+                                icon = SfIcons.Tune,
+                                title = phraseTitle,
+                                subtitle = stringResource(R.string.phrase_length_subtitle),
+                                onClick = {},
+                            )
+                            SegmentedControl(
+                                options = listOf(
+                                    stringResource(R.string.phrase_adaptive),
+                                    stringResource(R.string.phrase_8_bars),
+                                    stringResource(R.string.phrase_16_bars),
+                                ),
+                                selectedIndex = PHRASE_CHOICES.indexOf(phraseBars).coerceAtLeast(0),
+                                onSelect = { AppSettings.setAutomixPhraseBars(PHRASE_CHOICES[it]) },
+                                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                            )
+                        }
                     }
                 }
             }

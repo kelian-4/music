@@ -272,6 +272,8 @@ object AppSettings {
     val smartFadeEnabled = MutableStateFlow(false)
 
     val mixOnSkip = MutableStateFlow(false)
+    val smartSequencing = MutableStateFlow(true)
+    val automixPhraseBars = MutableStateFlow(0)
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
@@ -925,6 +927,8 @@ object AppSettings {
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
         mixOnSkip.value = prefs.getBoolean(KEY_MIX_ON_SKIP, false)
+        smartSequencing.value = prefs.getBoolean(KEY_SMART_SEQUENCE, true)
+        automixPhraseBars.value = prefs.getInt(KEY_PHRASE_BARS, 0)
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
@@ -1269,6 +1273,16 @@ object AppSettings {
     fun setMixOnSkip(value: Boolean) {
         mixOnSkip.value = value
         prefs.edit().putBoolean(KEY_MIX_ON_SKIP, value).apply()
+    }
+
+    fun setSmartSequencing(value: Boolean) {
+        smartSequencing.value = value
+        prefs.edit().putBoolean(KEY_SMART_SEQUENCE, value).apply()
+    }
+
+    fun setAutomixPhraseBars(value: Int) {
+        automixPhraseBars.value = value
+        prefs.edit().putInt(KEY_PHRASE_BARS, value).apply()
     }
 
     fun setSmartFadeEnabled(value: Boolean) {
@@ -2175,6 +2189,8 @@ object AppSettings {
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_MIX_ON_SKIP = "automix_on_skip"
+    private const val KEY_SMART_SEQUENCE = "automix_smart_sequence"
+    private const val KEY_PHRASE_BARS = "automix_phrase_bars"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"

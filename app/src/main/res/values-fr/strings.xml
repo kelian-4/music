@@ -1487,4 +1487,11 @@
     <string name="clarity_band_output">Sortie</string>
     <string name="clarity_reset">Réinitialiser</string>
     <string name="loudness_per_album">Même niveau sur tout un album</string>
+    <string name="smart_sequencing">Enchaînement intelligent</string>
+    <string name="smart_sequencing_subtitle">Choisit le morceau suivant qui se mixe le mieux en lecture auto et aléatoire</string>
+    <string name="phrase_length">Longueur de phrase</string>
+    <string name="phrase_length_subtitle">Durée musicale sur laquelle le mix se cale</string>
+    <string name="phrase_adaptive">Adaptative</string>
+    <string name="phrase_8_bars">8 mesures</string>
+    <string name="phrase_16_bars">16 mesures</string>
 </resources>

@@ -1361,4 +1361,11 @@
     <string name="clarity_band_output">Output</string>
     <string name="clarity_reset">Reset</string>
     <string name="loudness_per_album">Same level for a whole album</string>
+    <string name="smart_sequencing">Smart song order</string>
+    <string name="smart_sequencing_subtitle">Picks the best-mixing next song in AutoPlay and shuffle</string>
+    <string name="phrase_length">Phrase length</string>
+    <string name="phrase_length_subtitle">How long a mix is allowed to follow the music</string>
+    <string name="phrase_adaptive">Adaptive</string>
+    <string name="phrase_8_bars">8 bars</string>
+    <string name="phrase_16_bars">16 bars</string>
 </resources>
