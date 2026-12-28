@@ -107,11 +107,7 @@ final class AndroidPCMProcessor: @unchecked Sendable {
   private var channels = 2
   private var interleaved = false
   private var configured = false
-  private static let keys = [
-    "radio", "bitcrusher", "wobble", "underwater", "telephone", "robot", "phaser", "stutter",
-    "vibrato", "wahwah", "treble", "bass", "surround", "echo", "reverb", "chorus", "monster",
-    "nightcore", "eightd", "vinyl", "karaoke", "punch", "scream", "crystal", "lofi", "teleport",
-  ]
+  private static let keys = ["karaoke"]
 
   deinit {
     samples?.deallocate()

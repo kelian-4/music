@@ -491,7 +491,7 @@ struct AmberApp: App {
         case 7:
           player.pitch = step % 3 - 1
           player.speed = step % 2 == 0 ? 1 : 1.25
-          player.effects = step % 24 == 7 ? ["echo", "reverb", "eightd"] : []
+          player.effects = step % 24 == 7 ? ["karaoke"] : []
         case 8: player.setAppInBackground(true)
         case 10: player.setAppInBackground(false)
         default: player.simulateEngineConfigurationChangeForAudit()

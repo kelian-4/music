@@ -108,6 +108,31 @@ enum LibraryAlbumTrackOrder {
   }
 }
 
+enum LibraryArtistName {
+  private static let groups = [
+    "earth, wind & fire", "tyler, the creator", "crosby, stills & nash",
+    "crosby, stills, nash & young", "emerson, lake & palmer", "blood, sweat & tears",
+  ]
+
+  static func primary(_ text: String, solo: Set<String>) -> String {
+    var name = text
+    if let featured = name.range(of: #"\s*[\(\[]?\s*\b(feat\.?|ft\.|featuring)\s.*$"#,
+      options: [.regularExpression, .caseInsensitive]) {
+      name = String(name[..<featured.lowerBound])
+    }
+    name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    if name.isEmpty { return text }
+    if groups.contains(name.lowercased()) { return name }
+    if let comma = name.range(of: ", ") { return String(name[..<comma.lowerBound]) }
+    for separator in [" & ", " x "] {
+      guard let range = name.range(of: separator) else { continue }
+      let first = String(name[..<range.lowerBound])
+      if solo.contains(MusicLibrary.component(first)) { return first }
+    }
+    return name
+  }
+}
+
 struct LibraryArtistRecord: Identifiable, Equatable, Sendable {
   let id: String
   let browseID: String?
@@ -420,16 +445,23 @@ struct MusicLibrary: Codable, Equatable, Sendable {
     (albums + collections.filter { $0.kind == .playlist }).sorted { $0.addedAt > $1.addedAt }
   }
   var artists: [LibraryArtistRecord] {
-    let groups = Dictionary(grouping: songs) { record in
-      if let id = record.song.artistBrowseId, !id.isEmpty { return "browse:" + id }
-      return "name:" + Self.component(record.song.artist)
+    var albumOwners: [String: String] = [:]
+    for album in collections where album.kind == .album && !album.artist.isEmpty {
+      for id in album.songIDs { albumOwners[id] = album.artistName }
     }
-    var result: [LibraryArtistRecord] = groups.compactMap { id, records in
-      guard let first = records.sorted(by: {
-        $0.addedAt == $1.addedAt ? $0.id < $1.id : $0.addedAt < $1.addedAt
-      }).first else { return nil }
-      return LibraryArtistRecord(id: id, browseID: first.song.artistBrowseId,
-        name: first.song.artist, songs: records.sorted { $0.id < $1.id }.map(\.song))
+    let solo = Set(songs.map { Self.component(LibraryArtistName.primary($0.song.artist, solo: [])) })
+    let owner = { (record: LibrarySongRecord) in
+      LibraryArtistName.primary(albumOwners[record.song.id] ?? record.song.artist, solo: solo)
+    }
+    let groups = Dictionary(grouping: songs) { Self.component(owner($0)) }
+    var result: [LibraryArtistRecord] = groups.compactMap { key, records in
+      let ordered = records.sorted { $0.addedAt == $1.addedAt ? $0.id < $1.id : $0.addedAt < $1.addedAt }
+      guard let first = ordered.first else { return nil }
+      let browseID = ordered.lazy.filter {
+        Self.component(LibraryArtistName.primary($0.song.artist, solo: solo)) == key
+      }.compactMap(\.song.artistBrowseId).first { !$0.isEmpty }
+      return LibraryArtistRecord(id: browseID.map { "browse:" + $0 } ?? "name:" + key, browseID: browseID,
+        name: owner(first), songs: records.sorted { $0.id < $1.id }.map(\.song))
     }
     let represented = Set(result.map(\.id))
     for (id, profile) in favoriteArtistProfiles ?? [:]

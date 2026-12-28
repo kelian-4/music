@@ -732,6 +732,7 @@ final class PlayerModel {
     let savedSpeed = soundPreferences?.object(forKey: "sound_speed") as? Float ?? 1
     let savedPitch = soundPreferences?.integer(forKey: "sound_pitch") ?? 0
     let savedEffects = Set(soundPreferences?.stringArray(forKey: "sound_effects") ?? [])
+      .intersection(AudioEffectOption.all.map(\.id))
     speed = savedSpeed
     pitch = savedPitch
     effects = savedEffects
@@ -2262,10 +2263,7 @@ final class PlayerModel {
   private func applySound() {
     (androidDSP.auAudioUnit as? AndroidDSPAudioUnit)?.setEffects(dspEffects)
     streamingEffects?.setEffects(effects)
-    pitchUnit.pitch =
-      Float(
-        pitch + (effects.contains("nightcore") ? 4 : 0))
-      * 100
+    pitchUnit.pitch = Float(pitch) * 100
     pitchUnit.overlap = 8
 
     pitchUnit.rate = effectivePlaybackRate
@@ -2274,7 +2272,7 @@ final class PlayerModel {
     updateNowPlaying()
   }
   var effectivePlaybackRate: Float {
-    speed * (effects.contains("nightcore") ? 1.25 : 1)
+    speed
   }
 
   private func protectPlaybackPreparation() {

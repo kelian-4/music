@@ -1744,6 +1744,16 @@
         }
       }
     },
+    "Karaoke, speed & pitch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karaoké, vitesse et tonalité"
+          }
+        }
+      }
+    },
     "Effects, speed & pitch": {
       "extractionState": "stale",
       "localizations": {

@@ -24,10 +24,9 @@ struct SettingsView: View {
       return ([
         SettingsCardGroup(id: "effects-shortcut", title: "Player", controls: [.effectsShortcut]),
         SettingsCardGroup(id: "effects-playback", title: "Speed & pitch", controls: [.speed, .pitch]),
-      ] + EffectGroup.allCases.map { group in
-        SettingsCardGroup(id: "effects-" + group.rawValue, title: group.rawValue,
-          controls: AudioEffectOption.all.filter { $0.group == group }.map(SettingsControl.effect))
-      } + [SettingsCardGroup(id: "effects-reset", title: nil, controls: [.resetAudio])])
+        SettingsCardGroup(id: "effects-voice", title: nil, controls: AudioEffectOption.all.map(SettingsControl.effect)),
+        SettingsCardGroup(id: "effects-reset", title: nil, controls: [.resetAudio]),
+      ])
         .compactMap { $0.filtered(by: query) }
     }
     let sections = AmberSettingsSection.visible.flatMap { section in
@@ -554,7 +553,7 @@ private enum SettingsControl: Hashable, Identifiable {
     case .sources: "YouTube Music and local files"
     case .autoplay: "Continue with related songs when the queue ends"
     case .musicHaptics: "Feel the rhythm through tactile feedback"
-    case .audioEffects: "Effects, speed & pitch"
+    case .audioEffects: "Karaoke, speed & pitch"
     case .effectsShortcut: "Shows the Audio shortcut in the player. Your audio settings stay active."
     case .pitch: "Semitones"
     case .reduceAnimation: "Freezes the main player's gradient instead of drifting"
@@ -567,7 +566,6 @@ private enum SettingsControl: Hashable, Identifiable {
     case .libraryTransfer: "Save or merge your music library"
     case .hideVolumeBar: "Removes the volume slider from the main player"
     case .showNerdStats: "Codec, bitrate and sample rate on the player"
-    case .effect(let effect): effect.group.rawValue
     default: nil
     }
   }
@@ -580,7 +578,7 @@ private enum SettingsControl: Hashable, Identifiable {
     case .musicHaptics: "haptics musique tactile vibration rhythm rythme"
     case .audioEffects, .effectsShortcut, .resetAudio:
       "MusicPlay audio effects effets vitesse tempo pitch tonalité hauteur "
-        + AudioEffectOption.all.map { $0.label + " " + $0.group.rawValue }.joined(separator: " ")
+        + AudioEffectOption.all.map(\.label).joined(separator: " ")
     case .theme: "dark mode light mode system"
     case .accentColor: "accent couleur color bleu blue rose pink violet purple vert green"
     case .reduceAnimation: "motion"

@@ -514,46 +514,11 @@ struct Settings: Codable, Sendable {
   }
 }
 
-enum EffectGroup: String, CaseIterable, Identifiable {
-  case vibe = "Vibe"
-  case energy = "Energy"
-  case tools = "Tools"
-  var id: Self { self }
-}
 struct AudioEffectOption: Identifiable, Hashable {
   let id: String
   let label: String
   let symbol: String
-  let group: EffectGroup
-  static let all = [
-    AudioEffectOption(id: "reverb", label: "Space", symbol: "building.2.fill", group: .vibe),
-    .init(id: "echo", label: "Echo", symbol: "megaphone.fill", group: .vibe),
-    .init(id: "chorus", label: "Dreamy", symbol: "cloud.fill", group: .vibe),
-    .init(id: "eightd", label: "8D Audio", symbol: "cube.transparent", group: .vibe),
-    .init(id: "surround", label: "Surround", symbol: "headphones", group: .vibe),
-    .init(id: "underwater", label: "Underwater", symbol: "water.waves", group: .vibe),
-    .init(id: "vinyl", label: "Vinyl", symbol: "record.circle", group: .vibe),
-    .init(id: "lofi", label: "Lo-Fi", symbol: "cup.and.saucer.fill", group: .vibe),
-    .init(id: "crystal", label: "Crystal", symbol: "diamond.fill", group: .vibe),
-    .init(id: "nightcore", label: "Nightcore", symbol: "bolt.fill", group: .energy),
-    .init(id: "monster", label: "Monster", symbol: "pawprint.fill", group: .energy),
-    .init(id: "radio", label: "Old Radio", symbol: "radio.fill", group: .energy),
-    .init(id: "bitcrusher", label: "8-Bit", symbol: "gamecontroller.fill", group: .energy),
-    .init(id: "robot", label: "Robot", symbol: "cpu.fill", group: .energy),
-    .init(id: "telephone", label: "Telephone", symbol: "phone.fill", group: .energy),
-    .init(id: "phaser", label: "Phaser", symbol: "airplane", group: .energy),
-    .init(id: "teleport", label: "Teleport", symbol: "wave.3.right", group: .energy),
-    .init(id: "wahwah", label: "Wah-Wah", symbol: "music.note", group: .energy),
-    .init(id: "stutter", label: "Stutter", symbol: "rectangle.split.3x1", group: .energy),
-    .init(id: "scream", label: "Scream", symbol: "waveform", group: .energy),
-    .init(id: "bass", label: "Bass Boost", symbol: "waveform.path.ecg", group: .tools),
-    .init(id: "treble", label: "Treble Boost", symbol: "chart.line.uptrend.xyaxis", group: .tools),
-    .init(
-      id: "punch", label: "Punch", symbol: "figure.strengthtraining.traditional", group: .tools),
-    .init(id: "karaoke", label: "Karaoke", symbol: "mic.slash.fill", group: .tools),
-    .init(id: "vibrato", label: "Vibrato", symbol: "waveform.path", group: .tools),
-    .init(id: "wobble", label: "Wobble", symbol: "waveform", group: .tools),
-  ]
+  static let all = [AudioEffectOption(id: "karaoke", label: "Karaoke", symbol: "mic.slash.fill")]
 }
 
 struct MoodGenre: Identifiable, Hashable, Sendable {

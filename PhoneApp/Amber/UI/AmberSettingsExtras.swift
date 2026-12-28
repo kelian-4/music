@@ -442,7 +442,6 @@ struct LyricsExtraSettings: View {
 }
 
 struct LookSettings: View {
-  @AppStorage("hide_song_status") private var hideStatus = false
   @AppStorage("artist_signatures_enabled") private var signatures = true
   @AppStorage("artist_signatures_wikimedia_url") private var endpoint = ""
   @AppStorage("legacy_mesh_gradient") private var legacyMesh = false
@@ -451,8 +450,6 @@ struct LookSettings: View {
 
   var body: some View {
     Section {
-      SettingsToggleLine(glyph: .songStatus, title: "Hide Song Status",
-        subtitle: "Hides the “Playing from” caption on the main player", isOn: $hideStatus)
       SettingsToggleLine(glyph: .theme, title: "Artist Signatures",
         subtitle: "Shows the signature of an artist when Wikimedia has one", isOn: $signatures)
       if signatures {

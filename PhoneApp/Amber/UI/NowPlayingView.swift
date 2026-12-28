@@ -51,7 +51,6 @@ struct NowPlayingView: View {
   @AppStorage("hide_status_bar_in_player") private var hideStatusBar = false
   @AppStorage("player_lyric_line") private var showsLyricLine = false
   @AppStorage("show_music_videos") private var showsMusicVideo = false
-  @AppStorage("hide_song_status") private var hidesSongStatus = false
   @State var effects = ProcessInfo.processInfo.arguments.contains("--ui-test-effects")
   @State var actions = ProcessInfo.processInfo.arguments.contains("--ui-test-actions")
   @State private var panelShowsLyrics = ProcessInfo.processInfo.arguments.contains("--ui-test-lyrics")
@@ -806,9 +805,6 @@ struct NowPlayingView: View {
             text: p.current?.artist ?? "Amber", weight: .regular, size: compact ? 17 : 20,
             color: .white.opacity(0.55), enabled: interactive && isPresented,
             startDelay: titleOverflowing ? 3 : 0)
-        }
-        if !compact && !hidesSongStatus && p.current != nil && p.playbackSource != "Queue" {
-          Text("Playing from \(p.playbackSource)").font(.caption).opacity(0.45).lineLimit(1)
         }
       }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 2)
         .foregroundStyle(.white)

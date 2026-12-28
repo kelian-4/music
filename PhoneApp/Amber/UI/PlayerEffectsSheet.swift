@@ -42,22 +42,17 @@ struct EffectsSheet: View {
               .accessibilityLabel("Pitch").accessibilityIdentifier("audioPitch")
           }.padding(.vertical, 6)
         }
-        Section("Effects") {
-          ForEach(EffectGroup.allCases) { group in
-            NavigationLink {
-              effects(in: group)
-            } label: {
-              HStack {
-                Label(LocalizedStringKey(group.rawValue), systemImage: group.nativeSymbol)
-                Spacer()
-                let count = AudioEffectOption.all.filter {
-                  $0.group == group && player.effects.contains($0.id)
-                }.count
-                if count > 0 { Text("\(count)").foregroundStyle(.secondary).monospacedDigit() }
-              }
-            }.accessibilityIdentifier("audioGroup-" + group.rawValue)
+        Section {
+          ForEach(AudioEffectOption.all) { effect in
+            Toggle(isOn: Binding(
+              get: { player.effects.contains(effect.id) },
+              set: { enabled in
+                if enabled != player.effects.contains(effect.id) { player.toggleEffect(effect.id) }
+              })) {
+                Label(LocalizedStringKey(effect.label), systemImage: effect.symbol)
+              }.accessibilityIdentifier("audioEffect-" + effect.id)
           }
-        }
+        } footer: { Text("Changes apply immediately") }
         if customized {
           Section {
             Button("Reset sound") { player.resetSound() }.accessibilityIdentifier("audioReset")
@@ -72,32 +67,6 @@ struct EffectsSheet: View {
         }
     }.tint(app.accentColor).presentationDetents([.large]).presentationDragIndicator(.visible)
       .accessibilityIdentifier("playerEffectsDrawer")
-  }
-
-  private func effects(in group: EffectGroup) -> some View {
-    Form {
-      Section {
-        ForEach(AudioEffectOption.all.filter { $0.group == group }) { effect in
-          Toggle(isOn: Binding(
-            get: { player.effects.contains(effect.id) },
-            set: { enabled in
-              if enabled != player.effects.contains(effect.id) { player.toggleEffect(effect.id) }
-            })) {
-              Label(LocalizedStringKey(effect.label), systemImage: effect.symbol)
-            }.accessibilityIdentifier("audioEffect-" + effect.id)
-        }
-      } footer: { Text("Changes apply immediately") }
-    }.navigationTitle(LocalizedStringKey(group.rawValue)).navigationBarTitleDisplayMode(.inline)
-  }
-}
-
-extension EffectGroup {
-  fileprivate var nativeSymbol: String {
-    switch self {
-    case .vibe: "headphones"
-    case .energy: "bolt"
-    case .tools: "slider.horizontal.3"
-    }
   }
 }
 
