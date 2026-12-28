@@ -186,19 +186,26 @@ import UIKit
       let bundleID = Bundle.main.bundleIdentifier else { return false }
     let identifier = bundleID + ".library-download"
     let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
-    guard permitted.contains(identifier) else { return false }
+    guard permitted.contains(identifier) else {
+      CrashDiagnostics.shared.note("background download: \(identifier) is not permitted, the system allows \(permitted)")
+      return false
+    }
     if registeredID != identifier {
       guard BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main, launchHandler: { [weak self] task in
         MainActor.assumeIsolated {
           guard let self, self.active, self.requestID == identifier else {
             task.setTaskCompleted(success: false); return
           }
+          CrashDiagnostics.shared.note("background download: the system started the task")
           self.systemTask = task
           self.systemProgressAvailable = true
           task.expirationHandler = { [weak self] in Task { @MainActor in self?.cancel() } }
           self.run()
         }
-      }) else { return false }
+      }) else {
+        CrashDiagnostics.shared.note("background download: registration refused for \(identifier)")
+        return false
+      }
       registeredID = identifier
     }
     let request = BGContinuedProcessingTaskRequest(identifier: identifier,
@@ -207,8 +214,13 @@ import UIKit
     do {
       requestID = identifier
       try BGTaskScheduler.shared.submit(request)
+      CrashDiagnostics.shared.note("background download: submitted \(identifier)")
       return true
-    } catch { requestID = nil; return false }
+    } catch {
+      CrashDiagnostics.shared.note("background download: submit failed, \(error.localizedDescription)")
+      requestID = nil
+      return false
+    }
   }
 
   private func run() {
