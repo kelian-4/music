@@ -274,8 +274,6 @@
     <string name="hide_volume_bar_subtitle">Rimuove il cursore del volume dal player principale</string>
     <string name="hide_status_bar_in_player">Nascondi barra di stato nel player</string>
     <string name="hide_status_bar_in_player_subtitle">Nasconde orologio, batteria e icone delle notifiche mentre il player principale è aperto</string>
-    <string name="hide_song_status">Nascondi stato del brano</string>
-    <string name="hide_song_status_subtitle">Nasconde il testo «In riproduzione da» o «Riprodotto da» nel player principale</string>
     <string name="off">Disattivato</string>
     <string name="low">Bassa</string>
     <string name="medium">Media</string>

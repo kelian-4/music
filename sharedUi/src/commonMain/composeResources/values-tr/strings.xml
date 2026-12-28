@@ -105,7 +105,6 @@
     <string name="pause">Duraklat</string>
     <string name="play">Çal</string>
     <string name="played_by">Played by %1$s</string>
-    <string name="playing_from">Playing from %1$s</string>
     <string name="playing_radio">%1$s Radyosu çalıyor</string>
     <string name="queue">Sıra</string>
     <string name="remove_from_liked">Beğenilen Müzikten kaldır</string>

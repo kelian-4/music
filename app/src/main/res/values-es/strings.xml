@@ -244,8 +244,6 @@
     <string name="hide_volume_bar_subtitle">Quita el control de volumen del reproductor principal</string>
     <string name="hide_status_bar_in_player">Ocultar barra de estado en el reproductor</string>
     <string name="hide_status_bar_in_player_subtitle">Oculta el reloj, la batería y los iconos de notificación mientras el reproductor principal está abierto</string>
-    <string name="hide_song_status">Ocultar estado de la canción</string>
-    <string name="hide_song_status_subtitle">Oculta el texto «Reproduciendo desde» o «Reproducido por» en el reproductor principal</string>
     <string name="off">Desactivado</string>
     <string name="low">Baja</string>
     <string name="medium">Media</string>

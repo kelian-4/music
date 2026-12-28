@@ -242,7 +242,6 @@ interface PlayerSettingsSource {
     val audioQualityWifi: StateFlow<AudioQuality>
     val canvasOverCellular: StateFlow<Boolean>
     val fullBleedArtwork: StateFlow<Boolean>
-    val hideSongStatus: StateFlow<Boolean>
     val lyricLineOnPlayer: StateFlow<Boolean> get() = NoLyricLine
     val showQueueHistory: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>

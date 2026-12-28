@@ -144,19 +144,15 @@ internal const val SHUFFLE_TAP_WINDOW_MS = 400L
 internal const val AUTOPLAY_TAP_WINDOW_MS = 700L
 
 /**
- * "Playing from …", "Played by …" or the radio station — what the player is
- * playing *out of*, in the words the caption uses.
+ * "Played by …" for a party track, or the radio station; null otherwise.
  */
 @Composable
-internal fun playbackOriginText(song: Song, playedBy: String?): String =
+internal fun playbackOriginText(song: Song, playedBy: String?): String? =
     playedBy?.let {
         stringResource(Res.string.played_by, it)
     } ?: song.radioName?.let {
         stringResource(Res.string.playing_radio, it)
-    } ?: stringResource(
-        Res.string.playing_from,
-        song.playbackSource ?: song.albumName ?: stringResource(Res.string.queue),
-    )
+    }
 
 /**
  * The small caption naming what the player is playing out of — see
