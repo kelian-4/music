@@ -158,6 +158,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -187,6 +188,8 @@ import kotlinx.coroutines.TimeoutCancellationException
 import java.util.Locale
 import java.util.UUID
 
+
+private const val NON_MUSIC_POLL_MS = 500L
 
 /** Session command used by both the player UI and the media notification. */
 const val ACTION_TOGGLE_AUTOPLAY = "com.music.amber.action.TOGGLE_AUTOPLAY"
@@ -1745,6 +1748,8 @@ class PlaybackService : MediaLibraryService() {
         applySettings(exoPlayer)
         applySettings(sparePlayer)
         observeSettings()
+        observePlayAlongside()
+        observeNonMusicSkipping()
         observeScrobbling()
         watchSleepTimer()
         val restored = if (PartyPersonalQueueStash.hasStash()) {
@@ -3430,7 +3435,10 @@ class PlaybackService : MediaLibraryService() {
         .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
-        .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
+        .setAudioAttributes(
+            AUDIO_ATTRIBUTES,
+            /* handleAudioFocus = */ ownsSession && !AppSettings.playAlongside.value,
+        )
         .setHandleAudioBecomingNoisy(ownsSession)
         // Keeps the CPU awake while this player is playing. Normal output gets
         // that from Android's audio server, but direct USB and AAudio exclusive
@@ -3505,7 +3513,10 @@ class PlaybackService : MediaLibraryService() {
      * the song you are listening to, which is whichever one the session is on.
      */
     private fun setSessionOwner(target: ExoPlayer, owns: Boolean) {
-        target.setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ owns)
+        target.setAudioAttributes(
+            AUDIO_ATTRIBUTES,
+            /* handleAudioFocus = */ owns && !AppSettings.playAlongside.value,
+        )
         target.setHandleAudioBecomingNoisy(owns)
     }
 
@@ -7183,6 +7194,65 @@ class PlaybackService : MediaLibraryService() {
     private inline fun eachPlayer(body: (ExoPlayer) -> Unit) {
         player?.let(body)
         spare?.let(body)
+    }
+
+    private fun observePlayAlongside() {
+        scope.launch {
+            AppSettings.playAlongside.collectLatest { alongside ->
+                player?.let { setSessionOwner(it, owns = true) }
+                spare?.let { setSessionOwner(it, owns = false) }
+                val manager = audioManager
+                if (alongside && manager != null) pauseDuringCalls(manager)
+            }
+        }
+    }
+
+    private suspend fun pauseDuringCalls(manager: AudioManager) {
+        var interrupted = false
+        val listener = AudioManager.OnModeChangedListener { mode ->
+            val inCall = mode == AudioManager.MODE_RINGTONE ||
+                mode == AudioManager.MODE_IN_CALL ||
+                mode == AudioManager.MODE_IN_COMMUNICATION
+            val active = player
+            if (inCall && active?.playWhenReady == true) {
+                interrupted = true
+                active.pause()
+            } else if (!inCall && interrupted) {
+                interrupted = false
+                active?.play()
+            }
+        }
+        manager.addOnModeChangedListener(mainExecutor, listener)
+        try {
+            awaitCancellation()
+        } finally {
+            manager.removeOnModeChangedListener(listener)
+        }
+    }
+
+    private fun observeNonMusicSkipping() {
+        scope.launch {
+            AppSettings.skipNonMusic.collectLatest { on ->
+                if (!on) return@collectLatest
+                val known = HashMap<String, List<NonMusicRange>>()
+                var failedId: String? = null
+                while (true) {
+                    delay(NON_MUSIC_POLL_MS)
+                    val active = player ?: continue
+                    val id = active.currentMediaItem?.mediaId ?: continue
+                    if (!active.isPlaying || !NonMusicSegments.isVideoId(id)) continue
+                    if (ListenTogether.state.value.inParty || crossfade?.isTransitioning() == true) continue
+                    val ranges = known[id] ?: run {
+                        if (failedId == id) return@run null
+                        val fetched = NonMusicSegments.fetch(id)
+                        if (fetched == null) failedId = id else known[id] = fetched
+                        null
+                    } ?: continue
+                    val target = NonMusicSegments.skipTarget(ranges, active.currentPosition, active.duration)
+                    if (target != null) active.seekTo(target)
+                }
+            }
+        }
     }
 
     private fun observeSettings() {

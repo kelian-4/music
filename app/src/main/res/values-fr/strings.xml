@@ -1494,4 +1494,8 @@
     <string name="phrase_adaptive">Adaptative</string>
     <string name="phrase_8_bars">8 mesures</string>
     <string name="phrase_16_bars">16 mesures</string>
+    <string name="skip_non_music">Sauter les passages non musicaux</string>
+    <string name="skip_non_music_subtitle">Les segments viennent de SponsorBlock, qui reçoit l’identifiant de la vidéo</string>
+    <string name="play_alongside">Lire avec les autres apps</string>
+    <string name="play_alongside_subtitle">Continuer la lecture quand une autre app émet du son</string>
 </resources>

@@ -241,6 +241,8 @@ fun SettingsScreen(
     val phraseBars by AppSettings.automixPhraseBars.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
+    val skipNonMusic by AppSettings.skipNonMusic.collectAsStateWithLifecycle()
+    val playAlongside by AppSettings.playAlongside.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
     val directSourceStream by AppSettings.directSourceStream.collectAsStateWithLifecycle()
     // A property of the hardware, so it is read once rather than remembered
@@ -1014,6 +1016,26 @@ fun SettingsScreen(
                         onClick = { AppSettings.setSkipSilence(!skipSilence) },
                     )
                 }
+            }
+            val skipNonMusicTitle = stringResource(R.string.skip_non_music)
+            row(skipNonMusicTitle, "sponsorblock") {
+                SettingsRow(
+                    icon = SfIcons.VolumeOff,
+                    title = skipNonMusicTitle,
+                    subtitle = stringResource(R.string.skip_non_music_subtitle),
+                    trailing = { IosSwitch(checked = skipNonMusic, onCheckedChange = AppSettings::setSkipNonMusic) },
+                    onClick = { AppSettings.setSkipNonMusic(!skipNonMusic) },
+                )
+            }
+            val playAlongsideTitle = stringResource(R.string.play_alongside)
+            row(playAlongsideTitle, "focus") {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = playAlongsideTitle,
+                    subtitle = stringResource(R.string.play_alongside_subtitle),
+                    trailing = { IosSwitch(checked = playAlongside, onCheckedChange = AppSettings::setPlayAlongside) },
+                    onClick = { AppSettings.setPlayAlongside(!playAlongside) },
+                )
             }
             val soundModeTitle = stringResource(R.string.sound_mode)
             row(soundModeTitle, "clarity", "enhanced", "transparent") {

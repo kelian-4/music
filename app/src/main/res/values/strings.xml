@@ -1368,4 +1368,8 @@
     <string name="phrase_adaptive">Adaptive</string>
     <string name="phrase_8_bars">8 bars</string>
     <string name="phrase_16_bars">16 bars</string>
+    <string name="skip_non_music">Skip non-music sections</string>
+    <string name="skip_non_music_subtitle">Segments come from SponsorBlock, which receives the video identifier</string>
+    <string name="play_alongside">Play alongside other apps</string>
+    <string name="play_alongside_subtitle">Keep playing when another app plays audio</string>
 </resources>
