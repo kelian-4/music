@@ -1,5 +1,8 @@
 package com.music.amber.playback
 
+import android.os.VibratorManager
+import android.os.VibrationEffect
+import android.os.VibrationAttributes
 import androidx.media3.common.PlaybackParameters
 import android.app.PendingIntent
 import android.content.Context
@@ -191,6 +194,8 @@ import java.util.UUID
 
 
 private const val SKIP_POLL_MS = 500L
+private const val HAPTICS_IDLE_MS = 300L
+private const val HAPTICS_STEP_MS = 100L
 
 /** Session command used by both the player UI and the media notification. */
 const val ACTION_TOGGLE_AUTOPLAY = "com.music.amber.action.TOGGLE_AUTOPLAY"
@@ -1752,6 +1757,7 @@ class PlaybackService : MediaLibraryService() {
         observePlayAlongside()
         observeSkipping()
         observePitch()
+        observeMusicHaptics()
         observeScrobbling()
         watchSleepTimer()
         val restored = if (PartyPersonalQueueStash.hasStash()) {
@@ -7293,6 +7299,60 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
             if (target != null) active.seekTo(target)
+        }
+    }
+
+    private fun observeMusicHaptics() {
+        scope.launch {
+            AppSettings.musicHaptics.collectLatest { on ->
+                if (on) pulseWithMusic()
+            }
+        }
+    }
+
+    private suspend fun pulseWithMusic() {
+        val vibrator = getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
+        if (!vibrator.hasVibrator()) return
+        val attributes = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA)
+        val analysisRequested = HashSet<String>()
+        while (true) {
+            val active = player
+            val item = active?.currentMediaItem
+            if (active == null || item == null || !active.isPlaying || active.duration <= 0) {
+                delay(HAPTICS_IDLE_MS)
+                continue
+            }
+            val id = item.mediaId
+            val seconds = active.duration / 1000.0
+            val analysis = trackAnalyzer.analysisFor(id)
+            if (abs(analysis.duration - seconds) >= 1.0) {
+                if (analysisRequested.add(id)) {
+                    item.localConfiguration?.uri?.let { trackAnalyzer.requestIfPresent(id, it, seconds) }
+                }
+                delay(HAPTICS_IDLE_MS)
+                continue
+            }
+            val position = active.currentPosition / 1000.0
+            val pulse = BeatPulses.next(analysis.downbeats, analysis.beatInterval, position + 0.02)
+            if (pulse == null) {
+                delay(HAPTICS_IDLE_MS)
+                continue
+            }
+            val speed = active.playbackParameters.speed.coerceAtLeast(0.1f)
+            val wait = ((pulse.timeSeconds - position) * 1000 / speed).toLong()
+            if (wait > HAPTICS_STEP_MS) {
+                delay(HAPTICS_STEP_MS)
+                continue
+            }
+            delay(wait.coerceAtLeast(0))
+            if (active.isPlaying && active.currentMediaItem?.mediaId == id) {
+                val effect = VibrationEffect.createOneShot(
+                    if (pulse.strong) 35L else 20L,
+                    if (pulse.strong) 180 else 90,
+                )
+                vibrator.vibrate(effect, attributes)
+            }
+            delay(HAPTICS_STEP_MS)
         }
     }
 

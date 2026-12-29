@@ -279,6 +279,8 @@ object AppSettings {
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
     val skipSilence = MutableStateFlow(false)
     val trimEdgeSilence = MutableStateFlow(false)
+    val musicHaptics = MutableStateFlow(false)
+    val playerEffectsShortcut = MutableStateFlow(true)
     val stopWhenBackgrounded = MutableStateFlow(false)
     val playbackPitch = MutableStateFlow(0)
     val accentColor = MutableStateFlow<Int?>(null)
@@ -637,7 +639,7 @@ object AppSettings {
      * which is why it defaults off rather than being how [LyricsRepository]
      * always behaved.
      */
-    val prioritizeSyllableSync = MutableStateFlow(false)
+    val prioritizeSyllableSync = MutableStateFlow(true)
 
     /** User-issued credential required by api.paxsenix.org. */
     val paxSenixApiKey = MutableStateFlow("")
@@ -942,6 +944,8 @@ object AppSettings {
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         trimEdgeSilence.value = prefs.getBoolean(KEY_TRIM_EDGES, false)
+        musicHaptics.value = prefs.getBoolean(KEY_MUSIC_HAPTICS, false)
+        playerEffectsShortcut.value = prefs.getBoolean(KEY_EFFECTS_SHORTCUT, true)
         stopWhenBackgrounded.value = prefs.getBoolean(KEY_STOP_BACKGROUNDED, false)
         playbackPitch.value = prefs.getInt(KEY_PITCH, 0).coerceIn(-12, 12)
         accentColor.value = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null
@@ -1049,7 +1053,7 @@ object AppSettings {
         syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
-        prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
+        prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, true)
         paxSenixApiKey.value = prefs.getString(KEY_PAXSENIX_API_KEY, "").orEmpty()
         com.music.amber.data.lyrics.PaxSenix.setApiKey(paxSenixApiKey.value)
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
@@ -1321,6 +1325,16 @@ object AppSettings {
     fun setPlayAlongside(value: Boolean) {
         playAlongside.value = value
         prefs.edit().putBoolean(KEY_PLAY_ALONGSIDE, value).apply()
+    }
+
+    fun setMusicHaptics(value: Boolean) {
+        musicHaptics.value = value
+        prefs.edit().putBoolean(KEY_MUSIC_HAPTICS, value).apply()
+    }
+
+    fun setPlayerEffectsShortcut(value: Boolean) {
+        playerEffectsShortcut.value = value
+        prefs.edit().putBoolean(KEY_EFFECTS_SHORTCUT, value).apply()
     }
 
     fun setTrimEdgeSilence(value: Boolean) {
@@ -1699,7 +1713,7 @@ object AppSettings {
     fun resetLyricsSourceSettings() {
         setLyricsSources(LyricsSource.offered.toSet())
         setLyricsSourceOrder(LyricsSource.offered)
-        setPrioritizeSyllableSync(false)
+        setPrioritizeSyllableSync(true)
     }
 
     fun setAnimatedCanvas(value: Boolean) {
@@ -2250,6 +2264,8 @@ object AppSettings {
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_TRIM_EDGES = "trim_edge_silence"
+    private const val KEY_MUSIC_HAPTICS = "music_haptics"
+    private const val KEY_EFFECTS_SHORTCUT = "player_effects_shortcut"
     private const val KEY_STOP_BACKGROUNDED = "stop_when_backgrounded"
     private const val KEY_PITCH = "playback_pitch"
     private const val KEY_ACCENT = "accent_color"

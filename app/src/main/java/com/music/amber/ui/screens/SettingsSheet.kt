@@ -243,6 +243,8 @@ fun SettingsScreen(
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val trimEdgeSilence by AppSettings.trimEdgeSilence.collectAsStateWithLifecycle()
+    val musicHaptics by AppSettings.musicHaptics.collectAsStateWithLifecycle()
+    val effectsShortcut by AppSettings.playerEffectsShortcut.collectAsStateWithLifecycle()
     val stopWhenBackgrounded by AppSettings.stopWhenBackgrounded.collectAsStateWithLifecycle()
     val playbackSpeed by AppSettings.playbackSpeed.collectAsStateWithLifecycle()
     val playbackPitch by AppSettings.playbackPitch.collectAsStateWithLifecycle()
@@ -1092,6 +1094,26 @@ fun SettingsScreen(
                         steps = 23,
                     )
                 }
+            }
+            val musicHapticsTitle = stringResource(R.string.music_haptics)
+            row(musicHapticsTitle) {
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = musicHapticsTitle,
+                    subtitle = stringResource(R.string.music_haptics_subtitle),
+                    trailing = { IosSwitch(checked = musicHaptics, onCheckedChange = AppSettings::setMusicHaptics) },
+                    onClick = { AppSettings.setMusicHaptics(!musicHaptics) },
+                )
+            }
+            val effectsShortcutTitle = stringResource(R.string.effects_shortcut)
+            row(effectsShortcutTitle) {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = effectsShortcutTitle,
+                    subtitle = stringResource(R.string.effects_shortcut_subtitle),
+                    trailing = { IosSwitch(checked = effectsShortcut, onCheckedChange = AppSettings::setPlayerEffectsShortcut) },
+                    onClick = { AppSettings.setPlayerEffectsShortcut(!effectsShortcut) },
+                )
             }
             val resetAudioTitle = stringResource(R.string.reset_audio)
             row(resetAudioTitle) {

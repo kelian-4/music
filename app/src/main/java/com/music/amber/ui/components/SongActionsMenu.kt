@@ -173,6 +173,7 @@ fun SongActionsMenu(
     onLyricsOffset: (() -> Unit)? = null,
     onShowCredits: (() -> Unit)? = null,
     singModeOn: Boolean = false,
+    onAudioEffects: (() -> Unit)? = null,
     onToggleSingMode: (() -> Unit)? = null,
     /**
      * Opens the Automix mix popup on the next transition. Null hides the row —
@@ -288,6 +289,16 @@ fun SongActionsMenu(
                     onClick = it,
                 )
             }
+        }
+
+        onAudioEffects?.let {
+            if (startsGroup()) IosMenuSeparator()
+            ActionRow(
+                icon = SfIcons.MusicNote,
+                label = stringResource(R.string.speed_and_pitch),
+                accent = palette.accent,
+                onClick = it,
+            )
         }
 
         // The account's rows, or for a local file or download the offline

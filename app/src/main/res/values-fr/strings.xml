@@ -1511,4 +1511,9 @@
     <string name="show_music_videos_subtitle">Affiche la vidéo à la place de la pochette. Désactivé à chaque lancement.</string>
     <string name="videos_over_cellular">Lire les clips en données mobiles</string>
     <string name="accent_color">Couleur d’accent</string>
+    <string name="speed_and_pitch">Vitesse et tonalité</string>
+    <string name="music_haptics">Music Haptics</string>
+    <string name="music_haptics_subtitle">Vibre sur les temps des morceaux analysés</string>
+    <string name="effects_shortcut">Effets dans le lecteur</string>
+    <string name="effects_shortcut_subtitle">Ajoute vitesse et tonalité au menu du lecteur</string>
 </resources>

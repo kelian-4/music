@@ -1385,4 +1385,9 @@
     <string name="show_music_videos_subtitle">Plays the video over the cover. Off at every launch.</string>
     <string name="videos_over_cellular">Play music videos over cellular</string>
     <string name="accent_color">Accent color</string>
+    <string name="speed_and_pitch">Speed and pitch</string>
+    <string name="music_haptics">Music haptics</string>
+    <string name="music_haptics_subtitle">Vibrates on the beat of analysed tracks</string>
+    <string name="effects_shortcut">Show effects in player</string>
+    <string name="effects_shortcut_subtitle">Adds speed and pitch to the player menu</string>
 </resources>

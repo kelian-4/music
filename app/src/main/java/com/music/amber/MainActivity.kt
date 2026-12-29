@@ -1,5 +1,6 @@
 package com.music.amber
 
+import com.music.amber.ui.components.AudioEffectsDialog
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
 import android.app.Activity
@@ -1086,6 +1087,10 @@ private fun AmberApp(
         if (topDetail?.browseId == com.music.amber.data.smb.SmbConfig.BROWSE_ID) {
             viewModel.reloadLocalDetail(com.music.amber.data.smb.SmbConfig.BROWSE_ID)
         }
+    }
+    var showAudioEffects by remember { mutableStateOf(false) }
+    if (showAudioEffects) {
+        AudioEffectsDialog(onDismiss = { showAudioEffects = false })
     }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
@@ -4510,6 +4515,14 @@ private fun AmberApp(
                 song = song,
                 signedIn = signedIn,
                 singModeOn = singModeOn,
+                onAudioEffects = if (fromPlayer && AppSettings.playerEffectsShortcut.value) {
+                    {
+                        songActions = null
+                        showAudioEffects = true
+                    }
+                } else {
+                    null
+                },
                 onToggleSingMode = if (fromPlayer) {
                     {
                         AppSettings.setSingMode(!singModeOn)
