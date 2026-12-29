@@ -1,5 +1,6 @@
 package com.music.amber.playback
 
+import androidx.media3.common.PlaybackParameters
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -189,7 +190,7 @@ import java.util.Locale
 import java.util.UUID
 
 
-private const val NON_MUSIC_POLL_MS = 500L
+private const val SKIP_POLL_MS = 500L
 
 /** Session command used by both the player UI and the media notification. */
 const val ACTION_TOGGLE_AUTOPLAY = "com.music.amber.action.TOGGLE_AUTOPLAY"
@@ -1749,7 +1750,8 @@ class PlaybackService : MediaLibraryService() {
         applySettings(sparePlayer)
         observeSettings()
         observePlayAlongside()
-        observeNonMusicSkipping()
+        observeSkipping()
+        observePitch()
         observeScrobbling()
         watchSleepTimer()
         val restored = if (PartyPersonalQueueStash.hasStash()) {
@@ -6872,6 +6874,7 @@ class PlaybackService : MediaLibraryService() {
     private fun applySettings(player: ExoPlayer) {
         player.skipSilenceEnabled = AppSettings.skipSilence.value
         player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        applyPitch(player)
         // Restore persisted shuffle and repeat states on startup. Assign both
         // values: Android can destroy and recreate the service while retaining
         // this process, so QueueShuffle's process-wide object may still hold
@@ -7230,28 +7233,66 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun observeNonMusicSkipping() {
+    private fun observePitch() {
         scope.launch {
-            AppSettings.skipNonMusic.collectLatest { on ->
-                if (!on) return@collectLatest
-                val known = HashMap<String, List<NonMusicRange>>()
-                var failedId: String? = null
-                while (true) {
-                    delay(NON_MUSIC_POLL_MS)
-                    val active = player ?: continue
-                    val id = active.currentMediaItem?.mediaId ?: continue
-                    if (!active.isPlaying || !NonMusicSegments.isVideoId(id)) continue
-                    if (ListenTogether.state.value.inParty || crossfade?.isTransitioning() == true) continue
-                    val ranges = known[id] ?: run {
-                        if (failedId == id) return@run null
-                        val fetched = NonMusicSegments.fetch(id)
-                        if (fetched == null) failedId = id else known[id] = fetched
-                        null
-                    } ?: continue
-                    val target = NonMusicSegments.skipTarget(ranges, active.currentPosition, active.duration)
-                    if (target != null) active.seekTo(target)
+            AppSettings.playbackPitch.collect { eachPlayer { applyPitch(it) } }
+        }
+    }
+
+    private fun applyPitch(target: ExoPlayer) {
+        val pitch = 2f.pow(AppSettings.playbackPitch.value / 12f)
+        val current = target.playbackParameters
+        if (current.pitch != pitch) target.playbackParameters = PlaybackParameters(current.speed, pitch)
+    }
+
+    private fun observeSkipping() {
+        scope.launch {
+            combine(AppSettings.skipNonMusic, AppSettings.trimEdgeSilence, ::Pair)
+                .collectLatest { (nonMusic, edges) ->
+                    if (nonMusic || edges) skipWhilePlaying(nonMusic, edges)
+                }
+        }
+    }
+
+    private suspend fun skipWhilePlaying(nonMusic: Boolean, edges: Boolean) {
+        val known = HashMap<String, List<NonMusicRange>>()
+        val analysisRequested = HashSet<String>()
+        var failedId: String? = null
+        while (true) {
+            delay(SKIP_POLL_MS)
+            val active = player ?: continue
+            val item = active.currentMediaItem ?: continue
+            val id = item.mediaId
+            val duration = active.duration
+            if (!active.isPlaying || duration <= 0) continue
+            if (ListenTogether.state.value.inParty || crossfade?.isTransitioning() == true) continue
+            var target: Long? = null
+            if (edges) {
+                val analysis = trackAnalyzer.analysisFor(id)
+                if (abs(analysis.duration - duration / 1000.0) < 1.0) {
+                    target = EdgeSilence.skipTarget(
+                        analysis.audibleStartTime,
+                        analysis.contentEndTime,
+                        active.currentPosition,
+                        duration,
+                    )
+                } else if (analysisRequested.add(id)) {
+                    item.localConfiguration?.uri?.let { uri ->
+                        trackAnalyzer.requestIfPresent(id, uri, duration / 1000.0)
+                    }
                 }
             }
+            if (target == null && nonMusic && NonMusicSegments.isVideoId(id)) {
+                val ranges = known[id]
+                if (ranges != null) {
+                    target = NonMusicSegments.skipTarget(ranges, active.currentPosition, duration)
+                } else if (failedId != id) {
+                    val fetched = NonMusicSegments.fetch(id)
+                    if (fetched == null) failedId = id else known[id] = fetched
+                    continue
+                }
+            }
+            if (target != null) active.seekTo(target)
         }
     }
 

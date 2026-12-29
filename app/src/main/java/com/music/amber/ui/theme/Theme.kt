@@ -1,5 +1,7 @@
 package com.music.amber.ui.theme
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +23,25 @@ import com.music.amber.R
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
+
+val DefaultAccent = Color(0xFF007AFF)
+
+val AccentPresets = listOf(
+    DefaultAccent,
+    Color(0xFFAF52DE),
+    Color(0xFFFF2D55),
+    Color(0xFFFF3B30),
+    Color(0xFFFF9500),
+    Color(0xFFFFCC00),
+    Color(0xFF34C759),
+    Color(0xFF30B0C7),
+)
+
+private fun readableAccent(color: Color, darkTheme: Boolean): Color = when {
+    darkTheme && color.luminance() < 0.12f -> lerp(color, Color.White, 0.4f)
+    !darkTheme && color.luminance() > 0.45f -> lerp(color, Color.Black, 0.3f)
+    else -> color
+}
 
 private val DarkColors = darkColorScheme(
     primary = Color.White,
@@ -114,10 +135,15 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 @Composable
 fun AmberTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    accent: Int? = null,
     content: @Composable () -> Unit,
 ) {
+    val primary = readableAccent(accent?.let { Color(it) } ?: DefaultAccent, darkTheme)
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = (if (darkTheme) DarkColors else LightColors).copy(
+            primary = primary,
+            onPrimary = if (primary.luminance() > 0.4f) Color.Black else Color.White,
+        ),
         typography = AmberTypography,
         content = content,
     )

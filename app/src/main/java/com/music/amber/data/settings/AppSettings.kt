@@ -278,6 +278,10 @@ object AppSettings {
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
     val skipSilence = MutableStateFlow(false)
+    val trimEdgeSilence = MutableStateFlow(false)
+    val stopWhenBackgrounded = MutableStateFlow(false)
+    val playbackPitch = MutableStateFlow(0)
+    val accentColor = MutableStateFlow<Int?>(null)
     val skipNonMusic = MutableStateFlow(false)
     val playAlongside = MutableStateFlow(false)
 
@@ -937,6 +941,11 @@ object AppSettings {
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
+        trimEdgeSilence.value = prefs.getBoolean(KEY_TRIM_EDGES, false)
+        stopWhenBackgrounded.value = prefs.getBoolean(KEY_STOP_BACKGROUNDED, false)
+        playbackPitch.value = prefs.getInt(KEY_PITCH, 0).coerceIn(-12, 12)
+        accentColor.value = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null
+        MusicVideoGate.cellular = prefs.getBoolean(KEY_VIDEOS_CELLULAR, false)
         skipNonMusic.value = prefs.getBoolean(KEY_SKIP_NON_MUSIC, false)
         playAlongside.value = prefs.getBoolean(KEY_PLAY_ALONGSIDE, false)
         outputPcmMode.value = runCatching {
@@ -1312,6 +1321,39 @@ object AppSettings {
     fun setPlayAlongside(value: Boolean) {
         playAlongside.value = value
         prefs.edit().putBoolean(KEY_PLAY_ALONGSIDE, value).apply()
+    }
+
+    fun setTrimEdgeSilence(value: Boolean) {
+        trimEdgeSilence.value = value
+        prefs.edit().putBoolean(KEY_TRIM_EDGES, value).apply()
+    }
+
+    fun setStopWhenBackgrounded(value: Boolean) {
+        stopWhenBackgrounded.value = value
+        prefs.edit().putBoolean(KEY_STOP_BACKGROUNDED, value).apply()
+    }
+
+    fun setPlaybackPitch(value: Int) {
+        playbackPitch.value = value.coerceIn(-12, 12)
+        prefs.edit().putInt(KEY_PITCH, playbackPitch.value).apply()
+    }
+
+    fun setAccentColor(value: Int?) {
+        accentColor.value = value
+        val editor = prefs.edit()
+        if (value == null) editor.remove(KEY_ACCENT) else editor.putInt(KEY_ACCENT, value)
+        editor.apply()
+    }
+
+    fun setVideosOverCellular(value: Boolean) {
+        MusicVideoGate.cellular = value
+        prefs.edit().putBoolean(KEY_VIDEOS_CELLULAR, value).apply()
+    }
+
+    fun resetSound() {
+        setPlaybackSpeed(1f)
+        setPlaybackPitch(0)
+        setSingMode(false)
     }
 
     fun setDolbyAtmos(value: Boolean) {
@@ -2207,6 +2249,11 @@ object AppSettings {
     private const val KEY_PHRASE_BARS = "automix_phrase_bars"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
+    private const val KEY_TRIM_EDGES = "trim_edge_silence"
+    private const val KEY_STOP_BACKGROUNDED = "stop_when_backgrounded"
+    private const val KEY_PITCH = "playback_pitch"
+    private const val KEY_ACCENT = "accent_color"
+    private const val KEY_VIDEOS_CELLULAR = "videos_over_cellular"
     private const val KEY_SKIP_NON_MUSIC = "skip_non_music"
     private const val KEY_PLAY_ALONGSIDE = "play_alongside"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"

@@ -1498,4 +1498,17 @@
     <string name="skip_non_music_subtitle">Les segments viennent de SponsorBlock, qui reçoit l’identifiant de la vidéo</string>
     <string name="play_alongside">Lire avec les autres apps</string>
     <string name="play_alongside_subtitle">Continuer la lecture quand une autre app émet du son</string>
+    <string name="trim_edges">Rogner le silence au début et à la fin</string>
+    <string name="trim_edges_subtitle">Demande l’analyse du morceau, donc pas toujours appliqué aux premières secondes</string>
+    <string name="stop_backgrounded">Arrêter en arrière-plan</string>
+    <string name="stop_backgrounded_subtitle">Mettre en pause quand on quitte l’app</string>
+    <string name="playback_speed">Vitesse de lecture</string>
+    <string name="playback_speed_subtitle">De la moitié au double</string>
+    <string name="playback_pitch">Tonalité</string>
+    <string name="playback_pitch_subtitle">Demi-tons</string>
+    <string name="reset_audio">Réinitialiser les réglages audio</string>
+    <string name="show_music_videos">Afficher les clips</string>
+    <string name="show_music_videos_subtitle">Affiche la vidéo à la place de la pochette. Désactivé à chaque lancement.</string>
+    <string name="videos_over_cellular">Lire les clips en données mobiles</string>
+    <string name="accent_color">Couleur d’accent</string>
 </resources>

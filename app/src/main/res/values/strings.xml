@@ -1372,4 +1372,17 @@
     <string name="skip_non_music_subtitle">Segments come from SponsorBlock, which receives the video identifier</string>
     <string name="play_alongside">Play alongside other apps</string>
     <string name="play_alongside_subtitle">Keep playing when another app plays audio</string>
+    <string name="trim_edges">Trim silence at start and end</string>
+    <string name="trim_edges_subtitle">Needs the track to be analysed, so it may not apply to the first seconds of a new song</string>
+    <string name="stop_backgrounded">Stop when backgrounded</string>
+    <string name="stop_backgrounded_subtitle">Pause playback when you leave the app</string>
+    <string name="playback_speed">Playback speed</string>
+    <string name="playback_speed_subtitle">From half to double speed</string>
+    <string name="playback_pitch">Pitch</string>
+    <string name="playback_pitch_subtitle">Semitones</string>
+    <string name="reset_audio">Reset audio settings</string>
+    <string name="show_music_videos">Show music videos</string>
+    <string name="show_music_videos_subtitle">Plays the video over the cover. Off at every launch.</string>
+    <string name="videos_over_cellular">Play music videos over cellular</string>
+    <string name="accent_color">Accent color</string>
 </resources>

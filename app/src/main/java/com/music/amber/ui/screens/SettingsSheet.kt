@@ -1,5 +1,6 @@
 package com.music.amber.ui.screens
 
+import com.music.amber.data.settings.MusicVideoGate
 import com.music.amber.playback.audio.ClarityPreset
 import com.music.amber.playback.audio.SoundSettings
 import com.music.amber.ui.icons.SfIcons
@@ -241,6 +242,11 @@ fun SettingsScreen(
     val phraseBars by AppSettings.automixPhraseBars.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
+    val trimEdgeSilence by AppSettings.trimEdgeSilence.collectAsStateWithLifecycle()
+    val stopWhenBackgrounded by AppSettings.stopWhenBackgrounded.collectAsStateWithLifecycle()
+    val playbackSpeed by AppSettings.playbackSpeed.collectAsStateWithLifecycle()
+    val playbackPitch by AppSettings.playbackPitch.collectAsStateWithLifecycle()
+    val accentColor by AppSettings.accentColor.collectAsStateWithLifecycle()
     val skipNonMusic by AppSettings.skipNonMusic.collectAsStateWithLifecycle()
     val playAlongside by AppSettings.playAlongside.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
@@ -1037,6 +1043,64 @@ fun SettingsScreen(
                     onClick = { AppSettings.setPlayAlongside(!playAlongside) },
                 )
             }
+            val trimEdgesTitle = stringResource(R.string.trim_edges)
+            row(trimEdgesTitle) {
+                SettingsRow(
+                    icon = SfIcons.VolumeOff,
+                    title = trimEdgesTitle,
+                    subtitle = stringResource(R.string.trim_edges_subtitle),
+                    trailing = { IosSwitch(checked = trimEdgeSilence, onCheckedChange = AppSettings::setTrimEdgeSilence) },
+                    onClick = { (AppSettings::setTrimEdgeSilence)(!trimEdgeSilence) },
+                )
+            }
+            val stopBackgroundedTitle = stringResource(R.string.stop_backgrounded)
+            row(stopBackgroundedTitle) {
+                SettingsRow(
+                    icon = SfIcons.VolumeOff,
+                    title = stopBackgroundedTitle,
+                    subtitle = stringResource(R.string.stop_backgrounded_subtitle),
+                    trailing = { IosSwitch(checked = stopWhenBackgrounded, onCheckedChange = AppSettings::setStopWhenBackgrounded) },
+                    onClick = { (AppSettings::setStopWhenBackgrounded)(!stopWhenBackgrounded) },
+                )
+            }
+            val speedTitle = stringResource(R.string.playback_speed)
+            row(speedTitle, "tempo") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SliderRow(
+                        icon = SfIcons.Waves,
+                        title = speedTitle,
+                        subtitle = stringResource(R.string.playback_speed_subtitle),
+                        value = "${playbackSpeed}\u00d7",
+                        sliderValue = playbackSpeed,
+                        onSliderValue = { AppSettings.setPlaybackSpeed((it * 4).roundToInt() / 4f) },
+                        valueRange = 0.5f..2f,
+                        steps = 5,
+                    )
+                }
+            }
+            val pitchTitle = stringResource(R.string.playback_pitch)
+            row(pitchTitle) {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SliderRow(
+                        icon = SfIcons.MusicNote,
+                        title = pitchTitle,
+                        subtitle = stringResource(R.string.playback_pitch_subtitle),
+                        value = if (playbackPitch > 0) "+$playbackPitch" else "$playbackPitch",
+                        sliderValue = playbackPitch.toFloat(),
+                        onSliderValue = { AppSettings.setPlaybackPitch(it.roundToInt()) },
+                        valueRange = -12f..12f,
+                        steps = 23,
+                    )
+                }
+            }
+            val resetAudioTitle = stringResource(R.string.reset_audio)
+            row(resetAudioTitle) {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = resetAudioTitle,
+                    onClick = { AppSettings.resetSound() },
+                )
+            }
             val soundModeTitle = stringResource(R.string.sound_mode)
             row(soundModeTitle, "clarity", "enhanced", "transparent") {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1209,6 +1273,38 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+            val showVideosTitle = stringResource(R.string.show_music_videos)
+            row(showVideosTitle, "video") {
+                Column {
+                    SettingsRow(
+                        icon = SfIcons.Video,
+                        title = showVideosTitle,
+                        subtitle = stringResource(R.string.show_music_videos_subtitle),
+                        trailing = { IosSwitch(checked = MusicVideoGate.show, onCheckedChange = { MusicVideoGate.show = it }) },
+                        onClick = { MusicVideoGate.show = !MusicVideoGate.show },
+                    )
+                    if (MusicVideoGate.show) {
+                        SettingsRow(
+                            icon = SfIcons.Video,
+                            title = stringResource(R.string.videos_over_cellular),
+                            trailing = {
+                                IosSwitch(
+                                    checked = MusicVideoGate.cellular,
+                                    onCheckedChange = AppSettings::setVideosOverCellular,
+                                )
+                            },
+                            onClick = { AppSettings.setVideosOverCellular(!MusicVideoGate.cellular) },
+                        )
+                    }
+                }
+            }
+            val accentTitle = stringResource(R.string.accent_color)
+            row(accentTitle, "color") {
+                Column {
+                    SettingsRow(icon = Icons.Rounded.Brightness4, title = accentTitle)
+                    AccentColorPicker(accentColor)
+                }
+            }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)

@@ -1,5 +1,8 @@
 package com.music.amber
 
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import android.app.Activity
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -422,7 +425,8 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            AmberTheme(darkTheme = darkTheme) {
+            val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
+            AmberTheme(darkTheme = darkTheme, accent = accent) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for Amber, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -1089,6 +1093,12 @@ private fun AmberApp(
     DisposableEffect(controller) {
         MusicVideoEngine.attach(controller)
         onDispose { MusicVideoEngine.attach(null) }
+    }
+    val host = LocalContext.current as? Activity
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (AppSettings.stopWhenBackgrounded.value && host?.isChangingConfigurations != true) {
+            controller?.pause()
+        }
     }
     // A resume in a party is performed on the instant the server schedules, not
     // when it was pressed, and nothing about the player moves in between — so
