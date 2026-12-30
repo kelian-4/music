@@ -16,19 +16,9 @@ struct SettingsView: View {
   @State private var searchFocused = false
   @State private var showLibraryTransfer = false
   @State private var newReleases = NewReleaseNotifier.shared.enabled
-  var effectsOnly = false
   var onClose: (() -> Void)? = nil
 
   private var groups: [SettingsCardGroup] {
-    if effectsOnly {
-      return ([
-        SettingsCardGroup(id: "effects-shortcut", title: "Player", controls: [.effectsShortcut]),
-        SettingsCardGroup(id: "effects-playback", title: "Speed & pitch", controls: [.speed, .pitch]),
-        SettingsCardGroup(id: "effects-voice", title: nil, controls: AudioEffectOption.all.map(SettingsControl.effect)),
-        SettingsCardGroup(id: "effects-reset", title: nil, controls: [.resetAudio]),
-      ])
-        .compactMap { $0.filtered(by: query) }
-    }
     let sections = AmberSettingsSection.visible.flatMap { section in
       sectionGroups(section).compactMap { group in
         SettingsCardGroup(id: group.id, title: section.title, controls: group.controls)
@@ -39,7 +29,7 @@ struct SettingsView: View {
   }
 
   private var browsing: Bool {
-    !effectsOnly && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
   private func sectionGroups(_ section: AmberSettingsSection) -> [SettingsCardGroup] {
@@ -51,11 +41,10 @@ struct SettingsView: View {
       + (app.settings.syncedLyrics ? [.lyricsBlur, .lyricsSources] : [])
       + [.hideVolumeBar]
     let playback: [SettingsControl] =
-      (UIDevice.current.userInterfaceIdiom == .pad ? [.autoplay] : [.autoplay, .musicHaptics])
-      + [.swipeToNext]
+      [.autoplay, .swipeToNext]
     switch section {
     case .sources: return [SettingsCardGroup(id: "quality", title: nil, controls: [.sources])]
-    case .audioQuality: return [SettingsCardGroup(id: "musicplay", title: nil, controls: [.audioEffects])]
+    case .audioQuality: return [SettingsCardGroup(id: "musicplay", title: nil, controls: AudioEffectOption.all.map(SettingsControl.effect) + [.effectsShortcut])]
     case .playback: return [SettingsCardGroup(id: "playback", title: nil, controls: playback)]
     case .downloads:
       return [
@@ -94,7 +83,7 @@ struct SettingsView: View {
           Toggle(isOn: $newReleases) {
             VStack(alignment: .leading, spacing: 2) {
               Text("New Release Notifications")
-              Text("Get notified when an artist you follow releases something new. Checked on Wi-Fi only")
+              Text("Get notified when an artist you follow releases something new.")
                 .font(.footnote).foregroundStyle(.secondary)
             }
           }
@@ -124,7 +113,7 @@ struct SettingsView: View {
 
   private var matchingExtras: [AmberSettingsSection] {
     let words = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-    guard !effectsOnly, !words.isEmpty else { return [] }
+    guard !words.isEmpty else { return [] }
     return AmberSettingsSection.visible.filter { $0.extraKeywords.contains(words) }
   }
 
@@ -146,7 +135,7 @@ struct SettingsView: View {
   var body: some View {
     Form {
       NativeSearchBar(text: $query, focus: $searchFocused,
-        placeholder: effectsOnly ? "Search audio effects" : "Search settings")
+        placeholder: "Search settings")
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
         .listRowBackground(Color.clear)
       if browsing {
@@ -158,16 +147,14 @@ struct SettingsView: View {
       }
     }
     .scrollDismissesKeyboard(.interactively)
-    .navigationTitle(effectsOnly ? "Audio effects" : "Settings").navigationBarTitleDisplayMode(.large)
+    .navigationTitle("Settings").navigationBarTitleDisplayMode(.large)
     .navigationDestination(isPresented: $showLibraryTransfer) { LibraryTransferSettingsView() }
     .toolbar {
-      if !effectsOnly {
-        ToolbarItem(placement: .confirmationAction) {
-          Button("Done") {
-            app.save()
-            if let onClose { onClose() }
-            else { dismiss() }
-          }
+      ToolbarItem(placement: .confirmationAction) {
+        Button("Done") {
+          app.save()
+          if let onClose { onClose() }
+          else { dismiss() }
         }
       }
     }
@@ -228,20 +215,10 @@ struct SettingsView: View {
         }.buttonStyle(.plain).accessibilityIdentifier("settings-" + control.id)
       case .lyricsSources:
         navigationRow(control) { LyricsSourcesSettingsView() }
-      case .musicHaptics:
-        navigationRow(control) { MusicHapticsSettingsView() }
-      case .audioEffects:
-        navigationRow(control) { SettingsView(showLogin: $showLogin, effectsOnly: true) }
       case .effectsShortcut:
         settingsToggle(control, value: Binding(
           get: { app.settings.showsPlayerEffects },
           set: { app.settings.playerEffectsButton = $0; app.save() }))
-      case .resetAudio:
-        Button { player.resetSound() } label: {
-          SettingsCardLabel(control: control)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityIdentifier("settings-" + control.id)
       case .lyricsBlur:
         settingsToggle(
           control,
@@ -268,19 +245,6 @@ struct SettingsView: View {
             set: { enabled in
               if player.effects.contains(effect.id) != enabled { player.toggleEffect(effect.id) }
             }))
-      case .speed:
-        settingsSlider(
-          control,
-          value: Binding(
-            get: { Double(player.speed) }, set: { player.speed = Float($0) }),
-          range: 0.5...2, step: 0.25, label: "\(player.speed)×")
-      case .pitch:
-        settingsSlider(
-          control,
-          value: Binding(
-            get: { Double(player.pitch) }, set: { player.pitch = Int($0.rounded()) }),
-          range: -12...12, step: 1,
-          label: player.pitch > 0 ? "+\(player.pitch)" : "\(player.pitch)")
       case .theme:
         VStack(alignment: .leading, spacing: 10) {
           SettingsCardLabel(control: control)
@@ -506,8 +470,8 @@ private struct SettingsCardGroup: Identifiable {
 }
 
 private enum SettingsControl: Hashable, Identifiable {
-  case account, sources, autoplay, musicHaptics, speed, pitch, theme, accentColor, reduceAnimation, reduceBlur
-  case audioEffects, effectsShortcut, resetAudio, libraryTransfer
+  case account, sources, autoplay, theme, accentColor, reduceAnimation, reduceBlur
+  case effectsShortcut, libraryTransfer
   case fullBleedArtwork, animatedCanvas, canvasOverCellular, syncedLyrics, lyricsBlur, lyricsSources
   case downloads, clearCache, replay, swipeToNext, hideVolumeBar, showNerdStats, wifiOnlyDownloads
   case effect(AudioEffectOption)
@@ -521,12 +485,7 @@ private enum SettingsControl: Hashable, Identifiable {
     case .account: "Account & Integrations"
     case .sources: "Sources"
     case .autoplay: "Autoplay"
-    case .musicHaptics: "Music Haptics"
-    case .audioEffects: "Audio effects"
-    case .effectsShortcut: "Show effects in player"
-    case .resetAudio: "Reset audio settings"
-    case .speed: "Playback Speed"
-    case .pitch: "Pitch"
+    case .effectsShortcut: "Karaoke button in player"
     case .theme: "Theme"
     case .accentColor: "Accent color"
     case .reduceAnimation: "Reduce Animation"
@@ -552,10 +511,7 @@ private enum SettingsControl: Hashable, Identifiable {
     switch self {
     case .sources: "YouTube Music and local files"
     case .autoplay: "Continue with related songs when the queue ends"
-    case .musicHaptics: "Feel the rhythm through tactile feedback"
-    case .audioEffects: "Karaoke, speed & pitch"
-    case .effectsShortcut: "Shows the Audio shortcut in the player. Your audio settings stay active."
-    case .pitch: "Semitones"
+    case .effectsShortcut: "Turns karaoke on or off straight from the player."
     case .reduceAnimation: "Freezes the main player's gradient instead of drifting"
     case .reduceBlur: "Reduces blur in the player and lyrics"
     case .fullBleedArtwork: "Runs the cover to the edges of the player instead of a square sleeve"
@@ -573,10 +529,7 @@ private enum SettingsControl: Hashable, Identifiable {
     switch self {
     case .account: "YouTube Music sign in login account ListenBrainz scrobble token"
     case .libraryTransfer: "library bibliothèque import export backup sauvegarde restore restaurer Apple Music JSON playlists"
-    case .speed: "vitesse tempo"
-    case .pitch: "tonalité hauteur"
-    case .musicHaptics: "haptics musique tactile vibration rhythm rythme"
-    case .audioEffects, .effectsShortcut, .resetAudio:
+    case .effectsShortcut:
       "MusicPlay audio effects effets vitesse tempo pitch tonalité hauteur "
         + AudioEffectOption.all.map(\.label).joined(separator: " ")
     case .theme: "dark mode light mode system"
@@ -598,12 +551,9 @@ private enum SettingsControl: Hashable, Identifiable {
     case .account: "person.crop.circle"
     case .sources: "antenna.radiowaves.left.and.right"
     case .autoplay: "infinity"
-    case .audioEffects, .effectsShortcut, .effect: "waveform.path"
-    case .resetAudio: "arrow.counterclockwise"
-    case .speed: "speedometer"
-    case .pitch: "music.note"
+    case .effectsShortcut, .effect: "waveform.path"
     case .theme: "circle.lefthalf.filled"
-    case .accentColor, .musicHaptics, .libraryTransfer: nil
+    case .accentColor, .libraryTransfer: nil
     case .reduceAnimation: "figure.walk.motion"
     case .reduceBlur, .lyricsBlur: "circle.dotted"
     case .fullBleedArtwork: "arrow.up.left.and.arrow.down.right"
@@ -655,11 +605,7 @@ private struct SettingsCardLabel: View {
     case .account: .person
     case .sources: .sources
     case .autoplay: .swipe
-    case .musicHaptics: .haptics
-    case .audioEffects, .effectsShortcut, .effect: .equalizer
-    case .resetAudio: .dontRepeat
-    case .speed: .speed
-    case .pitch: .musicOnly
+    case .effectsShortcut, .effect: .equalizer
     case .theme: .theme
     case .accentColor: .accent
     case .reduceAnimation: .reduceMotion

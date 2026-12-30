@@ -13,17 +13,29 @@ struct AmberActivitiesBundle: WidgetBundle {
 
 private struct GlassActivityBackground: ViewModifier {
   @Environment(\.colorScheme) private var scheme
-  @Environment(\.showsWidgetContainerBackground) private var showsContainer
 
   func body(content: Content) -> some View {
     content
-      .activityBackgroundTint(showsContainer ? Color.clear : nil)
+      .activityBackgroundTint(nil)
       .activitySystemActionForegroundColor(.primary)
   }
 }
 
 private extension View {
   func glassActivityBackground() -> some View { modifier(GlassActivityBackground()) }
+}
+
+private struct AmberLogo: View {
+  var side: CGFloat = 20
+
+  var body: some View {
+    Image("AmberLogo")
+      .resizable()
+      .scaledToFit()
+      .frame(width: side, height: side)
+      .clipShape(.rect(cornerRadius: side * 0.23, style: .continuous))
+      .accessibilityLabel("Amber")
+  }
 }
 
 private struct CompactProgress: View {
@@ -51,7 +63,8 @@ private struct MiniPlayer: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 6) {
-        Image(systemName: state.isPlaying ? "waveform" : "pause.fill")
+        AmberLogo()
+        if !state.isPlaying { Image(systemName: "pause.fill") }
         Text(state.title + " · " + state.artist).lineLimit(1)
         Spacer(minLength: 0)
       }
@@ -135,8 +148,7 @@ struct LyricsLiveActivity: Widget {
           CompactProgress(state: context.state)
         }
       } compactLeading: {
-        Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
-          .foregroundStyle(Color(red: 0.98, green: 0.18, blue: 0.28))
+        AmberLogo()
       } compactTrailing: {
         CompactProgress(state: context.state)
       } minimal: {
@@ -153,8 +165,7 @@ struct DownloadsLiveActivity: Widget {
     ActivityConfiguration(for: DownloadsActivityAttributes.self) { context in
       VStack(alignment: .leading, spacing: 10) {
         HStack {
-          Image(systemName: context.state.finished ? "checkmark.circle.fill" : "arrow.down.circle.fill")
-            .font(.title3)
+          AmberLogo(side: 24)
           Text(context.state.finished ? "Downloads finished" : "Downloading").font(.headline)
           Spacer()
           Text("\(context.state.completed) of \(context.state.total)").font(.subheadline).foregroundStyle(.secondary)
@@ -190,8 +201,7 @@ struct DownloadsLiveActivity: Widget {
             .frame(width: 26, height: 26)
         }
       } compactLeading: {
-        Image(systemName: context.state.finished ? "checkmark.circle.fill" : "arrow.down.circle.fill")
-          .foregroundStyle(Color(red: 0.98, green: 0.18, blue: 0.28))
+        AmberLogo()
       } compactTrailing: {
         Text("\(Int(context.state.fraction * 100))%").font(.caption2).monospacedDigit()
       } minimal: {

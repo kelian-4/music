@@ -1,3 +1,4 @@
+import CoreImage
 import Photos
 import SwiftUI
 import UIKit
@@ -17,60 +18,74 @@ private struct LyricShareCard: View {
   let title: String
   let artist: String
   let wash: Color
-  let accent: Color
   let artwork: UIImage?
+  let backdrop: UIImage?
   let storyFormat: Bool
 
   private var fontSize: CGFloat {
     switch lines.reduce(0, { $0 + ($1.isGap ? 0 : $1.text.count) }) {
-    case ..<80: 36
-    case ..<160: 32
-    default: 28
+    case ..<100: 34
+    case ..<170: 30
+    default: 26
     }
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: storyFormat ? 22 : 18) {
-      HStack(spacing: 12) {
-        cover(side: 56, radius: 10)
+    card
+      .padding(.horizontal, 46)
+      .padding(.vertical, 90)
+      .frame(width: 540, height: storyFormat ? 960 : nil)
+      .background { backdropLayer }
+      .clipped()
+  }
+
+  private var card: some View {
+    VStack(alignment: .leading, spacing: 28) {
+      VStack(alignment: .leading, spacing: 14) {
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+          Text(line.isGap ? "…" : line.text)
+            .font(.system(size: fontSize, weight: .bold))
+            .foregroundStyle(.white.opacity(line.isGap ? 0.4 : 1))
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      HStack(spacing: 18) {
+        cover
         VStack(alignment: .leading, spacing: 2) {
-          Text(title).font(.headline).foregroundStyle(.white).lineLimit(1)
-          Text(artist).font(.subheadline).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+          Text(title).font(.system(size: 23, weight: .bold)).foregroundStyle(.white).lineLimit(2)
+          Text(artist).font(.system(size: 22)).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
+          HStack(spacing: 6) {
+            Image("AmberLogo").resizable().scaledToFit().frame(width: 18, height: 18)
+              .clipShape(.rect(cornerRadius: 4, style: .continuous))
+            Text(verbatim: "Amber").font(.system(size: 20, weight: .medium))
+          }
+          .foregroundStyle(.white.opacity(0.6))
         }
         Spacer(minLength: 0)
       }
-      VStack(alignment: .leading, spacing: 10) {
-        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-          if line.isGap {
-            Text("(…)").font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.4))
-          } else {
-            Text(line.text)
-              .font(.system(size: fontSize, weight: .semibold))
-              .foregroundStyle(.white)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-        }
-      }
-      Spacer(minLength: 0)
-      HStack {
-        Text(verbatim: "Amber").font(.caption.weight(.semibold))
-        Spacer(minLength: 8)
-        Text(artist).font(.caption).lineLimit(1)
-      }
-      .foregroundStyle(.white.opacity(0.55))
     }
-    .padding(28)
-    .frame(width: 540, height: storyFormat ? 960 : nil, alignment: .topLeading)
+    .padding(24)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .background {
       ZStack {
-        wash
-        LinearGradient(colors: [accent.opacity(0.38), wash, .black.opacity(0.86)],
-          startPoint: .topLeading, endPoint: .bottomTrailing)
+        wash.opacity(0.55)
+        Color.black.opacity(0.35)
       }
+    }
+    .clipShape(.rect(cornerRadius: 20, style: .continuous))
+  }
+
+  private var backdropLayer: some View {
+    ZStack {
+      wash
+      if let backdrop {
+        Image(uiImage: backdrop).resizable().scaledToFill()
+      }
+      Color.black.opacity(0.25)
     }
   }
 
-  @ViewBuilder private func cover(side: CGFloat, radius: CGFloat) -> some View {
+  private var cover: some View {
     Group {
       if let artwork {
         Image(uiImage: artwork).resizable().scaledToFill()
@@ -78,8 +93,20 @@ private struct LyricShareCard: View {
         Color.white.opacity(0.14).overlay(Image(systemName: "music.note").foregroundStyle(.white))
       }
     }
-    .frame(width: side, height: side)
-    .clipShape(.rect(cornerRadius: radius, style: .continuous))
+    .frame(width: 84, height: 84)
+    .clipShape(.rect(cornerRadius: 10, style: .continuous))
+  }
+}
+
+private enum ShareBackdrop {
+  static func blurred(_ image: UIImage) -> UIImage? {
+    guard let small = image.preparingThumbnail(of: CGSize(width: 240, height: 240)),
+      let input = CIImage(image: small) else { return nil }
+    let output = input.clampedToExtent()
+      .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 28])
+      .cropped(to: input.extent)
+    guard let rendered = CIContext().createCGImage(output, from: input.extent) else { return nil }
+    return UIImage(cgImage: rendered)
   }
 }
 
@@ -91,6 +118,7 @@ struct LyricsShareSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var selection: Set<Int> = []
   @State private var artwork: UIImage?
+  @State private var backdrop: UIImage?
   @State private var wash = Color(white: 0.2)
   @State private var accent = Color(white: 0.4)
   @State private var shareImage: Image?
@@ -251,6 +279,7 @@ struct LyricsShareSheet: View {
     guard let url = song.thumbnailURL else { return }
     if let data = try? await ArtworkData.load(url.artworkAt(1200)) {
       artwork = UIImage(data: data)
+      backdrop = artwork.flatMap(ShareBackdrop.blurred)
     }
     if let colors = await ArtworkPaletteStore.shared.colors(for: url) {
       wash = Color(argb: colors.background)
@@ -278,8 +307,8 @@ struct LyricsShareSheet: View {
       return
     }
     let renderer = ImageRenderer(content: LyricShareCard(
-      lines: cardLines, title: song.title, artist: song.artist, wash: wash, accent: accent,
-      artwork: artwork, storyFormat: storyFormat
+      lines: cardLines, title: song.title, artist: song.artist, wash: wash,
+      artwork: artwork, backdrop: backdrop, storyFormat: storyFormat
     ).environment(\.colorScheme, .dark))
     renderer.scale = 2
     guard let image = renderer.uiImage else { return }

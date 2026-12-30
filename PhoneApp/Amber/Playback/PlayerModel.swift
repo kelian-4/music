@@ -36,10 +36,8 @@ final class PlayerModel {
         positionSampledAt = .now
         presentationRevision &+= 1
       }
-      musicHaptics.playbackStateChanged(isPlaying)
     }
   }
-  let musicHaptics: MusicHapticsController
   private(set) var positionSampledAt: Date = .now
   private(set) var presentationRevision: UInt64 = 0
   private(set) var seekRevision: UInt64 = 0
@@ -632,9 +630,7 @@ final class PlayerModel {
   }
   private let pitchUnit = AVAudioUnitTimePitch()
   private let varispeed = AVAudioUnitVarispeed()
-  private var file: AVAudioFile? {
-    didSet { musicHaptics.setSource(file?.url, recordingID: current?.id) }
-  }
+  private var file: AVAudioFile?
   private var streamingPlayer: AVPlayer?
   private var streamingEffects: AndroidStreamingAudioTap?
   private var streamEndObserver: NSObjectProtocol?
@@ -680,8 +676,6 @@ final class PlayerModel {
 
   init(
     scrobblePreferences: UserDefaults? = .standard,
-    hapticsPreferences: UserDefaults? = .standard,
-    hapticsController: MusicHapticsController? = nil,
     soundPreferences: UserDefaults? = .standard,
     playbackPreferences: UserDefaults? = nil,
     addonStream: @escaping @Sendable (SourceTrackKey) async throws -> ResolvedStream = {
@@ -704,7 +698,6 @@ final class PlayerModel {
     #else
       cache = AudioCacheStore()
     #endif
-    musicHaptics = hapticsController ?? MusicHapticsController(preferences: hapticsPreferences)
     self.addonStream = addonStream
     self.addonDownload = addonDownload
     self.preferredSong = preferredSong
@@ -729,12 +722,8 @@ final class PlayerModel {
     engine.attach(tailFilter)
     gainUnits[ObjectIdentifier(tailNode)] = tailFilter
     connectGraph(rate: 44100)
-    let savedSpeed = soundPreferences?.object(forKey: "sound_speed") as? Float ?? 1
-    let savedPitch = soundPreferences?.integer(forKey: "sound_pitch") ?? 0
     let savedEffects = Set(soundPreferences?.stringArray(forKey: "sound_effects") ?? [])
       .intersection(AudioEffectOption.all.map(\.id))
-    speed = savedSpeed
-    pitch = savedPitch
     effects = savedEffects
     equalizerEnabled = soundPreferences?.bool(forKey: "equalizer_enabled") ?? false
     crossfadeSeconds = soundPreferences?.double(forKey: "crossfade_seconds") ?? 0
@@ -745,11 +734,6 @@ final class PlayerModel {
     applyEqualizer()
     applyOutputSettings()
     engine.mainMixerNode.outputVolume = volume
-    musicHaptics.clock = { [weak self] in
-      guard let self else { return .init(position: 0, rate: 1, running: false) }
-      return .init(position: presentationPosition(at: .now), rate: Double(effectivePlaybackRate),
-        running: isPlaying && isPlaybackEngineActive)
-    }
     if let data = playbackPreferences?.data(forKey: Self.playbackCheckpointKey),
       let checkpoint = try? JSONDecoder().decode(PlaybackCheckpoint.self, from: data),
       !checkpoint.song.id.isEmpty, checkpoint.position.isFinite, checkpoint.duration.isFinite,
@@ -1038,7 +1022,10 @@ final class PlayerModel {
     pauseListeningSample()
     radioTask?.cancel()
     radioTask = nil
-    if renderResetTask == nil { node.pause() }
+    if renderResetTask == nil {
+      node.pause()
+      engine.pause()
+    }
     streamingPlayer?.pause()
     isPlaying = false
     savePlaybackCheckpoint()
@@ -1098,6 +1085,7 @@ final class PlayerModel {
       if current != nil { loadCurrent(autoplay: true, startingAt: position) }
       return
     }
+    if !needsReschedule && !engine.isRunning { try? engine.start() }
     if needsReschedule || !engine.isRunning { recoverAudioOutput(); return }
     if let file, playbackEnd > 0, position >= playbackEnd - 0.05 {
       schedule(file, frame: 0, autoplay: true)
@@ -1127,7 +1115,6 @@ final class PlayerModel {
     guard seconds.isFinite else { return }
     seekRevision &+= 1
     presentationRevision &+= 1
-    musicHaptics.suspendPlayback()
     let range = passage(for: current, duration: duration)
     let target = min(max(range?.lowerBound ?? 0, seconds), range?.upperBound ?? max(0, duration))
     if let streamingPlayer {
@@ -2117,6 +2104,7 @@ final class PlayerModel {
       if isPlaying { finishPlaybackPreparation() }
     } else {
       isPlaying = false
+      if !playWhenReady { engine.pause() }
     }
     updateNowPlaying()
     #if DEBUG
@@ -2911,7 +2899,10 @@ final class PlayerModel {
         if duration > .milliseconds(100) { print("AUDIO_CONTROL_SLOW stage=system-metadata elapsed=\(duration)") }
       }
     #endif
-    defer { auditSystemNowPlaying() }
+    defer {
+      auditSystemNowPlaying()
+      WidgetPublisher.shared.publish(self)
+    }
     guard let song = current else {
       nowPlayingArtworkTask?.cancel()
       nowPlayingArtworkURL = nil

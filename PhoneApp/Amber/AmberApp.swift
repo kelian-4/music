@@ -278,14 +278,12 @@ struct AmberApp: App {
     #if DEBUG
       if LiveContainerPlaybackStress.enabled {
         LiveContainerPlaybackStress.journal.record("before-player-init")
-        let player = PlayerModel(scrobblePreferences: nil, hapticsPreferences: nil, soundPreferences: nil)
+        let player = PlayerModel(scrobblePreferences: nil, soundPreferences: nil)
         player.volume = 0
         LiveContainerPlaybackStress.journal.record("after-player-init")
         return player
       }
       if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--ui-test-") }) {
-        let haptics = ProcessInfo.processInfo.arguments.contains("--ui-test-haptics-supported")
-          ? MusicHapticsController(preferences: nil, supported: true) : nil
         let suite = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("--ui-test-sound-preferences=") }
           .map { String($0.dropFirst("--ui-test-sound-preferences=".count)) }
         let sound = suite.flatMap(UserDefaults.init(suiteName:))
@@ -295,8 +293,7 @@ struct AmberApp: App {
         let checkpointSuite = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("--ui-test-playback-checkpoint=") }
           .map { String($0.dropFirst("--ui-test-playback-checkpoint=".count)) }
         let checkpointPreferences = checkpointSuite.flatMap(UserDefaults.init(suiteName:))
-        let player = PlayerModel(scrobblePreferences: nil, hapticsPreferences: nil, hapticsController: haptics,
-          soundPreferences: sound, playbackPreferences: checkpointPreferences, preferredSong: { song in
+        let player = PlayerModel(scrobblePreferences: nil, soundPreferences: sound, playbackPreferences: checkpointPreferences, preferredSong: { song in
             if ProcessInfo.processInfo.arguments.contains("--ui-test-background-preparation")
               || ProcessInfo.processInfo.arguments.contains("--ui-test-delayed-reference-audio") {
               try await Task.sleep(for: .seconds(12))
@@ -347,7 +344,6 @@ struct AmberApp: App {
       CrashDiagnostics.shared.setForeground(phase == .active)
       if phase == .inactive { player.savePlaybackCheckpoint() }
       if phase == .active { Task { await NewReleaseNotifier.shared.checkIfDue() } }
-      player.musicHaptics.setForeground(phase == .active)
     }
   }
 }

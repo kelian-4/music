@@ -1,6 +1,146 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Get notified when an artist you follow releases something new." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une notification quand un artiste suivi publie une nouveauté."
+          }
+        }
+      }
+    },
+    "Karaoke" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karaoké"
+          }
+        }
+      }
+    },
+    "Karaoke button in player" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton karaoké dans le lecteur"
+          }
+        }
+      }
+    },
+    "Turns karaoke on or off straight from the player." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active ou coupe le karaoké depuis le lecteur."
+          }
+        }
+      }
+    },
+    "What should we call you?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment t’appeler ?"
+          }
+        }
+      }
+    },
+    "Friends see this when you Listen Together. You can change it later in Settings." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes amis le voient en écoute partagée. Modifiable dans les Réglages."
+          }
+        }
+      }
+    },
+    "Turn On Notifications" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer les notifications"
+          }
+        }
+      }
+    },
+    "Notifications Enabled" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications activées"
+          }
+        }
+      }
+    },
+    "AI models" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèles d’IA"
+          }
+        }
+      }
+    },
+    "They run on your iPhone. Download them now or later from Settings." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils tournent sur ton iPhone. Télécharge-les maintenant ou plus tard dans les Réglages."
+          }
+        }
+      }
+    },
+    "Beat Analysis Model" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle d’analyse du rythme"
+          }
+        }
+      }
+    },
+    "Karaoke without the voice · 23 MB" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karaoké sans la voix · 23 Mo"
+          }
+        }
+      }
+    },
+    "Better Automix transitions · 23 MB" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meilleures transitions Automix · 23 Mo"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivant"
+          }
+        }
+      }
+    },
     "Here’s what stayed with you.": {
       "localizations": {
         "fr": {

@@ -51,7 +51,6 @@ struct NowPlayingView: View {
   @AppStorage("hide_status_bar_in_player") private var hideStatusBar = false
   @AppStorage("player_lyric_line") private var showsLyricLine = false
   @AppStorage("show_music_videos") private var showsMusicVideo = false
-  @State var effects = ProcessInfo.processInfo.arguments.contains("--ui-test-effects")
   @State var actions = ProcessInfo.processInfo.arguments.contains("--ui-test-actions")
   @State private var panelShowsLyrics = ProcessInfo.processInfo.arguments.contains("--ui-test-lyrics")
   @State private var panelReady =
@@ -275,7 +274,6 @@ struct NowPlayingView: View {
           LyricsShareSheet(song: song, lines: app.playerLyrics, initialSelection: request.selected)
         }
       }
-      .sheet(isPresented: $effects) { EffectsSheet { effects = false } }
       .sheet(isPresented: $playlistPicker) {
         if let song = p.current { NavigationStack { AddToPlaylistView(song: song) } }
       }
@@ -329,11 +327,11 @@ struct NowPlayingView: View {
       }
       .task(
         id:
-          "\(isPresented):\(lyrics):\(lyricsControls):\(lyricsProviders):\(lyricsOffset):\(lyricsShare != nil):\(effects):\(playlistPicker):\(actions):\(controlsDragging):\(controlsInteraction.timeIntervalSince1970):\(UIDevice.current.userInterfaceIdiom == .pad ? p.isPlaying : true)"
+          "\(isPresented):\(lyrics):\(lyricsControls):\(lyricsProviders):\(lyricsOffset):\(lyricsShare != nil):\(playlistPicker):\(actions):\(controlsDragging):\(controlsInteraction.timeIntervalSince1970):\(UIDevice.current.userInterfaceIdiom == .pad ? p.isPlaying : true)"
       ) {
         guard
           isPresented && lyrics && lyricsControls && !lyricsProviders && !lyricsOffset && lyricsShare == nil
-            && !effects && !playlistPicker && !actions && !controlsDragging
+            && !playlistPicker && !actions && !controlsDragging
             && (UIDevice.current.userInterfaceIdiom != .pad || p.isPlaying)
         else { return }
         do { try await Task.sleep(for: .seconds(5)) } catch { return }
@@ -420,7 +418,7 @@ struct NowPlayingView: View {
               onFrame: coverPaletteReady ? nil : { if !collapsed { canvasFrame = $0 } },
               fitPortrait: allowsFullBleed, preferPortrait: allowsFullBleed,
               onAspectRatio: { canvasAspect = $0 },
-              pausedForPanel: collapsed || effects || dockT < 0.9999, presentationCollapse: 0,
+              pausedForPanel: collapsed || dockT < 0.9999, presentationCollapse: 0,
               showsStill: false, animatesReadiness: false,
               onRenderedChanged: { ready in
                 canvasRendered = ready
@@ -643,7 +641,7 @@ struct NowPlayingView: View {
       } else {
         GeometryReader { pane in
           let edge = max(1, min(pane.size.height - 16, pane.size.width - 48))
-          DynamicArtwork(song: p.current, size: edge, radius: 12, pausedForPanel: !isPresented || effects)
+          DynamicArtwork(song: p.current, size: edge, radius: 12, pausedForPanel: !isPresented)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -776,10 +774,8 @@ struct NowPlayingView: View {
         }.accessibilityLabel("Share Lyrics").accessibilityIdentifier("playerLyricsShare")
       }
       if app.settings.showsPlayerEffects {
-        Button { controlsInteraction = Date(); effects = true } label: {
-          Image(systemName: "waveform").font(.system(size: 19, weight: .medium))
-            .frame(width: 38, height: 38).background(.white.opacity(0.15), in: Circle())
-        }.accessibilityLabel("Audio").accessibilityIdentifier("playerLyricsAudio")
+        KaraokeButton { controlsInteraction = Date() }
+          .accessibilityIdentifier("playerLyricsAudio")
       }
     }.buttonStyle(.plain).foregroundStyle(.white)
   }
@@ -833,8 +829,8 @@ struct NowPlayingView: View {
               }
             }
             if app.settings.showsPlayerEffects {
-              Button { controlsInteraction = Date(); effects = true } label: {
-                Label("Audio", systemImage: "waveform")
+              Button { controlsInteraction = Date(); p.toggleEffect("karaoke") } label: {
+                Label("Karaoke", systemImage: p.effects.contains("karaoke") ? "music.mic.circle.fill" : "music.mic")
               }
             }
             Button { controlsInteraction = Date(); lyricsProviders = true } label: {
@@ -1042,11 +1038,8 @@ struct NowPlayingView: View {
           }
       }.accessibilityLabel("Up next").accessibilityIdentifier("playerQueue")
       if UIDevice.current.userInterfaceIdiom == .pad && app.settings.showsPlayerEffects {
-        Button { controlsInteraction = Date(); effects = true } label: {
-          Image(systemName: "waveform").font(.system(size: 19, weight: .medium))
-            .frame(width: 38, height: 38)
-            .background(.white.opacity(0.15), in: Circle())
-        }.accessibilityLabel("Audio").accessibilityIdentifier("playerTabletEffects")
+        KaraokeButton { controlsInteraction = Date() }
+          .accessibilityIdentifier("playerTabletEffects")
       }
     }.buttonStyle(.plain).frame(height: 44).foregroundStyle(tint)
       .padding(.horizontal, 28).padding(.top, 8).padding(.bottom, 10)
@@ -1149,8 +1142,6 @@ struct Scrubber: View {
         Text(fmt(shown))
         Spacer()
         Text("-" + fmt(max(0, p.duration - shown)))
-      }.overlay {
-        if UIDevice.current.userInterfaceIdiom != .pad { MusicHapticsButton() }
       }
       .font(.system(size: 11).monospacedDigit()).foregroundStyle(
         tint.opacity(editing ? 1 : 0.7)
@@ -2036,5 +2027,22 @@ private struct TabletPlayerDismissPan: UIGestureRecognizerRepresentable {
       guard regions.contains(where: { $0.contains(origin) }) else { return false }
       return velocity.y > 0 && velocity.y > abs(velocity.x)
     }
+  }
+}
+
+struct KaraokeButton: View {
+  @Environment(PlayerModel.self) private var player
+  var onTap: () -> Void = {}
+
+  var body: some View {
+    let active = player.effects.contains("karaoke")
+    Button { onTap(); player.toggleEffect("karaoke") } label: {
+      Image(systemName: "music.mic").font(.system(size: 19, weight: .medium))
+        .frame(width: 38, height: 38)
+        .foregroundStyle(active ? Color.black : Color.white)
+        .background(active ? Color.white : Color.white.opacity(0.15), in: Circle())
+    }
+    .accessibilityLabel("Karaoke")
+    .accessibilityAddTraits(active ? [.isSelected] : [])
   }
 }

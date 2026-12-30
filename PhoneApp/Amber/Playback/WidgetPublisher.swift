@@ -25,16 +25,17 @@ final class WidgetPublisher {
     }
   }
 
-  private func publish(_ player: PlayerModel) {
+  func publish(_ player: PlayerModel) {
     guard AppGroup.available, let song = player.current, let defaults = UserDefaults(suiteName: AppGroup.id) else { return }
     let canNext = player.index + 1 < player.queue.count
     let canPrevious = player.index > 0
-    let current = "\(song.videoId)|\(player.isPlaying)|\(canNext)|\(canPrevious)"
+    let playing = player.playWhenReady
+    let current = "\(song.videoId)|\(playing)|\(canNext)|\(canPrevious)"
     guard current != signature else { return }
     signature = current
     defaults.set(song.title, forKey: "widget.title")
     defaults.set(song.artist, forKey: "widget.artist")
-    defaults.set(player.isPlaying, forKey: "widget.playing")
+    defaults.set(playing, forKey: "widget.playing")
     defaults.set(canNext, forKey: "widget.canNext")
     defaults.set(canPrevious, forKey: "widget.canPrevious")
     if artworkFor != song.videoId {

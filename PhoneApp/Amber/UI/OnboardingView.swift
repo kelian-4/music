@@ -1,24 +1,35 @@
 import SwiftUI
 
 struct OnboardingView: View {
-  static let doneKey = "onboarding_done"
+  static let doneKey = "onboarding_v2_done"
 
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   @AppStorage(OnboardingView.doneKey) private var done = false
   @State private var step = 0
+  @State private var notifications = NewReleaseNotifier.shared.enabled
+  @State private var vocals = ModelStore.vocals
+  @State private var beat = ModelStore.beat
+  @Bindable private var party = ListenTogether.shared
+  private static let pages = 5
   let onSignIn: () -> Void
 
   var body: some View {
     VStack(spacing: 0) {
       Group {
-        if step == 0 { welcome } else { connect }
+        switch step {
+        case 0: welcome
+        case 1: namePage
+        case 2: newsPage
+        case 3: modelsPage
+        default: connect
+        }
       }
       .frame(maxWidth: 520)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .padding(.horizontal, 28)
       HStack(spacing: 8) {
-        ForEach(0..<2, id: \.self) { index in
+        ForEach(0..<Self.pages, id: \.self) { index in
           Capsule()
             .fill(index == step ? Color.primary : Color.secondary.opacity(0.35))
             .frame(width: index == step ? 18 : 7, height: 7)
@@ -66,6 +77,83 @@ struct OnboardingView: View {
     }
   }
 
+  private var namePage: some View {
+    page("person.crop.circle", "What should we call you?",
+      "Friends see this when you Listen Together. You can change it later in Settings.") {
+      TextField("Your name", text: $party.displayName)
+        .multilineTextAlignment(.center)
+        .font(.title3)
+        .padding(.vertical, 14)
+        .padding(.horizontal, 18)
+        .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 14, style: .continuous))
+        .submitLabel(.next)
+        .onSubmit { step = 2 }
+    }
+  }
+
+  private var newsPage: some View {
+    page("bell.badge", "New releases",
+      "Hear about new music from the artists you follow.") {
+      Button(notifications ? "Notifications Enabled" : "Turn On Notifications") {
+        Task { notifications = await NewReleaseNotifier.shared.setEnabled(true) }
+      }
+      .buttonStyle(.bordered)
+      .buttonBorderShape(.capsule)
+      .disabled(notifications)
+    }
+  }
+
+  private var modelsPage: some View {
+    page("waveform.badge.magnifyingglass", "AI models",
+      "They run on your iPhone. Download them now or later from Settings.") {
+      modelRow(vocals, "Vocal Removal Model", "Karaoke without the voice · 23 MB")
+      modelRow(beat, "Beat Analysis Model", "Better Automix transitions · 23 MB")
+    }
+  }
+
+  private func modelRow(_ model: ModelStore, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+    HStack(spacing: 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).font(.headline)
+        Text(detail).font(.subheadline).foregroundStyle(.secondary)
+        if model.state == .failed {
+          Text("The download failed. Try again.").font(.footnote).foregroundStyle(.red)
+        }
+      }
+      Spacer(minLength: 0)
+      switch model.state {
+      case .ready: Image(systemName: "checkmark.circle.fill").font(.title2)
+      case .downloading: ProgressView()
+      case .missing, .failed:
+        Button { model.download() } label: { Image(systemName: "arrow.down.circle").font(.title2) }
+          .accessibilityLabel(title)
+      }
+    }
+  }
+
+  private func page<Content: View>(
+    _ symbol: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey,
+    @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(spacing: 18) {
+      Spacer(minLength: 20)
+      Image(systemName: symbol)
+        .font(.system(size: 56, weight: .light))
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+      Text(title).font(.title.weight(.bold)).multilineTextAlignment(.center)
+      Text(detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
+      content()
+      Spacer(minLength: 12)
+      primary("Next") { step += 1 }
+      Button("Back") { step -= 1 }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .font(.callout)
+        .padding(.bottom, 4)
+    }
+  }
+
   private var connect: some View {
     VStack(spacing: 18) {
       Spacer(minLength: 20)
@@ -88,7 +176,7 @@ struct OnboardingView: View {
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
         .padding(.vertical, 6)
-      Button("Back") { step = 0 }
+      Button("Back") { step = 3 }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
         .font(.callout)

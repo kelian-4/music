@@ -178,7 +178,7 @@ struct RootView: View {
       .task {
         guard !onboardingDone else { return }
         try? await Task.sleep(for: .milliseconds(700))
-        if app.signedIn || player.current != nil { onboardingDone = true } else { onboardingPresented = true }
+        onboardingPresented = true
       }
       .fullScreenCover(isPresented: $onboardingPresented) { OnboardingView(onSignIn: { login = true }) }
       .onReceive(
