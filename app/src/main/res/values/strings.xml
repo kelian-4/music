@@ -1385,4 +1385,22 @@
     <string name="effects_shortcut_subtitle">Sing along with the vocals turned down, straight from the lyrics</string>
     <string name="onboarding_enable_alerts">Turn on alerts</string>
     <string name="onboarding_not_now">Not now</string>
+    <string name="section_sources">Sources</string>
+    <string name="section_sources_summary">Addons, source order, renewal and your libraries</string>
+    <string name="section_sound">Sound &amp; Quality</string>
+    <string name="section_sound_summary">Requested quality, decoded format, effects and device output</string>
+    <string name="section_playback">Playback</string>
+    <string name="section_playback_summary">Queue, transitions, speed and background playback</string>
+    <string name="section_downloads">Downloads &amp; Storage</string>
+    <string name="section_downloads_summary">Offline quality, local folders and temporary storage</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_appearance_summary">Player, lyrics, language and visual preferences</string>
+    <string name="section_account">Account &amp; Integrations</string>
+    <string name="section_account_summary">Sign-in, sharing and connected services</string>
+    <string name="section_data">Your Data &amp; Backup</string>
+    <string name="section_data_summary">Listening history, export and importing a backup</string>
+    <string name="section_about">About &amp; Updates</string>
+    <string name="section_about_summary">Installed build, latest release and installation</string>
+    <string name="about_license">GNU General Public License, version 3</string>
+    <string name="about_notice">Amber is free software. It derives from the BitChord project and its forks, whose copyright and attributions are kept in the NOTICE and README files of the repository.</string>
 </resources>

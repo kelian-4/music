@@ -1510,4 +1510,22 @@
     <string name="effects_shortcut_subtitle">Baisser la voix pour chanter, directement depuis les paroles</string>
     <string name="onboarding_enable_alerts">Activer les alertes</string>
     <string name="onboarding_not_now">Plus tard</string>
+    <string name="section_sources">Sources</string>
+    <string name="section_sources_summary">Extensions, ordre des sources et bibliothèques</string>
+    <string name="section_sound">Son et qualité</string>
+    <string name="section_sound_summary">Qualité, effets et sortie audio</string>
+    <string name="section_playback">Lecture</string>
+    <string name="section_playback_summary">File, transitions et lecture en arrière-plan</string>
+    <string name="section_downloads">Téléchargements et stockage</string>
+    <string name="section_downloads_summary">Qualité hors ligne et stockage</string>
+    <string name="section_appearance">Apparence</string>
+    <string name="section_appearance_summary">Lecteur, paroles, langue et apparence</string>
+    <string name="section_account">Compte et intégrations</string>
+    <string name="section_account_summary">Connexion, partage et services</string>
+    <string name="section_data">Tes données et sauvegarde</string>
+    <string name="section_data_summary">Historique, export et sauvegarde</string>
+    <string name="section_about">À propos et mises à jour</string>
+    <string name="section_about_summary">Version installée</string>
+    <string name="about_license">Licence publique générale GNU, version 3</string>
+    <string name="about_notice">Amber est un logiciel libre. Il dérive du projet BitChord et de ses forks, dont les droits et attributions sont conservés dans les fichiers NOTICE et README du dépôt.</string>
 </resources>
