@@ -1403,4 +1403,9 @@
     <string name="section_about_summary">Installed build, latest release and installation</string>
     <string name="about_license">GNU General Public License, version 3</string>
     <string name="about_notice">Amber is free software. It derives from the BitChord project and its forks, whose copyright and attributions are kept in the NOTICE and README files of the repository.</string>
+    <string name="favorite">Favorite</string>
+    <string name="undo_favorite">Undo Favorite</string>
+    <string name="suggest_less">Suggest Less</string>
+    <string name="view_album">View Album</string>
+    <string name="view_artist">View Artist</string>
 </resources>

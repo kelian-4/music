@@ -1528,4 +1528,9 @@
     <string name="section_about_summary">Version installée</string>
     <string name="about_license">Licence publique générale GNU, version 3</string>
     <string name="about_notice">Amber est un logiciel libre. Il dérive du projet BitChord et de ses forks, dont les droits et attributions sont conservés dans les fichiers NOTICE et README du dépôt.</string>
+    <string name="favorite">Ajouter aux favoris</string>
+    <string name="undo_favorite">Retirer des favoris</string>
+    <string name="suggest_less">Moins suggérer</string>
+    <string name="view_album">Voir l\'album</string>
+    <string name="view_artist">Voir l\'artiste</string>
 </resources>
