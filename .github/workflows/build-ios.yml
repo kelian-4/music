@@ -116,7 +116,7 @@ jobs:
               "sourceURL": f"{base}/source.json",
               "subtitle": "Amber, direct from the repository",
               "description": "Builds of Amber for iOS, published automatically from the repository.",
-              "iconURL": f"https://raw.githubusercontent.com/{repo}/{ref}/AppleApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+              "iconURL": f"https://raw.githubusercontent.com/{repo}/{ref}/PhoneApp/AppIcon.png",
               "website": f"https://github.com/{repo}",
               "tintColor": "#FF9F0A",
               "apps": [{
@@ -125,7 +125,7 @@ jobs:
                   "developerName": "Kelian",
                   "subtitle": "Music player for YouTube Music",
                   "localizedDescription": "Amber is a music player for iOS built on YouTube Music.",
-                  "iconURL": f"https://raw.githubusercontent.com/{repo}/{ref}/AppleApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+                  "iconURL": f"https://raw.githubusercontent.com/{repo}/{ref}/PhoneApp/AppIcon.png",
                   "tintColor": "#FF9F0A",
                   "category": "entertainment",
                   "screenshotURLs": [],

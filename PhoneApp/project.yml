@@ -7,15 +7,20 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     DEVELOPMENT_TEAM: ""
-    MARKETING_VERSION: "1.0.51"
-    CURRENT_PROJECT_VERSION: "20"
+    MARKETING_VERSION: "1.0.52"
+    CURRENT_PROJECT_VERSION: "21"
     AMBER_BUILD_REVISION: "unknown"
     DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 targets:
   Amber:
     type: application
     platform: iOS
-    sources: [Amber, Shared]
+    sources:
+      - path: Amber
+      - path: Shared
+      - path: AppIcon.icon
+        type: file
+        buildPhase: resources
     dependencies:
       - target: AmberActivities
       - framework: SabrBridge/AmberSabr.xcframework

@@ -1759,9 +1759,33 @@ struct DownloadedMusicView: View {
             folder(.artists, icon: "music.mic")
             folder(.albums, icon: "square.stack")
             folder(.songs, icon: "music.note")
-          }.padding(.horizontal, 20)
+            downloadedAlbums
+          }.padding(.horizontal, 20).padding(.bottom, 28)
         }.navigationTitle("Downloads").navigationBarTitleDisplayMode(.large)
           .modifier(DownloadedTransfersToolbar(onTransfers: onTransfers))
+      }
+    }
+  }
+  private var recentAlbums: [DownloadedMusicCollection] {
+    let dates = Dictionary(app.downloads.map { ($0.id, $0.downloadedAt) }, uniquingKeysWith: { first, _ in first })
+    return snapshot.albums.map { ($0, $0.songs.compactMap { dates[$0.id] }.max() ?? .distantPast) }
+      .sorted { $0.1 > $1.1 }.map { $0.0 }
+  }
+  @ViewBuilder private var downloadedAlbums: some View {
+    let albums = recentAlbums
+    if !albums.isEmpty {
+      Text("Recently Added").font(.system(size: 22, weight: .bold))
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 24).padding(.bottom, 16)
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16, alignment: .top)], alignment: .leading, spacing: 20) {
+        ForEach(albums) { album in
+          NavigationLink { DownloadedReleaseView(collection: album, onTransfers: onTransfers) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+              Artwork(url: album.artworkURL, radius: 6).aspectRatio(1, contentMode: .fit)
+              Text(album.title).font(.system(size: 15)).foregroundStyle(.primary).lineLimit(1)
+              Text(album.subtitle).font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(1)
+            }.contentShape(Rectangle())
+          }.buttonStyle(.plain).accessibilityIdentifier("downloadRecentAlbum-" + album.id)
+        }
       }
     }
   }
