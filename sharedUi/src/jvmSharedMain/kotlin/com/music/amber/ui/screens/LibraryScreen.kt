@@ -152,6 +152,17 @@ fun LibraryScreen(
                     )
                 }
             }
+            if (pinnedShown.isNotEmpty()) {
+                item(key = "shelf:pinned") {
+                    val pinnedShelf = HomeShelf(title = pinnedTitle, items = pinnedShown)
+                    LibraryGridShelf(
+                        shelf = pinnedShelf,
+                        onItemClick = onShelfItemClick,
+                        onItemLongPress = onShelfItemLongPress,
+                        onShowAll = { onShowAll(pinnedShelf) },
+                    )
+                }
+            }
             item(key = "replay") { replay() }
             if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
@@ -164,17 +175,6 @@ fun LibraryScreen(
                         onItemClick = onShelfItemClick,
                         onItemLongPress = onShelfItemLongPress,
                         onShowAll = { onShowAll(onDeviceShelf) },
-                    )
-                }
-            }
-            if (pinnedShown.isNotEmpty()) {
-                item(key = "shelf:pinned") {
-                    val pinnedShelf = HomeShelf(title = pinnedTitle, items = pinnedShown)
-                    LibraryGridShelf(
-                        shelf = pinnedShelf,
-                        onItemClick = onShelfItemClick,
-                        onItemLongPress = onShelfItemLongPress,
-                        onShowAll = { onShowAll(pinnedShelf) },
                     )
                 }
             }
