@@ -279,10 +279,8 @@ object AppSettings {
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
     val skipSilence = MutableStateFlow(false)
     val trimEdgeSilence = MutableStateFlow(false)
-    val musicHaptics = MutableStateFlow(false)
     val playerEffectsShortcut = MutableStateFlow(true)
     val stopWhenBackgrounded = MutableStateFlow(false)
-    val playbackPitch = MutableStateFlow(0)
     val accentColor = MutableStateFlow<Int?>(null)
     val skipNonMusic = MutableStateFlow(false)
     val playAlongside = MutableStateFlow(false)
@@ -944,10 +942,8 @@ object AppSettings {
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         trimEdgeSilence.value = prefs.getBoolean(KEY_TRIM_EDGES, false)
-        musicHaptics.value = prefs.getBoolean(KEY_MUSIC_HAPTICS, false)
         playerEffectsShortcut.value = prefs.getBoolean(KEY_EFFECTS_SHORTCUT, true)
         stopWhenBackgrounded.value = prefs.getBoolean(KEY_STOP_BACKGROUNDED, false)
-        playbackPitch.value = prefs.getInt(KEY_PITCH, 0).coerceIn(-12, 12)
         accentColor.value = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null
         MusicVideoGate.cellular = prefs.getBoolean(KEY_VIDEOS_CELLULAR, false)
         skipNonMusic.value = prefs.getBoolean(KEY_SKIP_NON_MUSIC, false)
@@ -993,7 +989,6 @@ object AppSettings {
         equalizerBalance.value = prefs.getFloat(KEY_EQ_BALANCE, 0f).coerceIn(-1f, 1f)
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
-        playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
@@ -1327,11 +1322,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_PLAY_ALONGSIDE, value).apply()
     }
 
-    fun setMusicHaptics(value: Boolean) {
-        musicHaptics.value = value
-        prefs.edit().putBoolean(KEY_MUSIC_HAPTICS, value).apply()
-    }
-
     fun setPlayerEffectsShortcut(value: Boolean) {
         playerEffectsShortcut.value = value
         prefs.edit().putBoolean(KEY_EFFECTS_SHORTCUT, value).apply()
@@ -1347,11 +1337,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_STOP_BACKGROUNDED, value).apply()
     }
 
-    fun setPlaybackPitch(value: Int) {
-        playbackPitch.value = value.coerceIn(-12, 12)
-        prefs.edit().putInt(KEY_PITCH, playbackPitch.value).apply()
-    }
-
     fun setAccentColor(value: Int?) {
         accentColor.value = value
         val editor = prefs.edit()
@@ -1362,12 +1347,6 @@ object AppSettings {
     fun setVideosOverCellular(value: Boolean) {
         MusicVideoGate.cellular = value
         prefs.edit().putBoolean(KEY_VIDEOS_CELLULAR, value).apply()
-    }
-
-    fun resetSound() {
-        setPlaybackSpeed(1f)
-        setPlaybackPitch(0)
-        setSingMode(false)
     }
 
     fun setDolbyAtmos(value: Boolean) {
@@ -1462,11 +1441,6 @@ object AppSettings {
         return List(EqLayout.MANUAL_COUNT) {
             stored.getOrElse(it) { 0f }.coerceIn(-EqLayout.MANUAL_RANGE_DB, EqLayout.MANUAL_RANGE_DB)
         }
-    }
-
-    fun setPlaybackSpeed(value: Float) {
-        playbackSpeed.value = value
-        prefs.edit().putFloat(KEY_SPEED, value).apply()
     }
 
     fun setShowNerdStats(value: Boolean) {
@@ -2264,10 +2238,8 @@ object AppSettings {
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_TRIM_EDGES = "trim_edge_silence"
-    private const val KEY_MUSIC_HAPTICS = "music_haptics"
     private const val KEY_EFFECTS_SHORTCUT = "player_effects_shortcut"
     private const val KEY_STOP_BACKGROUNDED = "stop_when_backgrounded"
-    private const val KEY_PITCH = "playback_pitch"
     private const val KEY_ACCENT = "accent_color"
     private const val KEY_VIDEOS_CELLULAR = "videos_over_cellular"
     private const val KEY_SKIP_NON_MUSIC = "skip_non_music"
@@ -2296,7 +2268,6 @@ object AppSettings {
     private const val KEY_EQ_FOCUSED = "equalizer_focused"
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
-    private const val KEY_SPEED = "playback_speed"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
@@ -2305,7 +2276,7 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
-    private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
+    private const val KEY_ONBOARDING_COMPLETE = "onboarding_v2_complete"
     private const val KEY_DIWALI_GREETING_SHOWN = "diwali_greeting_2026_shown"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"

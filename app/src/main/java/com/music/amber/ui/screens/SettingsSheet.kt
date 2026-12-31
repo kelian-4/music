@@ -243,11 +243,8 @@ fun SettingsScreen(
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val trimEdgeSilence by AppSettings.trimEdgeSilence.collectAsStateWithLifecycle()
-    val musicHaptics by AppSettings.musicHaptics.collectAsStateWithLifecycle()
     val effectsShortcut by AppSettings.playerEffectsShortcut.collectAsStateWithLifecycle()
     val stopWhenBackgrounded by AppSettings.stopWhenBackgrounded.collectAsStateWithLifecycle()
-    val playbackSpeed by AppSettings.playbackSpeed.collectAsStateWithLifecycle()
-    val playbackPitch by AppSettings.playbackPitch.collectAsStateWithLifecycle()
     val accentColor by AppSettings.accentColor.collectAsStateWithLifecycle()
     val skipNonMusic by AppSettings.skipNonMusic.collectAsStateWithLifecycle()
     val playAlongside by AppSettings.playAlongside.collectAsStateWithLifecycle()
@@ -1065,62 +1062,14 @@ fun SettingsScreen(
                     onClick = { (AppSettings::setStopWhenBackgrounded)(!stopWhenBackgrounded) },
                 )
             }
-            val speedTitle = stringResource(R.string.playback_speed)
-            row(speedTitle, "tempo") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SliderRow(
-                        icon = SfIcons.Waves,
-                        title = speedTitle,
-                        subtitle = stringResource(R.string.playback_speed_subtitle),
-                        value = "${playbackSpeed}\u00d7",
-                        sliderValue = playbackSpeed,
-                        onSliderValue = { AppSettings.setPlaybackSpeed((it * 4).roundToInt() / 4f) },
-                        valueRange = 0.5f..2f,
-                        steps = 5,
-                    )
-                }
-            }
-            val pitchTitle = stringResource(R.string.playback_pitch)
-            row(pitchTitle) {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SliderRow(
-                        icon = SfIcons.MusicNote,
-                        title = pitchTitle,
-                        subtitle = stringResource(R.string.playback_pitch_subtitle),
-                        value = if (playbackPitch > 0) "+$playbackPitch" else "$playbackPitch",
-                        sliderValue = playbackPitch.toFloat(),
-                        onSliderValue = { AppSettings.setPlaybackPitch(it.roundToInt()) },
-                        valueRange = -12f..12f,
-                        steps = 23,
-                    )
-                }
-            }
-            val musicHapticsTitle = stringResource(R.string.music_haptics)
-            row(musicHapticsTitle) {
-                SettingsRow(
-                    icon = SfIcons.MusicNote,
-                    title = musicHapticsTitle,
-                    subtitle = stringResource(R.string.music_haptics_subtitle),
-                    trailing = { IosSwitch(checked = musicHaptics, onCheckedChange = AppSettings::setMusicHaptics) },
-                    onClick = { AppSettings.setMusicHaptics(!musicHaptics) },
-                )
-            }
             val effectsShortcutTitle = stringResource(R.string.effects_shortcut)
             row(effectsShortcutTitle) {
                 SettingsRow(
-                    icon = SfIcons.AutoAwesome,
+                    icon = SfIcons.MusicNote,
                     title = effectsShortcutTitle,
                     subtitle = stringResource(R.string.effects_shortcut_subtitle),
                     trailing = { IosSwitch(checked = effectsShortcut, onCheckedChange = AppSettings::setPlayerEffectsShortcut) },
                     onClick = { AppSettings.setPlayerEffectsShortcut(!effectsShortcut) },
-                )
-            }
-            val resetAudioTitle = stringResource(R.string.reset_audio)
-            row(resetAudioTitle) {
-                SettingsRow(
-                    icon = SfIcons.AutoAwesome,
-                    title = resetAudioTitle,
-                    onClick = { AppSettings.resetSound() },
                 )
             }
             val soundModeTitle = stringResource(R.string.sound_mode)

@@ -1282,7 +1282,7 @@
     <string name="move_to_folder">Move to folder</string>
     <string name="no_folder">No folder</string>
     <string name="new_release_notifications">New release alerts</string>
-    <string name="new_release_notifications_subtitle">Get a notification when an artist you follow releases something new. Checked twice a day, on Wi-Fi only</string>
+    <string name="new_release_notifications_subtitle">Get a notification when an artist you follow releases something new. Checked twice a day</string>
     <string name="new_releases_channel">New releases</string>
     <string name="new_release_title">New from %1$s</string>
     <string name="credits">Credits</string>
@@ -1301,10 +1301,10 @@
     <string name="credit_engineer">Engineered by</string>
     <string name="credit_recording">Recorded by</string>
     <string name="credit_mastering">Mastered by</string>
-    <string name="sing_mode">Sing mode</string>
+    <string name="sing_mode">Karaoke</string>
     <string name="sing_mode_subtitle">Lowers the voice in the centre of the mix, keeping bass and drums. Stereo songs only</string>
-    <string name="sing_mode_on">Sing mode: turn on</string>
-    <string name="sing_mode_off">Sing mode: turn off</string>
+    <string name="sing_mode_on">Karaoke</string>
+    <string name="sing_mode_off">Karaoke</string>
     <string name="connection_offline">No connection. Showing saved content.</string>
     <string name="connection_slow">Slow connection. Loading may take longer.</string>
     <string name="connecting_youtube_music">Signing in…</string>
@@ -1376,18 +1376,12 @@
     <string name="trim_edges_subtitle">Needs the track to be analysed, so it may not apply to the first seconds of a new song</string>
     <string name="stop_backgrounded">Stop when backgrounded</string>
     <string name="stop_backgrounded_subtitle">Pause playback when you leave the app</string>
-    <string name="playback_speed">Playback speed</string>
-    <string name="playback_speed_subtitle">From half to double speed</string>
-    <string name="playback_pitch">Pitch</string>
-    <string name="playback_pitch_subtitle">Semitones</string>
-    <string name="reset_audio">Reset audio settings</string>
     <string name="show_music_videos">Show music videos</string>
     <string name="show_music_videos_subtitle">Plays the video over the cover. Off at every launch.</string>
     <string name="videos_over_cellular">Play music videos over cellular</string>
     <string name="accent_color">Accent color</string>
-    <string name="speed_and_pitch">Speed and pitch</string>
-    <string name="music_haptics">Music haptics</string>
-    <string name="music_haptics_subtitle">Vibrates on the beat of analysed tracks</string>
-    <string name="effects_shortcut">Show effects in player</string>
-    <string name="effects_shortcut_subtitle">Adds speed and pitch to the player menu</string>
+    <string name="effects_shortcut">Karaoke button in player</string>
+    <string name="effects_shortcut_subtitle">Sing along with the vocals turned down, straight from the lyrics</string>
+    <string name="onboarding_enable_alerts">Turn on alerts</string>
+    <string name="onboarding_not_now">Not now</string>
 </resources>

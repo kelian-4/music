@@ -49,7 +49,7 @@ object NewReleases {
             var firstLook = true
             AppSettings.newReleaseNotifications.collect { on ->
                 if (on) {
-                    schedule(app, replace = !firstLook)
+                    schedule(app)
                     if (!firstLook) checkNow(app)
                 } else if (!firstLook) {
                     cancel(app)
@@ -75,7 +75,7 @@ object NewReleases {
         work.cancelUniqueWork(ONE_OFF_WORK)
     }
 
-    private fun schedule(context: Context, replace: Boolean) {
+    private fun schedule(context: Context) {
         val request = PeriodicWorkRequestBuilder<NewReleasesWorker>(
             PERIOD_HOURS,
             TimeUnit.HOURS,
@@ -84,13 +84,13 @@ object NewReleases {
         ).setConstraints(constraints()).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             PERIODIC_WORK,
-            if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             request,
         )
     }
 
     private fun constraints(): Constraints = Constraints.Builder()
-        .setRequiredNetworkType(NetworkType.UNMETERED)
+        .setRequiredNetworkType(NetworkType.CONNECTED)
         .setRequiresBatteryNotLow(true)
         .build()
 

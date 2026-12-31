@@ -1408,7 +1408,7 @@
     <string name="move_to_folder">Déplacer vers un dossier</string>
     <string name="no_folder">Aucun dossier</string>
     <string name="new_release_notifications">Alertes nouveautés</string>
-    <string name="new_release_notifications_subtitle">Reçois une notification quand un artiste que tu suis sort quelque chose. Vérifié deux fois par jour, en Wi-Fi uniquement</string>
+    <string name="new_release_notifications_subtitle">Reçois une notification quand un artiste que tu suis sort quelque chose. Vérifié deux fois par jour</string>
     <string name="new_releases_channel">Nouveautés</string>
     <string name="new_release_title">Du nouveau chez %1$s</string>
     <string name="credits">Crédits</string>
@@ -1427,10 +1427,10 @@
     <string name="credit_engineer">Ingénierie du son</string>
     <string name="credit_recording">Enregistré par</string>
     <string name="credit_mastering">Mastérisé par</string>
-    <string name="sing_mode">Mode chant</string>
+    <string name="sing_mode">Karaoké</string>
     <string name="sing_mode_subtitle">Atténue la voix au centre du mix en gardant les basses et la batterie. Titres stéréo uniquement</string>
-    <string name="sing_mode_on">Mode chant : activer</string>
-    <string name="sing_mode_off">Mode chant : désactiver</string>
+    <string name="sing_mode_on">Karaoké</string>
+    <string name="sing_mode_off">Karaoké</string>
     <string name="connection_offline">Pas de connexion. Contenu enregistré affiché.</string>
     <string name="connection_slow">Connexion lente. Le chargement peut être plus long.</string>
     <string name="connecting_youtube_music">Connexion en cours…</string>
@@ -1502,18 +1502,12 @@
     <string name="trim_edges_subtitle">Demande l’analyse du morceau, donc pas toujours appliqué aux premières secondes</string>
     <string name="stop_backgrounded">Arrêter en arrière-plan</string>
     <string name="stop_backgrounded_subtitle">Mettre en pause quand on quitte l’app</string>
-    <string name="playback_speed">Vitesse de lecture</string>
-    <string name="playback_speed_subtitle">De la moitié au double</string>
-    <string name="playback_pitch">Tonalité</string>
-    <string name="playback_pitch_subtitle">Demi-tons</string>
-    <string name="reset_audio">Réinitialiser les réglages audio</string>
     <string name="show_music_videos">Afficher les clips</string>
     <string name="show_music_videos_subtitle">Affiche la vidéo à la place de la pochette. Désactivé à chaque lancement.</string>
     <string name="videos_over_cellular">Lire les clips en données mobiles</string>
     <string name="accent_color">Couleur d’accent</string>
-    <string name="speed_and_pitch">Vitesse et tonalité</string>
-    <string name="music_haptics">Music Haptics</string>
-    <string name="music_haptics_subtitle">Vibre sur les temps des morceaux analysés</string>
-    <string name="effects_shortcut">Effets dans le lecteur</string>
-    <string name="effects_shortcut_subtitle">Ajoute vitesse et tonalité au menu du lecteur</string>
+    <string name="effects_shortcut">Bouton Karaoké dans le lecteur</string>
+    <string name="effects_shortcut_subtitle">Baisser la voix pour chanter, directement depuis les paroles</string>
+    <string name="onboarding_enable_alerts">Activer les alertes</string>
+    <string name="onboarding_not_now">Plus tard</string>
 </resources>

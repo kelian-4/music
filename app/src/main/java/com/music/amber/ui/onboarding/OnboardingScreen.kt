@@ -69,6 +69,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.music.amber.data.settings.AppSettings
 import com.music.amber.R
 import com.music.amber.sharedui.resources.Res
 import com.music.amber.sharedui.resources.ic_google_g
@@ -81,17 +85,6 @@ import com.music.amber.ui.player.MeshPalette
 import com.music.amber.ui.player.WelcomeMeshPalettes
 import com.music.amber.ui.player.cyclingMeshPalette
 
-/**
- * The two welcome pages: a name for Listen Together, then the YouTube sign-in.
- *
- * Shown once — to new installs and, because the flag it sets is new, to anyone
- * updating from a build without it. The second page is skipped for an account
- * that is already signed in; asking somebody to connect what is connected
- * reads as the app having forgotten them.
- *
- * Always drawn dark, whatever the theme, for the same reason Replay is: the
- * mesh is colour, and white type is what sits on colour.
- */
 @Composable
 fun OnboardingScreen(
     signedIn: Boolean,
@@ -107,7 +100,7 @@ fun OnboardingScreen(
     var name by rememberSaveable { mutableStateOf(initialName) }
     val focusManager = LocalFocusManager.current
 
-    BackHandler(enabled = page == PAGE_CONNECT) { page = PAGE_NAME }
+    BackHandler(enabled = page != PAGE_NAME) { page -= 1 }
     // "Sign in with Google" goes through the app's own sign-in WebView, raised
     // over this page; the account landing is what ends the welcome.
     LaunchedEffect(signedIn, page) {
@@ -174,11 +167,15 @@ fun OnboardingScreen(
                             if (chosen.isEmpty()) return@next
                             focusManager.clearFocus()
                             onNameChosen(chosen)
-                            if (signedIn) onFinish() else page = PAGE_CONNECT
+                            page = PAGE_NEWS
                         },
                     )
-                    else -> ConnectPage(
+                    PAGE_NEWS -> NewsPage(
                         onBack = { page = PAGE_NAME },
+                        onDone = { if (signedIn) onFinish() else page = PAGE_CONNECT },
+                    )
+                    else -> ConnectPage(
+                        onBack = { page = PAGE_NEWS },
                         onSignIn = onSignIn,
                         onSkip = onFinish,
                     )
@@ -253,6 +250,42 @@ private fun ColumnScope.NamePage(
         onClick = onNext,
         enabled = name.isNotBlank(),
         primary = true,
+    )
+    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun ColumnScope.NewsPage(
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        AppSettings.setNewReleaseNotifications(granted)
+        onDone()
+    }
+    Spacer(Modifier.height(16.dp))
+    BackButton(onBack)
+    Spacer(Modifier.height(20.dp))
+    Title(stringResource(R.string.new_release_notifications))
+    Spacer(Modifier.height(14.dp))
+    Text(
+        text = stringResource(R.string.new_release_notifications_subtitle),
+        style = MaterialTheme.typography.bodyLarge,
+        fontSize = 17.sp,
+        lineHeight = 23.sp,
+        color = Color.White.copy(alpha = 0.72f),
+    )
+    Spacer(Modifier.weight(1f))
+    PillButton(
+        label = stringResource(R.string.onboarding_enable_alerts),
+        onClick = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) },
+        primary = true,
+    )
+    Spacer(Modifier.height(12.dp))
+    PillButton(
+        label = stringResource(R.string.onboarding_not_now),
+        onClick = onDone,
+        primary = false,
     )
     Spacer(Modifier.height(16.dp))
 }
@@ -434,7 +467,8 @@ private fun BackButton(onClick: () -> Unit) {
 }
 
 private const val PAGE_NAME = 0
-private const val PAGE_CONNECT = 1
+private const val PAGE_NEWS = 1
+private const val PAGE_CONNECT = 2
 
 /** Long enough for a full name; the party server keeps the first 80. */
 private const val NAME_LIMIT = 40

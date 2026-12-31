@@ -881,6 +881,9 @@ fun NowPlayingScreen(
      * screen, on the very frame the menu starts to grow.
      */
     menuOpen: () -> Boolean = { false },
+    karaokeOn: Boolean = false,
+    karaokeLabel: String = "",
+    onToggleKaraoke: (() -> Unit)? = null,
     /**
      * Whether a full-screen Spotify Canvas is the player's picture. It keeps
      * playing under the host's ⋯ menu, so that menu blurs the player live
@@ -2299,6 +2302,16 @@ fun NowPlayingScreen(
                                     enabled = !lyrics.isNullOrEmpty(),
                                     onClick = lyricsTranslation.toggleRomanization,
                                 )
+                            },
+                            karaokeToggle = onToggleKaraoke?.let { toggle ->
+                                {
+                                    KaraokeToggleButton(
+                                        active = karaokeOn,
+                                        enabled = true,
+                                        label = karaokeLabel,
+                                        onClick = toggle,
+                                    )
+                                }
                             },
                             translationToggle = {
                                 TranslationToggleButton(
@@ -3925,6 +3938,20 @@ fun NowPlayingScreen(
                                         enabled = translateShown && !lyrics.isNullOrEmpty(),
                                         onClick = lyricsTranslation.toggleRomanization,
                                     )
+                                }
+                                onToggleKaraoke?.let { toggle ->
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .graphicsLayer { alpha = translateFade },
+                                    ) {
+                                        KaraokeToggleButton(
+                                            active = karaokeOn,
+                                            enabled = translateShown,
+                                            label = karaokeLabel,
+                                            onClick = toggle,
+                                        )
+                                    }
                                 }
                                 Box(
                                     modifier = Modifier
