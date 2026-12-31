@@ -1,36 +1,24 @@
 # CI status
 
 - workflow: Build iOS (unsigned IPA)
-- run: 52962720527
+- run: 52968347386
 - branch: feat/ios-amber
-- commit: 8f0c02ca209cab76e57013515bb4bf1c586e41d3
+- commit: fa47896e526253d03c11b3e6370c6210ee441b27
 - event: push
-- written: 2026-12-31T12:34:01Z
+- written: 2026-12-31T13:10:01Z
 
 | job | result |
 | --- | --- |
-| ios | success |
+| ios | cancelled |
 
 ## Last lines of the other jobs
 
-<details><summary>ios (success)</summary>
+<details><summary>ios (cancelled)</summary>
 
 ```
-Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/353b9a71-545b-4947-8fe4-9f02217258fb/.gitconfig'
-Temporarily overriding HOME='/Users/runner/work/_temp/353b9a71-545b-4947-8fe4-9f02217258fb' before making global git config changes
-Adding repository directory to the temporary git global config as a safe directory
-[command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/music/music
-[command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
-[command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-[command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-http.https://github.com/.extraheader
-[command]/opt/homebrew/bin/git config --local --unset-all http.https://github.com/.extraheader
-[command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-[command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-[command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-Cleaning up orphan processes
-Terminate orphan process: pid (2375) (java)
-##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+﻿<?xml version="1.0" encoding="utf-8"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.
+RequestId:f93f90af-c01e-003c-7028-995c3a000000
+Time:2026-12-31T13:10:01.8985401Z</Message></Error>gh: HTTP 404
 ```
 
 </details>
