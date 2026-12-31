@@ -4373,6 +4373,8 @@
     "Saved to Photos": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Enregistré dans Photos"}}}},
     "Could not save the image.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Impossible d’enregistrer l’image."}}}},
     "Allow photo access in Settings to save the card.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Autorisez l’accès aux photos dans Réglages pour enregistrer la carte."}}}},
+    "Apple System Style for Lyrics": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Paroles en style système Apple"}}}},
+    "Shows the current line in the system progress card instead of Amber’s own Live Activity. It has a Stop button.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Affiche la ligne en cours dans la carte de progression du système au lieu de l’activité en direct d’Amber. Elle a un bouton Stop."}}}},
     "Keep Lyrics Updating When Locked": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Paroles actives écran verrouillé"}}}},
     "Keeps Amber awake with your location so the Live Activity and downloads do not freeze. iOS shows a blue pill around the clock. Uses more battery.": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Garde Amber éveillée grâce à ta position pour que l’activité en direct et les téléchargements ne se figent pas. iOS affiche une pilule bleue autour de l’heure. Consomme plus de batterie."}}}},
     "Lock Screen": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Écran verrouillé"}}}},

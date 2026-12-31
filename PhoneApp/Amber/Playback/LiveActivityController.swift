@@ -38,13 +38,20 @@ final class LiveActivityController {
   private var downloadRequestFailedAt = Date.distantPast
   private var batch = Set<String>()
   private let keepAlive = BackgroundKeepAlive()
+  private let systemLyrics = SystemLyricsCard()
 
   func run(app: AppModel, player: PlayerModel) async {
     lyrics = Activity<LyricsActivityAttributes>.activities.first
     while !Task.isCancelled {
-      refreshLyrics(app: app, player: player)
+      if SystemLyricsCard.selected {
+        endLyrics()
+        refreshSystemLyrics(app: app, player: player)
+      } else {
+        systemLyrics.end()
+        refreshLyrics(app: app, player: player)
+      }
       refreshDownloads(app: app)
-      keepAlive.update(needed: lyrics != nil || !batch.isEmpty)
+      keepAlive.update(needed: lyrics != nil || systemLyrics.active || !batch.isEmpty)
       try? await Task.sleep(for: .milliseconds(700))
     }
   }
@@ -72,10 +79,7 @@ final class LiveActivityController {
       return
     }
     if lyrics == nil && !player.isPlaying { return }
-    if !app.lyricsBelong(to: song), requestedLyrics != song.id, !app.lyricsLoading {
-      requestedLyrics = song.id
-      Task { await app.loadLyrics(for: song) }
-    }
+    loadLyricsIfNeeded(app: app, song: song)
     let state = lyricsState(app: app, player: player, song: song)
     guard state != lyricsState else { return }
     lyricsState = state
@@ -98,6 +102,24 @@ final class LiveActivityController {
     } else {
       lyricsState = nil
     }
+  }
+
+  private func loadLyricsIfNeeded(app: AppModel, song: Song) {
+    guard !app.lyricsBelong(to: song), requestedLyrics != song.id, !app.lyricsLoading else { return }
+    requestedLyrics = song.id
+    Task { await app.loadLyrics(for: song) }
+  }
+
+  private func refreshSystemLyrics(app: AppModel, player: PlayerModel) {
+    guard let song = player.current else {
+      systemLyrics.end()
+      return
+    }
+    if player.isPlaying { loadLyricsIfNeeded(app: app, song: song) }
+    let state = lyricsState(app: app, player: player, song: song)
+    systemLyrics.update(title: state.line.isEmpty ? song.title : state.line,
+      subtitle: state.line.isEmpty ? song.artist : song.title + " · " + song.artist,
+      position: player.position, duration: player.duration, playing: player.isPlaying, foreground: foreground)
   }
 
   private func lyricsState(app: AppModel, player: PlayerModel, song: Song) -> LyricsActivityAttributes.ContentState {
