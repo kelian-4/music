@@ -327,6 +327,11 @@ struct AmberApp: App {
         .tint(app.accentColor)
         .task { await liveActivities.run(app: app, player: player) }
         .task { PlayerBridge.shared.attach(player: player) }
+        .task {
+          player.systemFavorite = (isOn: { app.isMusicLibraryFavorite($0) }, toggle: { app.toggleMusicLibraryFavorite($0) })
+          player.refreshSystemFavorite()
+        }
+        .onChange(of: player.current.map { app.isMusicLibraryFavorite($0) }) { _, _ in player.refreshSystemFavorite() }
         .task { ListenTogether.shared.attach(player: player) }
         .task { await WidgetPublisher.shared.run(player: player) }
         .task {

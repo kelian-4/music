@@ -1,4 +1,5 @@
 import ActivityKit
+@preconcurrency import BackgroundTasks
 import UIKit
 
 private struct ActivityHandle<A: ActivityAttributes>: @unchecked Sendable where A.ContentState: Sendable {
@@ -32,16 +33,14 @@ final class LiveActivityController {
   private var lyricsWorkerGeneration = 0
   private var pendingLyrics: LyricsActivityAttributes.ContentState?
   private var progressAnchor: Date?
-  private var downloads: Activity<DownloadsActivityAttributes>?
-  private var downloadsState: DownloadsActivityAttributes.ContentState?
-  private var downloadsFailedAt = Date.distantPast
-  private var downloadsSentAt = Date.distantPast
+  private var downloadTask: BGTask?
+  private var downloadRequestID: String?
+  private var downloadRequestFailedAt = Date.distantPast
   private var batch = Set<String>()
   private let keepAlive = BackgroundKeepAlive()
 
   func run(app: AppModel, player: PlayerModel) async {
     lyrics = Activity<LyricsActivityAttributes>.activities.first
-    downloads = Activity<DownloadsActivityAttributes>.activities.first
     while !Task.isCancelled {
       refreshLyrics(app: app, player: player)
       refreshDownloads(app: app)
@@ -194,10 +193,9 @@ final class LiveActivityController {
   }
 
   private func refreshDownloads(app: AppModel) {
-    guard enabled else { return }
     if app.libraryDownload.active && app.libraryDownload.systemProgressAvailable {
       batch = []
-      endDownloads()
+      finishDownloadTask(success: true)
       return
     }
     var active = Set<String>()
@@ -205,7 +203,7 @@ final class LiveActivityController {
     batch.formUnion(active)
     batch = batch.filter { isCounted(app.downloadStates[$0]) }
     if batch.isEmpty {
-      endDownloads()
+      finishDownloadTask(success: true)
       return
     }
     var done = 0
@@ -219,6 +217,7 @@ final class LiveActivityController {
         progress += 1
       case .some(.failed):
         failed += 1
+        progress += 1
       case .some(.downloading(let value)):
         progress += value.isFinite ? min(1, max(0, value)) : 0
         if current.isEmpty { current = app.downloadSongs[id]?.title ?? "" }
@@ -228,53 +227,78 @@ final class LiveActivityController {
         break
       }
     }
-    let finished = active.isEmpty
-    let fraction = (progress / Double(batch.count) * 100).rounded() / 100
-    let state = DownloadsActivityAttributes.ContentState(
-      completed: done, total: batch.count, fraction: fraction, current: current, failed: failed, finished: finished)
-    guard state != downloadsState else { return }
-    if downloads != nil, let previous = downloadsState, !finished, state.completed == previous.completed,
-      state.total == previous.total, state.failed == previous.failed, state.current == previous.current,
-      Date().timeIntervalSince(downloadsSentAt) < 3 { return }
-    downloadsState = state
-    downloadsSentAt = Date()
-    if let activity = downloads {
-      if finished {
-        batch = []
-        downloads = nil
-        downloadsState = nil
-        let handle = ActivityHandle(activity: activity)
-        let dismissAt = Date().addingTimeInterval(8)
-        Task { await handle.end(state, dismissAfter: dismissAt) }
-      } else {
-        let handle = ActivityHandle(activity: activity)
-        Task { await handle.update(state, relevance: 100) }
-      }
-    } else if finished {
+    let count = String(localized: "\(done) of \(batch.count)")
+    updateDownloadTask(fraction: progress / Double(batch.count),
+      subtitle: current.isEmpty ? count : count + " · " + current)
+    if active.isEmpty {
       batch = []
-      downloadsState = nil
-    } else if foreground, Date().timeIntervalSince(downloadsFailedAt) > 5 {
-      do {
-        downloads = try Activity.request(
-          attributes: DownloadsActivityAttributes(name: "downloads"),
-          content: ActivityContent(state: state, staleDate: nil, relevanceScore: 100), pushType: nil)
-      } catch {
-        downloadsFailedAt = Date()
-        downloadsState = nil
-      }
-    } else {
-      downloadsState = nil
+      finishDownloadTask(success: failed == 0)
+    } else if downloadRequestID == nil, foreground, Date().timeIntervalSince(downloadRequestFailedAt) > 30 {
+      requestDownloadTask(app: app, subtitle: count)
     }
   }
 
-  private func endDownloads() {
-    guard let activity = downloads else {
-      downloadsState = nil
+  private func requestDownloadTask(app: AppModel, subtitle: String) {
+    #if !targetEnvironment(simulator)
+    guard ProcessInfo.processInfo.environment["LC_HOME_PATH"] == nil,
+      let bundleID = Bundle.main.bundleIdentifier else { return }
+    downloadRequestFailedAt = Date()
+    let prefix = bundleID + ".downloads."
+    let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
+    guard permitted.contains(prefix + "*") else {
+      CrashDiagnostics.shared.note("background download: \(prefix)* is not permitted, the system allows \(permitted)")
       return
     }
-    downloads = nil
-    downloadsState = nil
-    let handle = ActivityHandle(activity: activity)
-    Task { await handle.end(nil, dismissAfter: nil) }
+    let identifier = prefix + UUID().uuidString
+    let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { [weak self, weak app] task in
+      MainActor.assumeIsolated {
+        guard let self, let app, self.downloadRequestID == identifier else {
+          task.setTaskCompleted(success: false)
+          return
+        }
+        self.downloadTask = task
+        task.expirationHandler = { [weak self, weak app] in
+          Task { @MainActor in
+            guard let self, let app, self.downloadRequestID == identifier else { return }
+            for id in self.batch { app.cancelDownload(id) }
+            self.batch = []
+            self.finishDownloadTask(success: false)
+          }
+        }
+      }
+    }
+    guard registered else {
+      CrashDiagnostics.shared.note("background download: registration refused for \(identifier)")
+      return
+    }
+    let request = BGContinuedProcessingTaskRequest(identifier: identifier,
+      title: String(localized: "Downloading"), subtitle: subtitle)
+    request.strategy = .queue
+    do {
+      downloadRequestID = identifier
+      try BGTaskScheduler.shared.submit(request)
+    } catch {
+      downloadRequestID = nil
+      CrashDiagnostics.shared.note("background download: submit failed, \(error.localizedDescription)")
+    }
+    #endif
+  }
+
+  private func updateDownloadTask(fraction: Double, subtitle: String) {
+    guard let task = downloadTask as? BGContinuedProcessingTask else { return }
+    task.progress.totalUnitCount = 10_000
+    task.progress.completedUnitCount = Int64(min(1, max(0, fraction)) * 10_000)
+    task.updateTitle(String(localized: "Downloading"), subtitle: subtitle)
+  }
+
+  private func finishDownloadTask(success: Bool) {
+    if let downloadTask {
+      downloadTask.setTaskCompleted(success: success)
+    } else if let downloadRequestID {
+      BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: downloadRequestID)
+    }
+    downloadTask = nil
+    downloadRequestID = nil
+    downloadRequestFailedAt = .distantPast
   }
 }

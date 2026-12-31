@@ -15,15 +15,3 @@ struct LyricsActivityAttributes: ActivityAttributes {
   }
   var name: String
 }
-
-struct DownloadsActivityAttributes: ActivityAttributes {
-  struct ContentState: Codable, Hashable {
-    var completed: Int
-    var total: Int
-    var fraction: Double
-    var current: String
-    var failed: Int
-    var finished: Bool
-  }
-  var name: String
-}

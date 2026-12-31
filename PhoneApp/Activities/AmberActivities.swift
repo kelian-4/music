@@ -6,7 +6,6 @@ import WidgetKit
 struct AmberActivitiesBundle: WidgetBundle {
   var body: some Widget {
     LyricsLiveActivity()
-    DownloadsLiveActivity()
     AmberMediaWidget()
   }
 }
@@ -160,55 +159,3 @@ struct LyricsLiveActivity: Widget {
   }
 }
 
-struct DownloadsLiveActivity: Widget {
-  var body: some WidgetConfiguration {
-    ActivityConfiguration(for: DownloadsActivityAttributes.self) { context in
-      VStack(alignment: .leading, spacing: 10) {
-        HStack {
-          AmberLogo(side: 24)
-          Text(context.state.finished ? "Downloads finished" : "Downloading").font(.headline)
-          Spacer()
-          Text("\(context.state.completed) of \(context.state.total)").font(.subheadline).foregroundStyle(.secondary)
-        }
-        ProgressView(value: context.state.fraction).tint(.primary)
-        if !context.state.current.isEmpty && !context.state.finished {
-          Text(context.state.current).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, 14)
-      .padding(.vertical, 12)
-      .glassActivityBackground()
-    } dynamicIsland: { context in
-      DynamicIsland {
-        DynamicIslandExpandedRegion(.leading) {
-          Image(systemName: context.state.finished ? "checkmark.circle.fill" : "arrow.down.circle.fill")
-            .font(.title2)
-        }
-        DynamicIslandExpandedRegion(.center) {
-          VStack(alignment: .leading, spacing: 1) {
-            Text(context.state.finished ? "Downloads finished" : "Downloading")
-              .font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text(context.state.current.isEmpty ? "\(context.state.completed) of \(context.state.total)" : context.state.current)
-              .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        DynamicIslandExpandedRegion(.trailing) {
-          ProgressView(value: context.state.fraction)
-            .progressViewStyle(.circular)
-            .tint(.white)
-            .frame(width: 26, height: 26)
-        }
-      } compactLeading: {
-        AmberLogo()
-      } compactTrailing: {
-        Text("\(Int(context.state.fraction * 100))%").font(.caption2).monospacedDigit()
-      } minimal: {
-        Image(systemName: "arrow.down.circle")
-          .foregroundStyle(Color(red: 0.98, green: 0.18, blue: 0.28))
-      }
-      .keylineTint(Color(red: 0.98, green: 0.18, blue: 0.28))
-    }
-  }
-}

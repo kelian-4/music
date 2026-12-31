@@ -258,6 +258,7 @@ final class PlayerModel {
     }
   }
   private var nowPlayingArtworkURL: URL?
+  @ObservationIgnored var systemFavorite: (isOn: @MainActor (Song) -> Bool, toggle: @MainActor (Song) -> Void)?
   private var nowPlayingArtwork: MPMediaItemArtwork?
   private var nowPlayingArtworkTask: Task<Void, Never>?
   private var nowPlayingArtworkCache: [URL: MPMediaItemArtwork] = [:]
@@ -2936,7 +2937,7 @@ final class PlayerModel {
     commands.nextTrackCommand.isEnabled = canSkipNext
     commands.previousTrackCommand.isEnabled = canSkipPrevious
     commands.changePlaybackPositionCommand.isEnabled = duration > 0
-
+    refreshSystemFavorite()
 
     var info: [String: Any] = [
       MPMediaItemPropertyTitle: song.title,
@@ -2983,6 +2984,17 @@ final class PlayerModel {
       }
     #endif
   }
+  func refreshSystemFavorite() {
+    let command = MPRemoteCommandCenter.shared().likeCommand
+    command.localizedTitle = String(localized: "Favorite")
+    command.isEnabled = current != nil && systemFavorite != nil
+    command.isActive = current.map { systemFavorite?.isOn($0) == true } ?? false
+  }
+  private func toggleSystemFavorite() {
+    guard let current else { return }
+    systemFavorite?.toggle(current)
+    refreshSystemFavorite()
+  }
   private func registerRemote(_ command: MPRemoteCommand,
     action: @escaping (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus) {
     lifetime.commands.append((command, command.addTarget(handler: action)))
@@ -3011,6 +3023,10 @@ final class PlayerModel {
       }
       let position = event.positionTime
       Task { @MainActor in self?.seek(position) }
+      return .success
+    }
+    registerRemote(c.likeCommand) { [weak self] _ in
+      Task { @MainActor in self?.toggleSystemFavorite() }
       return .success
     }
     registerRemote(c.previousTrackCommand) { [weak self] _ in

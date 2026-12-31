@@ -1840,6 +1840,7 @@
         }
       }
     },
+    "Downloading": {"localizations":{"fr":{"stringUnit":{"state":"translated","value":"Téléchargement"}}}},
     "Downloads finished": {
       "extractionState": "stale",
       "localizations": {
