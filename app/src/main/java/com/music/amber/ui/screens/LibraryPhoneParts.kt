@@ -3,6 +3,10 @@ package com.music.amber.ui.screens
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
@@ -53,6 +57,10 @@ fun libraryLinks(): List<LibraryLink> {
         icon = icon,
     )
     return listOfNotNull(
+        link(stringResource(R.string.playlists), "", PLAYLISTS_BROWSE_ID),
+        link(stringResource(R.string.artists), "", ARTISTS_BROWSE_ID),
+        link(stringResource(R.string.albums), "", ALBUMS_BROWSE_ID),
+        link(stringResource(R.string.songs), "", SONGS_FOLDER_BROWSE_ID),
         link(
             stringResource(R.string.downloads),
             stringResource(R.string.downloaded_songs),
@@ -116,6 +124,10 @@ fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfIte
  * one of the folders.
  */
 fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
+    PLAYLISTS_BROWSE_ID -> Icons.Rounded.QueueMusic
+    ARTISTS_BROWSE_ID -> Icons.Rounded.Mic
+    ALBUMS_BROWSE_ID -> Icons.Rounded.Album
+    SONGS_FOLDER_BROWSE_ID -> Icons.Rounded.MusicNote
     "local:downloads" -> Icons.Rounded.Download
     "local:all" -> Icons.Rounded.Folder
     CACHE_FOLDER_BROWSE_ID -> Icons.Rounded.Storage
@@ -123,6 +135,11 @@ fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
     com.music.amber.data.smb.SmbConfig.BROWSE_ID -> Icons.Rounded.Lan
     else -> null
 }
+
+const val PLAYLISTS_BROWSE_ID = "app:playlists"
+const val ARTISTS_BROWSE_ID = "app:artists"
+const val ALBUMS_BROWSE_ID = "app:albums"
+const val SONGS_FOLDER_BROWSE_ID = "local:songs"
 
 /** The Library row that opens the connected Spotify account; handled by the app, not a browse page. */
 const val SPOTIFY_BROWSE_ID = "app:spotify"

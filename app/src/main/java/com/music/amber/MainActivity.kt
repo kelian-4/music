@@ -189,6 +189,11 @@ import com.music.amber.ui.screens.LibraryReplayEntry
 import com.music.amber.ui.screens.libraryDeviceItems
 import com.music.amber.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.amber.ui.screens.libraryLinks
+import com.music.amber.ui.screens.LibraryFoldersPage
+import com.music.amber.ui.screens.PLAYLISTS_BROWSE_ID
+import com.music.amber.ui.screens.ALBUMS_BROWSE_ID
+import com.music.amber.ui.screens.ARTISTS_BROWSE_ID
+import com.music.amber.ui.screens.SONGS_FOLDER_BROWSE_ID
 import com.music.amber.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.amber.ui.screens.ListenTogetherScreen
 import com.music.amber.ui.screens.PartyServerEditor
@@ -1025,6 +1030,9 @@ private fun AmberApp(
     // shelf. Read off both records: the collection record is what says a
     // release was downloaded whole, and what is on disk is what says it still
     // has anything left to open.
+    val savedDownloadSongs by produceState(emptyList<Song>(), savedDownloads) {
+        value = Downloads.getDownloadedSongs(context)
+    }
     val downloadedReleases = remember(savedCollections, savedDownloads) {
         Downloads.savedReleases()
     }
@@ -1223,6 +1231,7 @@ private fun AmberApp(
     val exploreListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
+    val downloadedLibraryListState = rememberLazyListState()
     val podcastsListState = rememberLazyListState()
     val podcastsGridState = rememberLazyGridState()
     val historyListState = rememberLazyListState()
@@ -2248,10 +2257,52 @@ private fun AmberApp(
     }
     // Shared by the Library tab itself and by a shelf's "Show all" page, so a
     // card opens the same way from either.
+    val accountLibrary = (libraryState as? UiState.Success)?.data
+    fun accountItems(title: String) =
+        accountLibrary?.shelves?.firstOrNull { it.title == title }?.items.orEmpty()
+    val downloadedPlaylists = libraryDeviceItems(downloadedReleases.filter { it.playlist })
+    val downloadedAlbums = libraryDeviceItems(downloadedReleases.filterNot { it.playlist })
+    val recentAlbums = (accountItems("Albums") + downloadedAlbums.asReversed()).distinctBy { it.title.lowercase() }
+    val libraryFolderShelf: (String, String, Boolean) -> HomeShelf = { id, title, downloadedOnly ->
+        val items = when (id) {
+            PLAYLISTS_BROWSE_ID -> if (downloadedOnly) {
+                downloadedPlaylists
+            } else {
+                accountItems(YtMusicRepository.PLAYLISTS_SHELF) + localPlaylistItems
+            }
+            ALBUMS_BROWSE_ID -> if (downloadedOnly) downloadedAlbums else recentAlbums
+            else -> {
+                val folderId = if (downloadedOnly) "local:downloads" else SONGS_FOLDER_BROWSE_ID
+                val account = if (downloadedOnly) emptyList() else accountItems("Artists")
+                val derived = LocalGroups.artistsOf(
+                    folderId,
+                    if (downloadedOnly) {
+                        savedDownloadSongs
+                    } else {
+                        accountLibrary?.let { it.librarySongs + it.likedSongs }.orEmpty() + savedDownloadSongs
+                    },
+                ).map { ShelfItem(it.title, "", it.thumbnailUrl, null, it.browseId) }
+                (account + derived).distinctBy { it.title.lowercase() }
+            }
+        }
+        HomeShelf(title, items)
+    }
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
             if (id == SPOTIFY_BROWSE_ID) {
                 navigator.push(AppRoute.Spotify)
+                return@let
+            }
+            if (id == "local:downloads" && navigator.visibleRoute() != AppRoute.DownloadedLibrary) {
+                if (!LocalMediaRepository.hasStoragePermission(context)) {
+                    mediaPermissionLauncher.launch(mediaPermission)
+                }
+                navigator.push(AppRoute.DownloadedLibrary)
+                return@let
+            }
+            if (id == PLAYLISTS_BROWSE_ID || id == ALBUMS_BROWSE_ID || id == ARTISTS_BROWSE_ID) {
+                val downloadedOnly = navigator.visibleRoute() == AppRoute.DownloadedLibrary
+                navigator.push(AppRoute.LibraryShowAll(libraryFolderShelf(id, item.title, downloadedOnly)))
                 return@let
             }
             if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
@@ -2980,6 +3031,21 @@ private fun AmberApp(
                                 onRetry = viewModel::loadHistory,
                                 contentPadding = listPadding,
                             )
+                        } else if (pageRoute == AppRoute.DownloadedLibrary) {
+                            LibraryFoldersPage(
+                                links = libraryLinks().filter {
+                                    it.item.browseId == PLAYLISTS_BROWSE_ID ||
+                                        it.item.browseId == ARTISTS_BROWSE_ID ||
+                                        it.item.browseId == ALBUMS_BROWSE_ID
+                                } + libraryLinks().filter { it.item.browseId == SONGS_FOLDER_BROWSE_ID }
+                                    .map { it.copy(item = it.item.copy(browseId = "local:downloads")) },
+                                recentTitle = stringResource(R.string.recently_added),
+                                recent = downloadedAlbums.asReversed(),
+                                listState = downloadedLibraryListState,
+                                onItemClick = onLibraryItemClick,
+                                onItemLongPress = onBrowseLongPress,
+                                contentPadding = listPadding,
+                            )
                         } else if (pageRoute is AppRoute.LibraryShowAll) {
                             pageRoute.shelf.let { shelf ->
                                 LibraryGridPage(
@@ -2989,8 +3055,13 @@ private fun AmberApp(
                                     onItemLongPress = onBrowseLongPress,
                                     // Only the Playlists shelf can grow one — see
                                     // [PlaylistShelf].
-                                    onNewPlaylist = if (shelf.title == YtMusicRepository.PLAYLISTS_SHELF) {
+                                    onNewPlaylist = if (shelf.title == stringResource(R.string.playlists)) {
                                         { creatingPlaylist = true }
+                                    } else {
+                                        null
+                                    },
+                                    onImportSpotifyPlaylist = if (shelf.title == stringResource(R.string.playlists)) {
+                                        { showSpotifyImportDialog = true }
                                     } else {
                                         null
                                     },
@@ -3704,8 +3775,6 @@ private fun AmberApp(
                                 // album or a Liked Music card gets. Holding an artist still
                                 // does nothing; see [onBrowseLongPress].
                                 onShelfItemLongPress = onBrowseLongPress,
-                                onNewPlaylist = { creatingPlaylist = true },
-                                onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {},
                                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
@@ -3715,7 +3784,8 @@ private fun AmberApp(
                                 pullState = libraryPull,
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
-                                deviceItems = localPlaylistItems,
+                                recentTitle = stringResource(R.string.recently_added),
+                                recent = recentAlbums,
                             )
                         }
                     }
@@ -3810,6 +3880,7 @@ private fun AmberApp(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
+                        AppRoute.DownloadedLibrary -> stringResource(R.string.downloads)
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
@@ -4592,7 +4663,6 @@ private fun AmberApp(
                 // The player backfills its own track; any other row is
                 // looked up as the menu opens — see `needsLinks` above.
                 resolvingLinks = if (fromPlayer) linksLoading else needsLinks && menuLinksLoading,
-                showSleepTimer = fromPlayer,
                 // Offered for every playing track with a YouTube upload
                 // behind it, not only for one an upgrade visibly swapped:
                 // a source ranked above YouTube can be playing its own

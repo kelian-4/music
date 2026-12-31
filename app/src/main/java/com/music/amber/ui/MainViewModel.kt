@@ -108,6 +108,7 @@ import com.music.amber.playback.DirectSourceGate
 import com.music.amber.playback.contextEntryKey
 import com.music.amber.playback.StreamChoice
 import com.music.amber.ui.screens.CACHE_FOLDER_BROWSE_ID
+import com.music.amber.ui.screens.SONGS_FOLDER_BROWSE_ID
 import com.music.amber.data.LocalGroup
 import com.music.amber.data.LocalGroups
 import com.music.amber.data.OfflinePlaylists
@@ -3005,6 +3006,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             browseId == "local:downloads" ->
                 nonEmpty(Downloads.getDownloadedSongs(context)) { "No downloaded tracks" }
             browseId == CACHE_FOLDER_BROWSE_ID -> cachedSongsState()
+            browseId == SONGS_FOLDER_BROWSE_ID ->
+                nonEmpty(librarySongsEverywhere(context)) { text(R.string.no_tracks_here) }
             browseId == "local:all" -> if (!LocalMediaRepository.hasStoragePermission(context)) {
                 UiState.Error(text(R.string.storage_required_read))
             } else {
@@ -3012,6 +3015,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             else -> null
         }
+    }
+
+    private suspend fun librarySongsEverywhere(context: Application): List<Song> {
+        val account = (_library.value as? UiState.Success)?.data
+        val online = account?.let { it.librarySongs + it.likedSongs }.orEmpty()
+        return (online + Downloads.getDownloadedSongs(context)).distinctBy { it.videoId }
     }
 
     /**

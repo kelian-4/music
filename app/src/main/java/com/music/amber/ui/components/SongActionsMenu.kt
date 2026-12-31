@@ -87,8 +87,6 @@ import java.util.Locale
  * Like and Add to playlist against the device's own playlists (see
  * [com.music.amber.data.OfflinePlaylists]), signed in or not.
  *
- * [showSleepTimer] and [onShare] are the player's extras: a sleep timer isn't a
- * property of some row in a list, so it only appears where it means something.
  *
  * [onDownload] is only the *start* of a download — cancelling one and deleting
  * a saved file are answered here, because neither needs anything the caller
@@ -122,7 +120,6 @@ fun SongActionsMenu(
     onOpenArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
     onRemoveFromPlaylist: (() -> Unit)? = null,
-    showSleepTimer: Boolean = false,
     /**
      * Sends the playing track back to YouTube's own upload, and keeps it there.
      * Offered for any player item that has one behind it — a substituted copy
@@ -170,7 +167,6 @@ fun SongActionsMenu(
     onTogglePin: (() -> Unit)? = null,
     onMovePinToFront: (() -> Unit)? = null,
 ) {
-    var pickingSleepTimer by remember { mutableStateOf(false) }
     // Neutral rather than the sleeve's colours: the panel floats over the page
     // or the player, and an accent pitched against the artwork's tint is not
     // guaranteed to read against the panel.
@@ -357,16 +353,8 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onToggleSingMode != null) {
+        if (onLyricsOffset != null || onToggleSingMode != null) {
             if (startsGroup()) IosMenuSeparator()
-            if (showSleepTimer) {
-                ActionRow(
-                    icon = SfIcons.SleepTimer,
-                    label = stringResource(R.string.sleep_timer),
-                    value = sleepTimerStatus(),
-                    accent = palette.accent,
-                ) { pickingSleepTimer = true }
-            }
             // Local files and completed downloads use the same player lyric
             // clock (including embedded synced lyrics), so they need this
             // control just as much as streamed songs do.
@@ -391,13 +379,7 @@ fun SongActionsMenu(
 
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
         Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            // The player's menu has the sleep timer, and swaps its rows for
-            // the picker in place.
-            if (pickingSleepTimer) {
-                SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
-            } else {
-                rows()
-            }
+            rows()
         }
     }
 }

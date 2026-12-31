@@ -1408,4 +1408,5 @@
     <string name="suggest_less">Suggest Less</string>
     <string name="view_album">View Album</string>
     <string name="view_artist">View Artist</string>
+    <string name="recently_added">Recently Added</string>
 </resources>
