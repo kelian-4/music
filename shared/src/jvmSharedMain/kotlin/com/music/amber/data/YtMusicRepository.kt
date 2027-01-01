@@ -335,6 +335,9 @@ object YtMusicRepository {
         shelves
     }
 
+    private fun songCard(song: Song) =
+        ShelfItem(song.title, song.artist, song.thumbnailUrl, song.videoId, null)
+
     private suspend fun searchShelves(
         topics: List<Triple<Pair<String, String>, Pair<String, String>, SearchFilter?>>,
     ): List<HomeShelf> = coroutineScope {
@@ -349,9 +352,8 @@ object YtMusicRepository {
                             is SearchResult.Browse -> row.item.let {
                                 ShelfItem(it.title, it.subtitle, it.thumbnailUrl, null, it.browseId)
                             }
-                            is SearchResult.Track -> row.song.let {
-                                ShelfItem(it.title, it.artist, it.thumbnailUrl, it.videoId, null)
-                            }
+                            is SearchResult.Track -> songCard(row.song)
+                            is SearchResult.TopTrack -> songCard(row.song)
                         }
                     }.distinctBy { it.browseId ?: it.videoId }
                     HomeShelf(if (french) titles.first else titles.second, items)
