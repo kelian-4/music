@@ -153,7 +153,7 @@ struct FeedView: View {
     let state = kind == .home ? app.home : app.explore
     switch state {
     case .idle, .loading:
-      ForEach(0..<4, id: \.self) { index in ShelfSkeleton(hero: kind == .home && index == 0) }
+      ForEach(0..<4, id: \.self) { index in ShelfSkeleton(hero: index == 0) }
     case .failed(let e):
       LoadFailureView(message: e) {
         if kind == .home { await app.loadHome(force: true) } else { await app.loadExplore(force: true) }
@@ -161,8 +161,7 @@ struct FeedView: View {
     case .value(let shelves):
       ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
         Group {
-          if kind == .explore { NewMusicShelf(shelf: shelf) }
-          else { ShelfView(shelf: shelf, hero: index == 0) }
+          ShelfView(shelf: shelf, hero: index == 0)
         }
           .onAppear {
             if kind == .home && index >= shelves.count - 2 {

@@ -118,9 +118,32 @@ actor MusicRepository {
     let base = (try? primary.get()) ?? []
     let known = Set(base.map { $0.title.lowercased() })
     let extra = ((try? newReleases.get()) ?? []).filter { !known.contains($0.title.lowercased()) }
-    let available = base + extra + ((try? supplemental.get()) ?? [])
+    var available = base + extra + ((try? supplemental.get()) ?? [])
+    if available.count < 3 {
+      available += await searchShelves([
+        ("Nouveaux albums", "New Albums", "nouveautés", "new albums", .albums),
+        ("Nouveaux titres", "New Songs", "nouveautés", "new music", .songs),
+        ("Playlists du moment", "Trending Playlists", "top hits", "top hits", .playlists),
+        ("Succès", "Top Hits", "hits du moment", "today's hits", .songs),
+      ])
+    }
     if !available.isEmpty { return available }
     return try primary.get() + supplemental.get()
+  }
+  private func searchShelves(_ topics: [(String, String, String, String, SearchFilter?)]) async -> [HomeShelf] {
+    let french = Locale.current.language.languageCode?.identifier == "fr"
+    var shelves: [HomeShelf] = []
+    for (frenchTitle, title, frenchQuery, query, filter) in topics {
+      if Task.isCancelled { break }
+      let term = french ? frenchQuery : query
+      let response: JSON?
+      if let filter { response = try? await api.search(term, filter: filter) }
+      else { response = try? await api.podcastSearch(term) }
+      guard let response else { continue }
+      let items = InnertubeParser.podcastShows(response)
+      if !items.isEmpty { shelves.append(HomeShelf(title: french ? frenchTitle : title, items: items)) }
+    }
+    return shelves
   }
   private func exploreShelves(_ id: String) async -> Result<[HomeShelf], Error> {
     do { return .success(InnertubeParser.home(try await api.browse(id))) }
@@ -223,6 +246,14 @@ actor MusicRepository {
       } catch { failure = failure ?? error }
     }
     shelves += discovery
+    shelves += await searchShelves([
+      ("Actualités", "News", "podcast actualités", "news podcast", nil),
+      ("Société", "Society", "podcast société", "society podcast", nil),
+      ("Humour", "Comedy", "podcast humour", "comedy podcast", nil),
+      ("Culture", "Culture", "podcast culture", "culture podcast", nil),
+      ("Technologie", "Technology", "podcast technologie", "technology podcast", nil),
+      ("Sport", "Sports", "podcast sport", "sports podcast", nil),
+    ])
     if shelves.isEmpty, let failure { throw failure }
     return shelves
   }

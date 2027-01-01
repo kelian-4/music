@@ -37,7 +37,9 @@ struct PodcastsView: View {
             Text("Podcasts you follow show up here.")
           }
         } else {
-          ForEach(shelves) { shelf in ShelfView(shelf: shelf) }
+          ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
+            ShelfView(shelf: shelf, hero: index == 0)
+          }
         }
       }
     }
