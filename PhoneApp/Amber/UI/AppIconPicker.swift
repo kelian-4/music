@@ -9,8 +9,8 @@ private struct AppIconChoice: Identifiable {
   static let all: [AppIconChoice] = [
     .init(id: "Default", title: "Default"),
     .init(id: "Dark", title: "Dark"),
-    .init(id: "Clear", title: "Clear"),
-    .init(id: "ClearDark", title: "Clear Dark"),
+    .init(id: "Clear", title: "Clear Glass"),
+    .init(id: "ClearDark", title: "Clear Glass Dark"),
     .init(id: "Mono", title: "Monochrome"),
     .init(id: "NeonCyan", title: "Neon Cyan"),
     .init(id: "NeonSilver", title: "Neon Silver"),
