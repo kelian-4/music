@@ -1,5 +1,6 @@
 package com.music.amber.desktop
 
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Mic
@@ -810,6 +811,8 @@ fun AmberDesktopApp() {
         DesktopSleepTimer.remainingMs()
     }
     var openedCollection by remember { mutableStateOf<DesktopCollection?>(null) }
+    var passageTarget by remember { mutableStateOf<Song?>(null) }
+    var passageRevision by remember { mutableStateOf(0) }
     var collectionLoadingMore by remember { mutableStateOf(false) }
     var collectionError by remember { mutableStateOf<String?>(null) }
     var collectionReloads by remember { mutableStateOf(0) }
@@ -2118,6 +2121,38 @@ fun AmberDesktopApp() {
     DisposableEffect(playbackEngine) {
         onDispose { playbackEngine.release() }
     }
+    LaunchedEffect(playback.song?.videoId, playback.isPlaying, passageRevision, inParty) {
+        val songId = playback.song?.videoId ?: return@LaunchedEffect
+        if (!playback.isPlaying || inParty) return@LaunchedEffect
+        val passage = DesktopFavoritePassages.get(songId) ?: return@LaunchedEffect
+        while (currentCoroutineContext().isActive) {
+            val snapshot = playbackEngine.state.value
+            if (!snapshot.isPlaying || snapshot.song?.videoId != songId) break
+            val duration = snapshot.durationMs
+            if (duration > 0L && passage.startMs < duration) {
+                if (snapshot.positionMs >= passage.endMs && passage.endMs < duration - 500L) {
+                    if (liveQueue.hasNext) {
+                        playNext()
+                    } else {
+                        playbackEngine.seekTo(passage.startMs)
+                        playbackEngine.pause()
+                    }
+                    break
+                }
+                if (snapshot.positionMs < passage.startMs - 500L) playbackEngine.seekTo(passage.startMs)
+            }
+            delay(250L)
+        }
+    }
+    passageTarget?.let { song ->
+        DesktopFavoritePassageDialog(
+            song = song,
+            durationMs = playback.durationMs.takeIf { playback.song?.videoId == song.videoId && it > 0L }
+                ?: song.durationText.durationMillis(),
+            onChanged = { passageRevision++ },
+            onDismiss = { passageTarget = null },
+        )
+    }
 
     /** Opens an artist's page, from a card, a search row or the player's credit. */
     fun openArtist(browseId: String, name: String) {
@@ -2158,6 +2193,7 @@ fun AmberDesktopApp() {
         },
         onSleepAfterTrack = { DesktopSleepTimer.startAfterTrack() },
         onShare = ::shareSong,
+        onFavoritePassage = { passageTarget = it },
         onWatchClip = ::watchClip,
     )
 
@@ -3143,6 +3179,7 @@ fun AmberDesktopApp() {
         },
         onSleepAfterTrack = { DesktopSleepTimer.startAfterTrack() },
         onShare = ::shareSong,
+        onFavoritePassage = { passageTarget = it },
         onWatchClip = ::watchClip,
     )
 
@@ -4250,6 +4287,18 @@ fun AmberDesktopApp() {
                             onDownload = ::downloadSong,
                             downloadedIds = downloads.map(Song::videoId).toSet(),
                             downloadInProgress = downloadInProgress,
+                            onToggleSaved = { library: com.music.amber.data.model.LibraryState ->
+                                val page = openedCollection
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { YtMusicRepository.setSaved(library.playlistId, !library.saved) }
+                                        .onSuccess {
+                                            if (openedCollection?.browseId == page?.browseId) {
+                                                openedCollection = openedCollection?.copy(library = library.copy(saved = !library.saved))
+                                            }
+                                        }
+                                }
+                                Unit
+                            }.takeIf { youtubeSignedIn },
                             contentPadding = contentPadding,
                         )
                         destination == DesktopDestination.LISTEN_NOW -> HomeScreen(
@@ -5552,7 +5601,21 @@ private fun DesktopArtistPage(
                                     label = DesktopStrings["play", "Play"],
                                     onClick = { if (top.isNotEmpty()) onPlaySongs(top, 0) },
                                 )
-                                DesktopCircleButton(AmberIcons.Shuffle, DesktopStrings["shuffle", "Shuffle"], onClick = { onShuffle(top) })
+                                var showInfo by remember { mutableStateOf(false) }
+                                val blurb = artist.description?.takeIf(String::isNotBlank)
+                                if (blurb != null) {
+                                    DesktopCircleButton(Icons.Rounded.Info, DesktopStrings["d_about_artist", "About artist"], onClick = { showInfo = true })
+                                }
+                                if (showInfo && blurb != null) {
+                                    AlertDialog(
+                                        onDismissRequest = { showInfo = false },
+                                        confirmButton = {
+                                            TextButton(onClick = { showInfo = false }) { Text(DesktopStrings["cancel", "Close"]) }
+                                        },
+                                        title = { Text(name) },
+                                        text = { Text(blurb, Modifier.verticalScroll(rememberScrollState())) },
+                                    )
+                                }
                             }
                         }
                         artist.description?.takeIf(String::isNotBlank)?.let { blurb ->
@@ -5790,6 +5853,7 @@ private fun DesktopDownloadsPage(
         emptyTitle = DesktopStrings["d_no_downloads", "No downloads"],
         emptyDescription = DesktopStrings["d_downloaded_songs_will_appear_here", "Downloaded songs will appear here."],
         persistenceKey = "downloaded",
+        albumShelf = true,
     )
 }
 
@@ -5805,6 +5869,7 @@ private fun DesktopLocalMusicPage(
     emptyDescription: String = "Put audio files in your Music folder and reopen this page.",
     persistenceKey: String = "local",
     menu: (@Composable (Song) -> Unit)? = null,
+    albumShelf: Boolean = false,
 ) {
     val persistence = remember { DesktopPersistence() }
     var selectedTab by remember(persistenceKey) { mutableStateOf(0) }
@@ -5888,7 +5953,24 @@ private fun DesktopLocalMusicPage(
                 Spacer(Modifier.height(6.dp))
                 DesktopLibrarySongContent(drillDown!!.second, view, onSongClick, menu)
             } else when (selectedTab) {
-                0 -> DesktopLibrarySongContent(filteredSongs, view, onSongClick, menu)
+                0 -> Column(Modifier.fillMaxSize()) {
+                    val shelfAlbums = albums.filter { it.key != "Unknown Album" }.take(12)
+                    if (albumShelf && searchQuery.isBlank() && shelfAlbums.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            shelfAlbums.forEach { album ->
+                                Column(Modifier.width(140.dp).clickable { drillDown = album.key to album.value }) {
+                                    DesktopArtwork(album.value.firstOrNull()?.thumbnailUrl, Modifier.size(140.dp).clip(RoundedCornerShape(10.dp)))
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(album.key, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                                }
+                            }
+                        }
+                    }
+                    DesktopLibrarySongContent(filteredSongs, view, onSongClick, menu)
+                }
                 1 -> DesktopLibraryGroupingContent(artists, view, onGroupClick = { drillDown = it })
                 else -> DesktopLibraryGroupingContent(albums, view, onGroupClick = { drillDown = it })
             }
@@ -7115,6 +7197,7 @@ private fun DesktopCollectionPage(
     onAddToPlaylist: (Song) -> Unit,
     downloadedIds: Set<String>,
     downloadInProgress: Set<String>,
+    onToggleSaved: ((com.music.amber.data.model.LibraryState) -> Unit)?,
     contentPadding: PaddingValues,
 ) {
     val songs = collection.songs
@@ -7238,6 +7321,20 @@ private fun DesktopCollectionPage(
                                 onClick = { if (songs.isNotEmpty()) onPlaySongs(songs, 0) },
                                 iconOnly = true,
                             )
+                            DesktopCircleButton(
+                                if (songs.isNotEmpty() && songs.all { it.videoId in downloadedIds }) AmberIcons.Check else Icons.Rounded.Download,
+                                DesktopStrings["download_all", "Download all"],
+                                onClick = { onDownloadAll(songs) },
+                            )
+                            collection.library?.let { library ->
+                                onToggleSaved?.let { toggle ->
+                                    DesktopCircleButton(
+                                        if (library.saved) AmberIcons.Check else AmberIcons.Plus,
+                                        if (library.saved) DesktopStrings["remove_from_library", "Remove from library"] else DesktopStrings["add_to_library", "Add to library"],
+                                        onClick = { toggle(library) },
+                                    )
+                                }
+                            }
                             DesktopCircleButton(
                                 if (searching) Icons.Rounded.Close else AmberIcons.Search,
                                 if (searching) DesktopStrings["close_search", "Close search"] else DesktopStrings["search_this_list", "Search this list"],

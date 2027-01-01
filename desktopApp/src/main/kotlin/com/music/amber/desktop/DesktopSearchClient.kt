@@ -68,6 +68,7 @@ object DesktopSearchClient {
                 songs = page.songs,
                 continuation = page.continuation,
                 owned = page.owned,
+                library = page.library,
             )
         }
 
@@ -180,6 +181,7 @@ data class DesktopCollection(
      * does not say, or when it is not a playlist at all.
      */
     val owned: Boolean? = null,
+    val library: com.music.amber.data.model.LibraryState? = null,
     /**
      * A page opened before its tracks have arrived: the id and whatever the card that opened it
      * knew, drawn as a loader until the browse answers.

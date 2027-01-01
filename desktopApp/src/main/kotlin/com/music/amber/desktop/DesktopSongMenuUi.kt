@@ -95,6 +95,7 @@ internal data class DesktopSongActions(
     val onSleepAfterTrack: () -> Unit,
     val onShare: (Song) -> Unit,
     val onWatchClip: (Song) -> Unit = {},
+    val onFavoritePassage: (Song) -> Unit = {},
 )
 
 /**
@@ -224,6 +225,7 @@ internal fun DesktopSongMenuFor(
         onSleepTimer = { actions.onSleepTimer(it); close() },
         onSleepAfterTrack = { actions.onSleepAfterTrack(); close() },
         onShare = { actions.onShare(song); close() },
+        onFavoritePassage = { actions.onFavoritePassage(song); close() },
         onWatchClip = if (song.isVideo || song.localUri != null) null else { { actions.onWatchClip(song); close() } },
         onMore = onMore,
         onSwitchLyricsQueue = onSwitchLyricsQueue?.let { { it(); close() } },
@@ -270,6 +272,7 @@ internal fun DesktopSongMenu(
     onSleepAfterTrack: () -> Unit,
     onShare: () -> Unit,
     onWatchClip: (() -> Unit)? = null,
+    onFavoritePassage: () -> Unit = {},
     /** Opens the player's own overflow; null on a menu raised from a list. */
     onMore: (() -> Unit)? = null,
     /** Switch the player between lyrics and queue; null when there is no player. */
@@ -396,6 +399,7 @@ internal fun DesktopSongMenu(
         DesktopMenuRow(Icons.Rounded.Radio, DesktopStrings["start_radio", "Start radio"], onClick = onStartRadio)
         DesktopMenuRow(Icons.AutoMirrored.Rounded.PlaylistPlay, DesktopStrings["play_next", "Play next"], onClick = onPlayNext)
         DesktopMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, DesktopStrings["add_to_queue", "Add to queue"], onClick = onAddToQueue)
+        DesktopMenuRow(AmberIcons.MusicNote, DesktopStrings["favorite_passage", "Favorite passage"], onClick = onFavoritePassage)
         // What the player's content column shows, and the ways of reading the
         // lyrics: one row switches the column between the sheet and the queue,
         // named for whichever is not on screen; the translation the overflow used
