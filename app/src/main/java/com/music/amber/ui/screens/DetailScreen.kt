@@ -1,5 +1,10 @@
 package com.music.amber.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Info
 import com.music.amber.ui.components.trackArtSize
 import android.os.Build
 import com.music.amber.R
@@ -335,6 +340,7 @@ fun DetailScreen(
      * wouldn't just be refused.
      */
     onToggleLibrary: (() -> Unit)? = null,
+    download: ReleaseDownload? = null,
     /**
      * Subscribes to this artist's channel, or unsubscribes —
      * [DetailPage.subscription] says which way round. The artist page's answer
@@ -605,6 +611,7 @@ fun DetailScreen(
                         // A folder's credit says where its tracks live, not who made them.
                         onArtistClick = onArtistClick.takeIf { folder == null },
                         onToggleLibrary = onToggleLibrary,
+                        download = download,
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
                     )
                 }
@@ -628,9 +635,20 @@ fun DetailScreen(
 
             if (songs.isNotEmpty() && isArtist) {
                 item(key = "actions") {
+                    var showInfo by remember { mutableStateOf(false) }
+                    if (showInfo && !description.isNullOrBlank()) {
+                        AlertDialog(
+                            onDismissRequest = { showInfo = false },
+                            confirmButton = {
+                                TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.cancel)) }
+                            },
+                            title = { Text(page.title) },
+                            text = { Text(description, Modifier.verticalScroll(rememberScrollState())) },
+                        )
+                    }
                     ActionRow(
                         onPlay = { onSongClick(songs, 0) },
-                        onShuffle = { onShuffle(songs) },
+                        onInfo = if (description.isNullOrBlank()) null else ({ showInfo = true }),
                         subscription = page.subscription?.takeIf { onToggleSubscription != null },
                         onToggleSubscription = onToggleSubscription,
                         bottomSpace = 22.dp,
@@ -935,6 +953,7 @@ private fun ReleaseHeader(
     onShuffle: () -> Unit,
     onArtistClick: ((String, String) -> Unit)?,
     onToggleLibrary: (() -> Unit)?,
+    download: ReleaseDownload? = null,
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
 ) {
@@ -1103,9 +1122,6 @@ private fun ReleaseHeader(
             }
 
             if (songs.isNotEmpty()) {
-                // Only where YouTube said the release can be saved and the caller
-                // is willing to take the write — see [onToggleLibrary].
-                val library = page.library?.takeIf { onToggleLibrary != null }
                 Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier
@@ -1163,29 +1179,22 @@ private fun ReleaseHeader(
                         size = RELEASE_SIDE_BUTTON,
                         modifier = Modifier.weight(1f),
                     )
-                    if (library != null) {
+                    if (download != null) {
                         CircleIconButton(
-                            // A tick, not a filled-in plus: the pair reads as
-                            // "not yet / done", which is what the state is.
-                            icon = if (library.saved) AmberIcons.Check else AmberIcons.Plus,
-                            contentDescription = if (library.saved) {
-                                stringResource(R.string.remove_from_library)
-                            } else {
-                                stringResource(R.string.add_to_library)
+                            icon = when {
+                                download.active -> Icons.Rounded.Close
+                                download.downloaded -> AmberIcons.Check
+                                else -> Icons.Rounded.Download
                             },
-                            onClick = { onToggleLibrary?.invoke() },
-                            haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
+                            contentDescription = stringResource(
+                                when {
+                                    download.active -> R.string.cancel
+                                    download.downloaded -> R.string.remove_download
+                                    else -> R.string.download_all
+                                },
+                            ),
+                            onClick = download.onClick,
                             size = RELEASE_SIDE_BUTTON,
-                        )
-                    } else {
-                        // Shown but greyed out for a guest, rather than leaving a
-                        // hole beside Play.
-                        CircleIconButton(
-                            icon = AmberIcons.Plus,
-                            contentDescription = stringResource(R.string.add_to_library),
-                            onClick = {},
-                            size = RELEASE_SIDE_BUTTON,
-                            enabled = false,
                         )
                     }
                 }
@@ -1616,7 +1625,7 @@ private val SOFT_FOOT_BLUR = 48.dp
 @Composable
 private fun ActionRow(
     onPlay: () -> Unit,
-    onShuffle: () -> Unit,
+    onInfo: (() -> Unit)?,
     bottomSpace: Dp = 22.dp,
     /** The artist header's subscribe state, or null where it isn't offered. */
     subscription: SubscriptionState? = null,
@@ -1632,11 +1641,11 @@ private fun ActionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircleIconButton(
-            icon = AmberIcons.Shuffle,
-            contentDescription = stringResource(R.string.shuffle),
-            onClick = onShuffle,
-            haptic = Haptic.Resume,
+            icon = Icons.Rounded.Info,
+            contentDescription = stringResource(R.string.about_artist),
+            onClick = { onInfo?.invoke() },
             size = ARTIST_SIDE_BUTTON,
+            enabled = onInfo != null,
         )
 
         PlayCircle(
@@ -2064,6 +2073,8 @@ private fun SectionHeading(
 
 /** Compact row used inside the artist song grid; no swipe, to keep the
  *  horizontal pager's gestures unambiguous. */
+class ReleaseDownload(val active: Boolean, val downloaded: Boolean, val onClick: () -> Unit)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CompactSongRow(

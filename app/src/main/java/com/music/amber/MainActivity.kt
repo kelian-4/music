@@ -343,6 +343,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.music.amber.ui.player.LocalPlayerDock
 import com.music.amber.ui.player.PlayerDock
 import com.music.amber.ui.screens.DetailScreen
+import com.music.amber.ui.screens.ReleaseDownload
 import com.music.amber.ui.screens.sortedForDetail
 import com.music.amber.ui.screens.ExploreScreen
 import com.music.amber.ui.screens.LocalFolder
@@ -363,6 +364,8 @@ import com.music.amber.ui.screens.LibraryGridPage
 import com.music.amber.ui.screens.LibraryScreen
 import com.music.amber.ui.screens.MoodGenrePlaylistsScreen
 import com.music.amber.ui.screens.PodcastShelves
+import com.music.amber.ui.components.PullToRefresh
+import com.music.amber.ui.screens.NewShelves
 import com.music.amber.ui.screens.SearchScreen
 import com.music.amber.data.settings.SongSort
 import com.music.amber.ui.onboarding.OnboardingScreen
@@ -891,6 +894,8 @@ private fun AmberApp(
     val results by viewModel.results.collectAsStateWithLifecycle()
     val exploreState by viewModel.explore.collectAsStateWithLifecycle()
     val selectedMoodGenre by viewModel.selectedMoodGenre.collectAsStateWithLifecycle()
+    val newShelves by viewModel.newShelves.collectAsStateWithLifecycle()
+    var browsingCategories by rememberSaveable { mutableStateOf(false) }
     val moodGenreShelves by viewModel.moodGenreShelves.collectAsStateWithLifecycle()
     val libraryState by viewModel.library.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
@@ -1017,6 +1022,7 @@ private fun AmberApp(
     // stale counts and a missing row in three places rather than one. So it is
     // taken again whenever the record of what's on disk changes.
     val savedDownloads by Downloads.saved.collectAsStateWithLifecycle()
+    val activeDownloads by Downloads.active.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val webdavUrl by AppSettings.webdavUrl.collectAsStateWithLifecycle()
@@ -2857,9 +2863,12 @@ private fun AmberApp(
     // minimizes the app. The gesture and the bar's back button both come here,
     // so they can never disagree about what is on top.
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
-        selectedMoodGenre != null || selectedTab != TAB_HOME
+        selectedMoodGenre != null || browsingCategories || selectedTab != TAB_HOME
     val goBack: () -> Unit = {
-        if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
+        if (!navigator.pop() && !viewModel.closeMoodGenre()) {
+            if (browsingCategories && selectedTab == TAB_EXPLORE) browsingCategories = false
+            else selectedTab = TAB_HOME
+        }
     }
 
     Box(
@@ -3400,10 +3409,38 @@ private fun AmberApp(
                                 // Saving is an account action, so it isn't offered to a
                                 // guest at all — same as the like and add-to-playlist rows
                                 // in the track menu.
-                                onToggleLibrary = if (signedIn) {
-                                    { viewModel.toggleLibrary(page.browseId) }
-                                } else {
-                                    null
+                                download = run {
+                                    val releaseSongs = (page.songs as? UiState.Success)?.data.orEmpty()
+                                        .map { if (page.type == BrowseType.ALBUM) it.copy(albumName = it.albumName ?: page.title) else it }
+                                    if (releaseSongs.isEmpty() || page.browseId.startsWith("local:")) {
+                                        null
+                                    } else {
+                                        val active = releaseSongs.filter { it.videoId in activeDownloads }
+                                        val downloaded = releaseSongs.all { it.videoId in savedDownloads }
+                                        ReleaseDownload(active.isNotEmpty(), downloaded) {
+                                            when {
+                                                active.isNotEmpty() -> active.forEach { Downloads.cancel(it.videoId) }
+                                                downloaded -> scope.launch {
+                                                    val id = downloadIdFor(page.browseId)
+                                                    if (id != null) {
+                                                        Downloads.deleteCollection(context, id)
+                                                    } else {
+                                                        releaseSongs.forEach { Downloads.delete(context, it.videoId) }
+                                                    }
+                                                }
+                                                else -> startDownload(
+                                                    releaseSongs,
+                                                    DownloadTarget(
+                                                        page.browseId,
+                                                        page.title,
+                                                        page.subtitle,
+                                                        page.thumbnailUrl,
+                                                        page.type == BrowseType.PLAYLIST,
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    }
                                 },
                                 // Same rule for the artist page's subscribe circle:
                                 // a channel subscription is the account's, so a
@@ -3547,7 +3584,39 @@ private fun AmberApp(
                                     onRetry = { viewModel.openMoodGenre(category) },
                                     contentPadding = listPadding,
                                 )
-                            } ?: ExploreScreen(
+                            } ?: if (!browsingCategories && newShelves.isNotEmpty()) {
+                                PullToRefresh(
+                                    refreshing = MainViewModel.Feed.EXPLORE in refreshing,
+                                    onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
+                                    state = explorePull,
+                                ) {
+                                    NewShelves(
+                                        shelves = newShelves,
+                                        categoriesLabel = stringResource(R.string.browse_categories),
+                                        listState = exploreListState,
+                                        contentPadding = listPadding,
+                                        onItemClick = { item ->
+                                            val video = item.videoId
+                                            if (video != null && item.browseId == null) {
+                                                playRadio(
+                                                    Song(
+                                                        videoId = video,
+                                                        title = item.title,
+                                                        artist = InnertubeParser.artistFromSubtitle(item.subtitle),
+                                                        thumbnailUrl = item.thumbnailUrl,
+                                                        isVideo = item.isVideo,
+                                                    ),
+                                                    QueueSource(exploreLabel, PlaybackSourceType.EXPLORE, null),
+                                                )
+                                            } else {
+                                                onLibraryItemClick(item)
+                                            }
+                                        },
+                                        onItemLongPress = onBrowseLongPress,
+                                        onBrowseCategories = { browsingCategories = true },
+                                    )
+                                }
+                            } else ExploreScreen(
                                 state = exploreState,
                                 listState = exploreListState,
                                 onCategoryClick = viewModel::openMoodGenre,
@@ -3929,7 +3998,8 @@ private fun AmberApp(
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {
-                        route != null || detail != null || selectedMoodGenre != null -> goBack
+                        route != null || detail != null || selectedMoodGenre != null ||
+                            (browsingCategories && selectedTab == TAB_EXPLORE) -> goBack
                         else -> null
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
@@ -4133,6 +4203,22 @@ private fun AmberApp(
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
+                                val libraryState = detail.library
+                                if (isReleaseDetail && signedIn && libraryState != null) {
+                                    IconButton(onClick = { viewModel.toggleLibrary(detail.browseId) }) {
+                                        Icon(
+                                            if (libraryState.saved) AmberIcons.Check else AmberIcons.Plus,
+                                            contentDescription = stringResource(
+                                                if (libraryState.saved) {
+                                                    R.string.remove_from_library
+                                                } else {
+                                                    R.string.add_to_library
+                                                },
+                                            ),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
                                 if (isReleaseDetail && releaseSongs.isNotEmpty()) {
                                     // The page's own tracks, in the order the page
                                     // shows them, so the sheet has them already and
@@ -4245,6 +4331,7 @@ private fun AmberApp(
                 val onTabSelected: (Int) -> Unit = { index ->
                     navigator.clear()
                     viewModel.closeMoodGenre()
+                    browsingCategories = false
                     selectedTab = index
 
                     // Every search tab tap resets the field, focuses it, and opens

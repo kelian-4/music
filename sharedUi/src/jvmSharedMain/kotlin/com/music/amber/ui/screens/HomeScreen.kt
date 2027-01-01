@@ -792,6 +792,34 @@ fun PodcastShelves(
 }
 
 @Composable
+fun NewShelves(
+    shelves: List<HomeShelf>,
+    categoriesLabel: String,
+    listState: LazyListState,
+    contentPadding: PaddingValues,
+    onItemClick: (ShelfItem) -> Unit,
+    onItemLongPress: ((ShelfItem) -> Unit)? = null,
+    onBrowseCategories: () -> Unit,
+) {
+    LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+        items(shelves) { shelf ->
+            Shelf(shelf = shelf, onItemClick = onItemClick, onItemLongPress = onItemLongPress)
+        }
+        item {
+            Text(
+                text = "$categoriesLabel  ›",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onBrowseCategories)
+                    .padding(horizontal = SHELF_GUTTER, vertical = 16.dp),
+            )
+        }
+    }
+}
+
+@Composable
 internal fun Shelf(
     shelf: HomeShelf,
     hero: Boolean = false,

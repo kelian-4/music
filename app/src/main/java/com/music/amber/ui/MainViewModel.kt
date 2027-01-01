@@ -175,6 +175,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _explore = MutableStateFlow<UiState<List<MoodGenreSection>>>(UiState.Loading)
     val explore: StateFlow<UiState<List<MoodGenreSection>>> = _explore.asStateFlow()
 
+    private val _newShelves = MutableStateFlow<List<HomeShelf>>(emptyList())
+    val newShelves: StateFlow<List<HomeShelf>> = _newShelves.asStateFlow()
+
     private val _podcasts = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
     val podcasts: StateFlow<UiState<List<HomeShelf>>> = _podcasts.asStateFlow()
 
@@ -1627,6 +1630,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun fetchExplore() {
+        viewModelScope.launch {
+            YtMusicRepository.newShelves().onSuccess { if (it.isNotEmpty()) _newShelves.value = it }
+        }
         val state = YtMusicRepository.moodAndGenres().fold(
             onSuccess = { sections ->
                 if (sections.isEmpty()) {

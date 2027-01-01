@@ -1409,4 +1409,6 @@
     <string name="view_album">View Album</string>
     <string name="view_artist">View Artist</string>
     <string name="recently_added">Recently Added</string>
+    <string name="remove_download">Remove Download</string>
+    <string name="browse_categories">Browse Categories</string>
 </resources>

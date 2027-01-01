@@ -1534,4 +1534,6 @@
     <string name="view_album">Voir l\'album</string>
     <string name="view_artist">Voir l\'artiste</string>
     <string name="recently_added">Ajouts récents</string>
+    <string name="remove_download">Supprimer le téléchargement</string>
+    <string name="browse_categories">Parcourir les catégories</string>
 </resources>

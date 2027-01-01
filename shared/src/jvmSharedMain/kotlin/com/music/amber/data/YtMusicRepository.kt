@@ -325,6 +325,16 @@ object YtMusicRepository {
         shelves
     }
 
+    suspend fun newShelves(): Result<List<HomeShelf>> = call("new") {
+        coroutineScope {
+            listOf("FEmusic_explore", "FEmusic_new_releases_albums", "FEmusic_charts")
+                .map { id -> async { runCatching { shelvesOf(id) }.getOrDefault(emptyList()) } }
+                .awaitAll()
+                .flatten()
+                .distinctBy { it.title.lowercase() }
+        }
+    }
+
     private const val PODCAST_SEARCH_PARAMS = "EgWKAQJQAWoKEAkQChAFEAMQBA=="
 
     /** The server-defined mood and genre categories used by Explore. */
