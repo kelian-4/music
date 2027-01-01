@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.amber.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -785,8 +786,8 @@ fun PodcastShelves(
     onItemLongPress: ((ShelfItem) -> Unit)? = null,
 ) {
     LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-        items(shelves) { shelf ->
-            Shelf(shelf = shelf, onItemClick = onItemClick, onItemLongPress = onItemLongPress)
+        itemsIndexed(shelves) { index, shelf ->
+            Shelf(shelf = shelf, hero = index == 0, onItemClick = onItemClick, onItemLongPress = onItemLongPress)
         }
     }
 }
@@ -802,8 +803,8 @@ fun NewShelves(
     onBrowseCategories: () -> Unit,
 ) {
     LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-        items(shelves) { shelf ->
-            Shelf(shelf = shelf, onItemClick = onItemClick, onItemLongPress = onItemLongPress)
+        itemsIndexed(shelves) { index, shelf ->
+            Shelf(shelf = shelf, hero = index == 0, onItemClick = onItemClick, onItemLongPress = onItemLongPress)
         }
         item {
             Text(
