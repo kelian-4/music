@@ -373,6 +373,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb openbox xdotool imagemagick tesseract-ocr dbus-x11 libgl1
+          sudo mkdir -p /usr/share/desktop-directories /etc/xdg/menus/applications-merged
           sudo apt-get install -y ./dist/*.deb
 
       - name: Open the app and take pictures
