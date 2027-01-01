@@ -1,0 +1,42 @@
+Jan 01, 2027 9:28:42 AM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Amber: 09:28:42  Presence/D: presence ping failed: api.amber.kushagrasingh.in: Name or service not known
+Amber: 09:28:44  tray unavailable: ServiceUnknown: The name org.kde.StatusNotifierWatcher was not provided by any .service files
+Amber: 09:28:44  Amber/D: home ok
+Amber: 09:28:45  Amber/D: home:FEmusic_new_releases ok
+Amber: 09:28:45  Amber/D: home:FEmusic_explore ok
+Jan 01, 2027 9:28:45 AM com.sun.javafx.application.PlatformImpl startup
+WARNING: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @129ff96f'
+
+(Amber:3130): dbind-WARNING **: 09:28:46.286: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+Amber: 09:28:46  PoTokenGenerator/D: WebView state: supported=true, badImpl=false
+Amber: 09:28:46  PoTokenGenerator/D: Creating new PoTokenWebView (forceRecreate=false)
+Amber: 09:28:46  PoTokenWebView/D: loadHtmlAndObtainBotguard() called
+Amber: 09:28:47  PoTokenWebView/D: downloadAndRunBotguard() called
+Amber: 09:28:47  PoTokenWebView/D: botguardResponse received
+Amber: 09:28:47  PoTokenWebView/D: GenerateIT response received
+Amber: 09:28:47  PoTokenWebView/D: Parsed integrity token; expires in 43200 sec
+Amber: 09:28:47  PoTokenWebView/D: JS: [createPoTokenMinter] ENTER - webPoSignalOutput type: object, length: 1
+Amber: 09:28:47  PoTokenWebView/D: JS: [createPoTokenMinter] integrityToken type: object, is array: false
+Amber: 09:28:47  PoTokenWebView/D: JS: [createPoTokenMinter] getMinter type: function
+Amber: 09:28:47  PoTokenWebView/D: JS: [createPoTokenMinter] Calling getMinter(integrityToken)...
+Amber: 09:28:47  PoTokenWebView/D: JS: [createPoTokenMinter] getMinter returned type: function, isPromise: false
+Amber: 09:28:47  PoTokenWebView/D: JS: [createPoTokenMinter] SUCCESS - Minter created and stored globally (type: function)
+Amber: 09:28:47  PoTokenWebView/D: poToken minter created successfully, initialization complete
+Amber: 09:28:47  PoTokenWebView/D: PO-token generation requested
+Amber: 09:28:47  PoTokenWebView/W: JS: [obtainPoToken] Token size 541 bytes may be outside expected range (110-128)
+Amber: 09:28:47  PoTokenWebView/D: Encoded PO-token result received
+Amber: 09:28:47  PoTokenWebView/D: PO token decoded
+Amber: 09:28:47  PoTokenGenerator/D: Streaming PO token generated
+Amber: 09:28:47  PoTokenWebView/D: PO-token generation requested
+Amber: 09:28:47  PoTokenWebView/W: JS: [obtainPoToken] Token size 93 bytes may be outside expected range (110-128)
+Amber: 09:28:47  PoTokenWebView/D: Encoded PO-token result received
+Amber: 09:28:47  PoTokenWebView/D: PO token decoded
+Amber: 09:28:47  PoTokenGenerator/D: PO token generated successfully
+Amber: 09:28:53  Amber/W: ITX EjsChallengeSolver: EJS request kind=sig failed
+Amber: 09:28:53  Amber/D: InnerTubeX warmed in 9019ms
+label not found: New
+label not found: Podcasts
+label not found: Library
+label not found: Downloads
+label not found: Settings
