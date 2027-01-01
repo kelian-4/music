@@ -142,6 +142,7 @@ struct AmberExtraSettings: View {
       }
     case .appearance:
       LyricsExtraSettings()
+      AppIconPicker()
       LookSettings()
       Section {
         SettingsToggleLine(glyph: .fullBleed, title: "Hide Status Bar in Player",
