@@ -165,6 +165,7 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
         // What's already saved to Downloads, so the song menu can say so
         // without a media-store query per row.
         Downloads.init(this)
+        com.music.amber.data.FavoritePassages.init(this)
         // After both of the things a check reads: the setting and the record.
         com.music.amber.notify.NewReleases.init(this)
         // The device's own listening record. Opened here rather than in

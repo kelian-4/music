@@ -1411,4 +1411,7 @@
     <string name="recently_added">Recently Added</string>
     <string name="remove_download">Remove Download</string>
     <string name="browse_categories">Browse Categories</string>
+    <string name="favorite_passage">Favorite passage</string>
+    <string name="save_passage">Save</string>
+    <string name="remove_passage">Remove</string>
 </resources>

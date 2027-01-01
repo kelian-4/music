@@ -354,6 +354,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.music.amber.ui.screens.localizedLabel
 import com.music.amber.data.LocalGroups
+import com.music.amber.ui.components.FavoritePassageDialog
 import com.music.amber.data.OfflinePlaylists
 import com.music.amber.data.toGroup
 import com.music.amber.data.settings.LibraryViewType
@@ -699,6 +700,7 @@ private fun AmberApp(
     var creditsSong by remember { mutableStateOf<Song?>(null) }
     creditsSong?.let { com.music.amber.ui.components.CreditsSheet(it) { creditsSong = null } }
     var showLyricsOffset by remember { mutableStateOf(false) }
+    var passageSong by remember { mutableStateOf<Song?>(null) }
     /**
      * Whether the track menu that is up was opened from the player.
      *
@@ -4814,6 +4816,14 @@ private fun AmberApp(
                 // drops it for a local file via `isOffline`, this catches
                 // the rest.
                 onShare = share.takeIf { song.videoId.isNotBlank() },
+                onFavoritePassage = if (fromPlayer) {
+                    {
+                        songActions = null
+                        passageSong = player.song
+                    }
+                } else {
+                    null
+                },
                 onLyricsOffset = if (fromPlayer) {
                     {
                         songActions = null
@@ -5691,6 +5701,15 @@ private fun AmberApp(
                     },
                 )
             }
+        }
+
+        passageSong?.let { song ->
+            FavoritePassageDialog(
+                videoId = song.videoId,
+                title = song.title,
+                durationMs = player.durationMs.takeIf { it > 0 } ?: song.durationMillis(),
+                onDismiss = { passageSong = null },
+            )
         }
 
         if (showLyricsSources) {

@@ -1536,4 +1536,7 @@
     <string name="recently_added">Ajouts récents</string>
     <string name="remove_download">Supprimer le téléchargement</string>
     <string name="browse_categories">Parcourir les catégories</string>
+    <string name="favorite_passage">Passage préféré</string>
+    <string name="save_passage">Enregistrer</string>
+    <string name="remove_passage">Supprimer</string>
 </resources>

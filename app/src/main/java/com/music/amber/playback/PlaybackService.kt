@@ -7232,10 +7232,14 @@ class PlaybackService : MediaLibraryService() {
 
     private fun observeSkipping() {
         scope.launch {
-            combine(AppSettings.skipNonMusic, AppSettings.trimEdgeSilence, ::Pair)
-                .collectLatest { (nonMusic, edges) ->
-                    if (nonMusic || edges) skipWhilePlaying(nonMusic, edges)
-                }
+            combine(
+                AppSettings.skipNonMusic,
+                AppSettings.trimEdgeSilence,
+                com.music.amber.data.FavoritePassages.all,
+                ::Triple,
+            ).collectLatest { (nonMusic, edges, passages) ->
+                if (nonMusic || edges || passages.isNotEmpty()) skipWhilePlaying(nonMusic, edges)
+            }
         }
     }
 
@@ -7252,7 +7256,20 @@ class PlaybackService : MediaLibraryService() {
             if (!active.isPlaying || duration <= 0) continue
             if (ListenTogether.state.value.inParty || crossfade?.isTransitioning() == true) continue
             var target: Long? = null
-            if (edges) {
+            val passage = com.music.amber.data.FavoritePassages.all.value[id]
+            if (passage != null && passage.startMs < duration) {
+                if (active.currentPosition >= passage.endMs && passage.endMs < duration - SKIP_POLL_MS) {
+                    if (active.hasNextMediaItem()) {
+                        active.seekToNextMediaItem()
+                    } else {
+                        active.pause()
+                        active.seekTo(passage.startMs)
+                    }
+                    continue
+                }
+                if (active.currentPosition < passage.startMs - 500) target = passage.startMs
+            }
+            if (target == null && edges) {
                 val analysis = trackAnalyzer.analysisFor(id)
                 if (abs(analysis.duration - duration / 1000.0) < 1.0) {
                     target = EdgeSilence.skipTarget(

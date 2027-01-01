@@ -153,6 +153,7 @@ fun SongActionsMenu(
     onShare: (() -> Unit)? = null,
     /** Opens the timing control offered only by the main player's menu. */
     onLyricsOffset: (() -> Unit)? = null,
+    onFavoritePassage: (() -> Unit)? = null,
     singModeOn: Boolean = false,
     onToggleSingMode: (() -> Unit)? = null,
     /**
@@ -370,6 +371,14 @@ fun SongActionsMenu(
                 ActionRow(
                     icon = SfIcons.Sliders,
                     label = stringResource(R.string.lyrics_offset),
+                    accent = palette.accent,
+                    onClick = it,
+                )
+            }
+            onFavoritePassage?.let {
+                ActionRow(
+                    icon = SfIcons.Sliders,
+                    label = stringResource(R.string.favorite_passage),
                     accent = palette.accent,
                     onClick = it,
                 )
