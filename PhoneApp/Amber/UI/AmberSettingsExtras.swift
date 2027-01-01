@@ -38,7 +38,6 @@ struct AmberExtraSettings: View {
   @State private var imageCacheCleared = false
   @AppStorage("export_downloads") private var exportDownloads = false
   @AppStorage(BackgroundKeepAlive.key) private var keepAlive = false
-  @AppStorage(SystemLyricsCard.key) private var systemLyrics = true
   @AppStorage("automix") private var automix = false
   @AppStorage("dont_repeat_suggestions") private var dontRepeat = false
   @AppStorage("smart_version_alignment") private var smartAlign = true
@@ -95,9 +94,6 @@ struct AmberExtraSettings: View {
           subtitle: "Pause playback when you leave the app", isOn: $stopWhenBackgrounded)
       }
       Section {
-        SettingsToggleLine(glyph: .liveActivity, title: "Apple System Style for Lyrics",
-          subtitle: "Shows the current line in the system progress card instead of Amber’s own Live Activity. It has a Stop button.",
-          isOn: $systemLyrics)
         SettingsToggleLine(glyph: .liveActivity, title: "Keep Lyrics Updating When Locked",
           subtitle: "Keeps Amber awake with your location so the Live Activity and downloads do not freeze. iOS shows a blue pill around the clock. Uses more battery.",
           isOn: $keepAlive)
