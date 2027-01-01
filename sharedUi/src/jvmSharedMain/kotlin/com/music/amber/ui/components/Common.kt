@@ -10,7 +10,10 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -30,12 +33,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.delay
+import kotlin.math.sin
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +62,7 @@ import com.music.amber.ui.haptics.rememberHaptics
 import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -132,10 +135,10 @@ val ROW_DIVIDER_INSET = PAGE_GUTTER + 68.dp
  * a matching gap before the title on the right — so the number has the same
  * space either side of it, counted from the screen edge.
  */
-val TRACK_NUMBER_WIDTH = 24.dp
+val TRACK_NUMBER_WIDTH = 18.dp
 
 /** Where a divider under a numbered row starts: at its title, past the number. */
-val NUMBERED_ROW_DIVIDER_INSET = PAGE_GUTTER + TRACK_NUMBER_WIDTH + PAGE_GUTTER
+val NUMBERED_ROW_DIVIDER_INSET = PAGE_GUTTER + TRACK_NUMBER_WIDTH + 12.dp
 
 /**
  * How wide the floating bars at the foot of the page — the tab bar and the mini
@@ -166,20 +169,10 @@ val SHELF_CARD_WIDTH = 150.dp
  * A track's thumbnail box at [height]: square for a song, 16:9 at the same
  * height for a music video — its picture's own shape, as YouTube Music lists
  * one, rather than a still cropped into a square — unless the listener asked
- * for square, see [VideoThumbnails].
+ *.
  */
 fun Modifier.trackArtSize(height: Dp, isVideo: Boolean): Modifier =
-    if (isVideo && !VideoThumbnails.square) size(width = height * (16f / 9f), height = height) else size(height)
-
-/**
- * The "Square video thumbnails" setting, as every surface that sizes a music
- * video reads it. Compose state rather than a flow so a plain read anywhere in
- * composition follows it, [trackArtSize] and [VIDEO_CARD_WIDTH][com.music.amber.ui.screens.VIDEO_CARD_WIDTH]
- * included, without each caller collecting it.
- */
-object VideoThumbnails {
-    var square by mutableStateOf(false)
-}
+    if (isVideo) size(width = height * (16f / 9f), height = height) else size(height)
 
 /** Share of the row a page of tracks takes, so the next page peeks in past it. */
 private const val TRACK_COLUMN_FRACTION = 0.88f
@@ -321,6 +314,7 @@ fun SongRow(
     activeTint: Color = MaterialTheme.colorScheme.primary,
     /** Search results use artwork bars instead of the usual current-song icon. */
     searchPlayingStyle: Boolean = false,
+    releaseStyle: Boolean = false,
     /** True while a Downloads row belongs to the current multi-selection. */
     selected: Boolean = false,
     /**
@@ -352,6 +346,7 @@ fun SongRow(
             isPlaying = isPlaying,
             activeTint = activeTint,
             searchPlayingStyle = searchPlayingStyle,
+            releaseStyle = releaseStyle,
             selected = selected,
             showSourceQuality = showSourceQuality,
             trailing = trailing,
@@ -493,16 +488,17 @@ private fun SongRowContent(
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
     searchPlayingStyle: Boolean = false,
+    releaseStyle: Boolean = false,
     selected: Boolean = false,
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val titleColor by animateColorAsState(
-        targetValue = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground,
+        targetValue = MaterialTheme.colorScheme.onBackground,
         label = "song row title",
     )
     val activeBackground by animateColorAsState(
-        targetValue = if ((isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
+        targetValue = if (selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
         label = "song row background",
     )
     // A Spotify track still being matched to a YouTube Music song, or one that
@@ -520,7 +516,12 @@ private fun SongRowContent(
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .contextClick(onMore ?: onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            .padding(
+                start = if (searchPlayingStyle) 20.dp else PAGE_GUTTER,
+                end = PAGE_GUTTER,
+                top = if (searchPlayingStyle) 10.dp else 4.dp,
+                bottom = if (searchPlayingStyle) 10.dp else 4.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (trackNumber != null) {
@@ -528,18 +529,11 @@ private fun SongRowContent(
             // [TRACK_NUMBER_WIDTH]). Same height as the artwork, so rows stay
             // level.
             Box(
-                Modifier.width(TRACK_NUMBER_WIDTH).height(52.dp),
-                contentAlignment = Alignment.Center,
+                Modifier.width(TRACK_NUMBER_WIDTH).height(if (releaseStyle) 42.dp else 52.dp),
+                contentAlignment = Alignment.CenterStart,
             ) {
-                if (searchPlayingStyle && isCurrent && isPlaying) {
-                    SearchPlayingBars()
-                } else if (isCurrent) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(Res.string.now_playing),
-                        tint = activeTint,
-                        modifier = Modifier.size(22.dp),
-                    )
+                if (isCurrent) {
+                    PlaybackWaveform(playing = isPlaying)
                 } else {
                     Text(
                         text = "$trackNumber",
@@ -550,53 +544,61 @@ private fun SongRowContent(
                 }
             }
         } else {
-            Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
+            val artSize = if (searchPlayingStyle) 56.dp else if (releaseStyle) 48.dp else 54.dp
+            val artShape = RoundedCornerShape(if (searchPlayingStyle || releaseStyle) 4.dp else 9.dp)
+            Box(Modifier.trackArtSize(artSize, song.isVideo)) {
                 AsyncImage(
                     model = com.music.amber.ui.player.rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(artShape)
+                        .thumbnailBorder(artShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
-                if (searchPlayingStyle && isCurrent && isPlaying) {
-                    SearchPlayingBars(Modifier.align(Alignment.Center))
-                }
+                PlaybackArtworkOverlay(isCurrent, isPlaying, artShape)
             }
         }
         // A number is followed by the page gutter again, so the gap from the
         // screen edge to the number and from the number to the title match,
         // whatever its digit count.
-        Spacer(Modifier.width(if (trackNumber == null) 14.dp else PAGE_GUTTER))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (searchPlayingStyle || releaseStyle) FontWeight.Normal else FontWeight.Medium,
+                ),
                 color = titleColor,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(if (searchPlayingStyle || releaseStyle) 2.dp else 0.dp))
             val subtitle = listOfNotNull(
                 song.artist.takeIf { it.isNotBlank() },
                 song.downloadFormat,
             ).joinToString(" · ")
             val quality = if (showSourceQuality) song.sourceQualityBadge() else null
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (quality != null) {
-                    SourceQualityBadge(
-                        quality = quality,
+            if (!releaseStyle || subtitle.isNotEmpty() || quality != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (quality != null) {
+                        SourceQualityBadge(
+                            quality = quality,
+                            color = subtitleColor,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Text(
+                        text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
+                        style = if (searchPlayingStyle || releaseStyle) {
+                            MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp)
+                        } else {
+                            MaterialTheme.typography.bodyMedium
+                        },
                         color = subtitleColor,
-                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = subtitleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
         if (downloadedTint != null) {
@@ -607,15 +609,6 @@ private fun SongRowContent(
             Icon(
                 Icons.Rounded.CheckCircle,
                 contentDescription = stringResource(Res.string.selected),
-                tint = activeTint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        if (isCurrent && trackNumber == null && !searchPlayingStyle) {
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                contentDescription = stringResource(Res.string.now_playing),
                 tint = activeTint,
                 modifier = Modifier.size(20.dp),
             )
@@ -632,7 +625,7 @@ private fun SongRowContent(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     color = subtitleColor,
                 )
             }
@@ -659,7 +652,7 @@ fun RowMoreButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    iconSize: Dp = 20.dp,
+    iconSize: Dp = 18.dp,
 ) {
     Box(
         modifier = modifier
@@ -672,7 +665,7 @@ fun RowMoreButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Rounded.MoreVert,
+            Icons.Rounded.MoreHoriz,
             contentDescription = stringResource(Res.string.more),
             tint = tint,
             modifier = Modifier.size(iconSize),
@@ -717,67 +710,69 @@ const val MOTION_FRAME_GAP_MS = 25L
  */
 val LocalPlayingBarsMotion = compositionLocalOf { true }
 
-/** Each bar's lowest point; all three peak at full height. */
-private val PLAYING_BAR_MINIMUMS = floatArrayOf(0.38f, 0.78f, 0.52f)
+val LocalReduceAnimation = compositionLocalOf { false }
 
-/**
- * Bar [index]'s height at [ms]: up from [minimum] to full and back down over
- * its own period, then the same again in reverse, so the three drift in and
- * out of step rather than marching.
- */
-private fun playingBarHeight(index: Int, minimum: Float, ms: Long): Float {
-    val duration = 520 + index * 130
-    val peak = 260 + index * 50
-    var t = (ms % (2L * duration)).toInt()
-    if (t > duration) t = 2 * duration - t
-    return if (t <= peak) {
-        minimum + (1f - minimum) * t / peak
-    } else {
-        1f - (1f - minimum) * (t - peak) / (duration - peak)
-    }
+private val WAVEFORM_ENVELOPES = floatArrayOf(2.2f, 9.2f, 8.0f, 9.2f, 2.2f)
+
+private fun waveformExcursion(index: Int, seconds: Double): Float {
+    val phase = index * 1.9
+    val wave = (sin(seconds * (7.2 + index * 0.9) + phase) + sin(seconds * (4.3 + index * 0.6) - phase) + 2.0) / 4.0
+    return WAVEFORM_ENVELOPES[index] * (0.25f + 0.75f * wave.toFloat())
 }
 
 @Composable
-fun SearchPlayingBars(modifier: Modifier = Modifier) {
-    // Time in motion rather than an animation per bar: read only in the draw
-    // below, so a frame of it redraws this canvas and never recomposes or
-    // re-lays out the row it sits in.
+fun PlaybackWaveform(playing: Boolean, modifier: Modifier = Modifier) {
+    val reduce = LocalReduceAnimation.current
+    val visible = LocalPlayingBarsMotion.current
+    val animates = playing && visible && !reduce
+    val activity = remember { Animatable(if (playing) 1f else 0f) }
+    LaunchedEffect(playing, reduce) {
+        val target = if (playing) 1f else 0f
+        if (reduce) activity.snapTo(target) else activity.animateTo(target, tween(200, easing = EaseOut))
+    }
     val elapsedNanos = remember { mutableLongStateOf(0L) }
-    val running = LocalPlayingBarsMotion.current
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
+    LaunchedEffect(animates) {
+        if (!animates) return@LaunchedEffect
         var last = Long.MIN_VALUE
         while (true) {
             withFrameNanos { now ->
                 if (last != Long.MIN_VALUE) elapsedNanos.longValue += now - last
                 last = now
             }
-            delay(MOTION_FRAME_GAP_MS)
         }
     }
-    // The plate is a fixed square so only the bars move, never the box around them.
+    Canvas(modifier.size(width = 15.75.dp, height = 13.dp)) {
+        val unit = 1.75.dp.toPx()
+        val seconds = elapsedNanos.longValue / 1_000_000_000.0
+        val level = activity.value
+        for (index in 0 until 5) {
+            val height = unit + level * waveformExcursion(index, seconds).dp.toPx()
+            drawRoundRect(
+                color = Color.White,
+                topLeft = Offset(index * 2 * unit, (size.height - height) / 2f),
+                size = Size(unit, height),
+                cornerRadius = CornerRadius(unit / 2f),
+            )
+        }
+    }
+}
+
+@Composable
+fun BoxScope.PlaybackArtworkOverlay(
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
+    if (!isCurrent) return
     Box(
         modifier = modifier
-            .size(24.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black.copy(alpha = 0.52f)),
+            .matchParentSize()
+            .clip(shape)
+            .background(Color.Black.copy(alpha = 0.18f)),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(width = 13.dp, height = 14.dp)) {
-            val barWidth = 3.dp.toPx()
-            val step = barWidth + 2.dp.toPx()
-            val corner = CornerRadius(minOf(2.dp.toPx(), barWidth / 2f))
-            val ms = elapsedNanos.longValue / 1_000_000L
-            PLAYING_BAR_MINIMUMS.forEachIndexed { index, minimum ->
-                val height = size.height * playingBarHeight(index, minimum, ms)
-                drawRoundRect(
-                    color = Color.White,
-                    topLeft = Offset(index * step, size.height - height),
-                    size = Size(barWidth, height),
-                    cornerRadius = corner,
-                )
-            }
-        }
+        PlaybackWaveform(playing = isPlaying)
     }
 }
 

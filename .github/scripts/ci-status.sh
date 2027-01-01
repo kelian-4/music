@@ -5,6 +5,7 @@ repo=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}
 run_id=${GITHUB_RUN_ID:?GITHUB_RUN_ID is not set}
 branch=${STATUS_BRANCH:-ci-status}
 self=${STATUS_SELF:-Report}
+file=${STATUS_FILE:-ci-status.md}
 tail_lines=${STATUS_TAIL_LINES:-200}
 ok_tail_lines=${STATUS_OK_TAIL_LINES:-15}
 remote=${STATUS_REMOTE:-https://x-access-token:${GH_TOKEN:?GH_TOKEN is not set}@github.com/${repo}.git}
@@ -13,7 +14,7 @@ author_email=${STATUS_AUTHOR_EMAIL:-41898282+github-actions[bot]@users.noreply.g
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-report="$work/ci-status.md"
+report="$work/$file"
 clone="$work/clone"
 
 jobs_json=$(gh api "repos/$repo/actions/runs/$run_id/jobs?per_page=100")
@@ -22,6 +23,12 @@ job_log() {
   local logs
   logs=$(gh api --allow-escape-sequences "repos/$repo/actions/jobs/$1/logs" 2>&1 || true)
   printf '%s\n' "$logs" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r$//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' | tail -n "$2"
+}
+
+job_errors() {
+  local logs
+  logs=$(gh api --allow-escape-sequences "repos/$repo/actions/jobs/$1/logs" 2>&1 || true)
+  printf '%s\n' "$logs" | sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r$//; s/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' | { grep -E '^e: |^error: |Execution failed for task' || true; } | awk '!seen[$0]++' | head -n 60
 }
 
 {
@@ -47,6 +54,12 @@ job_log() {
     echo
     echo '```'
     job_log "$id" "$tail_lines"
+    echo '```'
+    echo
+    echo "### Compiler errors"
+    echo
+    echo '```'
+    job_errors "$id"
     echo '```'
   done < <(jq -r --arg self "$self" '.jobs[] | select(.name != $self and .conclusion == "failure") | "\(.id)\t\(.name)"' <<<"$jobs_json")
 
@@ -76,8 +89,8 @@ prepare_clone() {
 }
 
 commit_report() {
-  cp "$report" "$clone/ci-status.md"
-  git -C "$clone" add ci-status.md
+  cp "$report" "$clone/$file"
+  git -C "$clone" add "$file"
   if git -C "$clone" diff --cached --quiet; then
     return 1
   fi

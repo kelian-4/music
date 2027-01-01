@@ -287,6 +287,18 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
      */
     fun isAnalysing(trackId: String): Boolean = trackId in running
 
+    fun requestIfPresent(trackId: String, uri: Uri, durationSeconds: Double) {
+        if (trackId.isBlank() || stopped) return
+        val present = LocalAudioSource.isLocal(uri) || (
+            uri.authority != "source" &&
+                cache.renditionsOf(uri).any {
+                    it.isComplete &&
+                        AutomixAnalysisSource.isCanonicalYouTubeRendition(uri.getQueryParameter("v"), it.key)
+                }
+            )
+        if (present) request(trackId, uri, durationSeconds) else restoreOnce(trackId)
+    }
+
     /**
      * Queues [trackId] (playing at [uri]) for analysis if it is not already
      * done or in flight. Cheap to call repeatedly; callers re-request as

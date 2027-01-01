@@ -300,6 +300,92 @@ object YtMusicRepository {
     private suspend fun shelvesOf(browseId: String): List<HomeShelf> =
         InnertubeParser.parseHome(Innertube.browse(browseId))
 
+    suspend fun podcasts(): Result<List<HomeShelf>> = call("podcasts") {
+        var failure: Throwable? = null
+        var shelves = emptyList<HomeShelf>()
+        runCatching {
+            InnertubeParser.podcastChip(Innertube.browse("FEmusic_home"))?.let { (id, params) ->
+                shelves = InnertubeParser.parseHome(Innertube.browse(id, params))
+            }
+        }.onFailure { failure = it }
+        for (id in listOf("FEmusic_non_music_audio", "FEmusic_podcasts")) {
+            if (shelves.isNotEmpty()) break
+            runCatching { shelves = shelvesOf(id) }.onFailure { failure = failure ?: it }
+        }
+        if (shelves.isEmpty()) {
+            runCatching {
+                val shows = InnertubeParser.parseSearch(Innertube.search("podcast", PODCAST_SEARCH_PARAMS))
+                    .mapNotNull { (it as? SearchResult.Browse)?.item }
+                    .distinctBy { it.browseId }
+                    .map { ShelfItem(it.title, it.subtitle, it.thumbnailUrl, null, it.browseId) }
+                if (shows.isNotEmpty()) shelves = listOf(HomeShelf("Podcasts", shows))
+            }.onFailure { failure = failure ?: it }
+        }
+        shelves = shelves + searchShelves(
+            listOf(
+                Triple("Actualités" to "News", "podcast actualités" to "news podcast", null),
+                Triple("Société" to "Society", "podcast société" to "society podcast", null),
+                Triple("Humour" to "Comedy", "podcast humour" to "comedy podcast", null),
+                Triple("Culture" to "Culture", "podcast culture" to "culture podcast", null),
+                Triple("Technologie" to "Technology", "podcast technologie" to "technology podcast", null),
+                Triple("Sport" to "Sports", "podcast sport" to "sports podcast", null),
+            ),
+        )
+        if (shelves.isEmpty()) failure?.let { throw it }
+        shelves
+    }
+
+    private fun songCard(song: Song) =
+        ShelfItem(song.title, song.artist, song.thumbnailUrl, song.videoId, null)
+
+    private suspend fun searchShelves(
+        topics: List<Triple<Pair<String, String>, Pair<String, String>, SearchFilter?>>,
+    ): List<HomeShelf> = coroutineScope {
+        val french = java.util.Locale.getDefault().language == "fr"
+        topics.map { (titles, queries, filter) ->
+            async {
+                runCatching {
+                    val query = if (french) queries.first else queries.second
+                    val response = Innertube.search(query, filter?.params ?: PODCAST_SEARCH_PARAMS)
+                    val items = InnertubeParser.parseSearch(response).map { row ->
+                        when (row) {
+                            is SearchResult.Browse -> row.item.let {
+                                ShelfItem(it.title, it.subtitle, it.thumbnailUrl, null, it.browseId)
+                            }
+                            is SearchResult.Track -> songCard(row.song)
+                            is SearchResult.TopTrack -> songCard(row.song)
+                        }
+                    }.distinctBy { it.browseId ?: it.videoId }
+                    HomeShelf(if (french) titles.first else titles.second, items)
+                }.getOrNull()?.takeIf { it.items.isNotEmpty() }
+            }
+        }.awaitAll().filterNotNull()
+    }
+
+    suspend fun newShelves(): Result<List<HomeShelf>> = call("new") {
+        val official = coroutineScope {
+            listOf("FEmusic_explore", "FEmusic_new_releases_albums", "FEmusic_charts")
+                .map { id -> async { runCatching { shelvesOf(id) }.getOrDefault(emptyList()) } }
+                .awaitAll()
+                .flatten()
+                .distinctBy { it.title.lowercase() }
+        }
+        if (official.size >= 3) {
+            official
+        } else {
+            official + searchShelves(
+                listOf(
+                    Triple("Nouveaux albums" to "New Albums", "nouveautés" to "new albums", SearchFilter.ALBUMS),
+                    Triple("Nouveaux titres" to "New Songs", "nouveautés" to "new music", SearchFilter.SONGS),
+                    Triple("Playlists du moment" to "Trending Playlists", "top hits" to "top hits", SearchFilter.PLAYLISTS),
+                    Triple("Succès" to "Top Hits", "hits du moment" to "today's hits", SearchFilter.SONGS),
+                ),
+            )
+        }
+    }
+
+    private const val PODCAST_SEARCH_PARAMS = "EgWKAQJQAWoKEAkQChAFEAMQBA=="
+
     /** The server-defined mood and genre categories used by Explore. */
     suspend fun moodAndGenres(): Result<List<MoodGenreSection>> = call("moods-and-genres") {
         InnertubeParser.parseMoodAndGenres(Innertube.browse("FEmusic_moods_and_genres"))

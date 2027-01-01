@@ -1,8 +1,10 @@
 package com.music.amber.data.settings
 
+import com.music.amber.playback.audio.ClarityPreset
+import com.music.amber.playback.audio.SoundSettings
+import com.music.amber.playback.audio.SoundState
 import com.music.amber.data.webdav.update
 import com.music.amber.data.model.ShelfItem
-import com.music.amber.ui.components.VideoThumbnails
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
@@ -20,7 +22,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-
 
 /**
  * Whether a stream started under this ceiling may be served by [kind].
@@ -132,13 +133,6 @@ enum class ThemeMode(val label: String) {
 }
 
 /**
- * How the app's SF Pro Display is set. [DEFAULT] draws each weight one cut
- * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
- * app shipped with before that, every weight its own and spaced tight.
- */
-enum class AppFont { DEFAULT, LEGACY }
-
-/**
  * Which of the equaliser's two tabs is driving the sound.
  *
  * One at a time rather than both at once: they are two ways of describing the
@@ -189,7 +183,7 @@ object AppSettings {
 
     private lateinit var prefs: SharedPreferences
 
-    /** Only for the Discord, WebDAV and SMB secrets — everything else on here is plain prefs. */
+    /** Only for the WebDAV and SMB secrets — everything else on here is plain prefs. */
     private lateinit var authStore: AuthStore
 
     /**
@@ -248,13 +242,6 @@ object AppSettings {
      */
     val exportDownloads = MutableStateFlow(false)
 
-    /**
-     * Check the playlists downloaded whole for newly added songs and download
-     * them, in the background. Off by default: it spends data and storage
-     * without being asked each time. See [com.music.amber.download.PlaylistSync].
-     */
-    val syncDownloadedPlaylists = MutableStateFlow(false)
-
     val newReleaseNotifications = MutableStateFlow(false)
     val singMode = MutableStateFlow(false)
 
@@ -284,9 +271,19 @@ object AppSettings {
      */
     val smartFadeEnabled = MutableStateFlow(false)
 
+    val mixOnSkip = MutableStateFlow(false)
+    val smartSequencing = MutableStateFlow(true)
+    val automixPhraseBars = MutableStateFlow(0)
+
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
     val skipSilence = MutableStateFlow(false)
+    val trimEdgeSilence = MutableStateFlow(false)
+    val playerEffectsShortcut = MutableStateFlow(true)
+    val stopWhenBackgrounded = MutableStateFlow(false)
+    val accentColor = MutableStateFlow<Int?>(null)
+    val skipNonMusic = MutableStateFlow(false)
+    val playAlongside = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
     val outputPcmMode = MutableStateFlow(OutputPcmMode.PCM_16)
@@ -336,6 +333,8 @@ object AppSettings {
     /** Skip loudness normalization while the active output is the phone's own speaker. */
     val loudnessOffOnSpeaker = MutableStateFlow(true)
 
+    val loudnessPerAlbum = MutableStateFlow(false)
+
     /**
      * Whether a source offering a Dolby Atmos rendition is allowed to serve it.
      *
@@ -379,6 +378,8 @@ object AppSettings {
      */
     val spatialAudio = MutableStateFlow(false)
 
+    val soundSettings = MutableStateFlow(SoundSettings())
+
     /**
      * The app's own equaliser, master switch.
      *
@@ -419,7 +420,6 @@ object AppSettings {
 
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
-    val appFont = MutableStateFlow(AppFont.DEFAULT)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -464,8 +464,7 @@ object AppSettings {
     /** Hides the device status bar (clock, battery, notifications) while the main player is open. */
     val hideStatusBarInPlayer = MutableStateFlow(false)
 
-    /** Hides the "Playing from" / "Played by" caption at the top of the main player. */
-    val hideSongStatus = MutableStateFlow(false)
+    val lyricLineOnPlayer = MutableStateFlow(false)
 
     val showQueueHistory = MutableStateFlow(false)
 
@@ -481,21 +480,6 @@ object AppSettings {
     val preferMusicOnlyNow: Flow<Boolean> = combine(preferMusicOnly, dataSaver, meteredConnection) { prefer, saver, metered ->
         DataSaverPolicy.musicOnlyNow(prefer, saver, metered)
     }.distinctUntilChanged()
-
-    /** Home's Recents shelf. */
-    val hideRecents = MutableStateFlow(false)
-
-    /** Music videos come off the Home feed, along with any shelf left with nothing else on it. */
-    val hideHomeVideos = MutableStateFlow(false)
-
-    /** Home's Top Picks for You shelf. */
-    val hideTopPicks = MutableStateFlow(false)
-
-    /** Home's Find Your Mood shelf. Explore's moods are a page the listener opened, so they stay. */
-    val hideHomeMoods = MutableStateFlow(false)
-
-    /** Music videos are square wherever they show — see [com.music.amber.ui.components.VideoThumbnails]. */
-    val squareVideoThumbnails = MutableStateFlow(false)
 
     /** Analyzes audio waveform/envelope to align matching playback moment between versions. */
     val smartVersionAlignment = MutableStateFlow(true)
@@ -653,7 +637,7 @@ object AppSettings {
      * which is why it defaults off rather than being how [LyricsRepository]
      * always behaved.
      */
-    val prioritizeSyllableSync = MutableStateFlow(false)
+    val prioritizeSyllableSync = MutableStateFlow(true)
 
     /** User-issued credential required by api.paxsenix.org. */
     val paxSenixApiKey = MutableStateFlow("")
@@ -755,7 +739,6 @@ object AppSettings {
 
     val pinnedShelfItems = MutableStateFlow<List<ShelfItem>>(emptyList())
 
-    val playlistFolders = MutableStateFlow<List<PlaylistFolder>>(emptyList())
 
     // ── Scrobbling ──────────────────────────────────────────────────────
 
@@ -778,52 +761,6 @@ object AppSettings {
     val listenBrainzToken = MutableStateFlow("")
     val listenBrainzPrimaryArtistOnly = MutableStateFlow(false)
     val spotifySpdcToken = MutableStateFlow("")
-
-    // ── Discord Rich Presence ───────────────────────────────────────────
-
-    /**
-     * The connected Discord account's token, mirrored out of [AuthStore] so
-     * [PlaybackService][com.music.amber.playback.PlaybackService] can pick
-     * up a login without polling for one. Empty means not connected.
-     *
-     * Only the mirror is here — the persisted copy is encrypted, because unlike
-     * a scrobbler key this one is the account itself.
-     */
-    val discordToken = MutableStateFlow("")
-
-    /**
-     * Who the token belongs to, cached at login. Kept so the settings screen
-     * can show the account without a round trip every time it opens, and can
-     * still show it offline.
-     */
-    val discordUsername = MutableStateFlow("")
-    val discordName = MutableStateFlow("")
-    val discordAvatar = MutableStateFlow("")
-
-    val discordRpcEnabled = MutableStateFlow(true)
-
-    /** Put the track title on the bold profile line, in place of the artist. */
-    val discordUseDetails = MutableStateFlow(false)
-
-    /** Show measured Hi-Res, Lossless, or Dolby specs on the presence card. */
-    val discordShowAudioQuality = MutableStateFlow(true)
-
-    /** Reveals the presence-shape controls: status, activity type/name, buttons. */
-    val discordAdvancedMode = MutableStateFlow(false)
-
-    val discordStatus = MutableStateFlow("online")
-    val discordActivityType = MutableStateFlow("listening")
-
-    /** Overrides the "Listening to ___" line; empty means the app's own name. */
-    val discordActivityName = MutableStateFlow("")
-
-    val discordButton1Text = MutableStateFlow("")
-    val discordButton1Visible = MutableStateFlow(true)
-    val discordButton2Text = MutableStateFlow("")
-    val discordButton2Visible = MutableStateFlow(true)
-
-    /** The notice about what connecting an account actually does has been read. */
-    val discordInfoDismissed = MutableStateFlow(false)
 
     /** Published by PlaybackService so the UI can open the system equalizer. */
     val audioSessionId = MutableStateFlow(0)
@@ -990,18 +927,27 @@ object AppSettings {
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         dataSaver.value = prefs.getBoolean(KEY_DATA_SAVER, false)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
-        syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         newReleaseNotifications.value = prefs.getBoolean(KEY_NEW_RELEASE_NOTIFICATIONS, false)
         singMode.value = prefs.getBoolean(KEY_SING_MODE, false)
         com.music.amber.playback.audio.SingModeState.enabled = singMode.value
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        mixOnSkip.value = prefs.getBoolean(KEY_MIX_ON_SKIP, false)
+        smartSequencing.value = prefs.getBoolean(KEY_SMART_SEQUENCE, true)
+        automixPhraseBars.value = prefs.getInt(KEY_PHRASE_BARS, 0)
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
+        trimEdgeSilence.value = prefs.getBoolean(KEY_TRIM_EDGES, false)
+        playerEffectsShortcut.value = prefs.getBoolean(KEY_EFFECTS_SHORTCUT, true)
+        stopWhenBackgrounded.value = prefs.getBoolean(KEY_STOP_BACKGROUNDED, false)
+        accentColor.value = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null
+        MusicVideoGate.cellular = prefs.getBoolean(KEY_VIDEOS_CELLULAR, false)
+        skipNonMusic.value = prefs.getBoolean(KEY_SKIP_NON_MUSIC, false)
+        playAlongside.value = prefs.getBoolean(KEY_PLAY_ALONGSIDE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
                 prefs.getString(KEY_OUTPUT_PCM_MODE, OutputPcmMode.PCM_16.name)
@@ -1016,9 +962,23 @@ object AppSettings {
         convertForLimitedDac.value = prefs.getBoolean(KEY_CONVERT_FOR_LIMITED_DAC, false)
         loudnessNormalization.value = prefs.getBoolean(KEY_LOUDNESS_NORMALIZATION, true)
         loudnessOffOnSpeaker.value = prefs.getBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, true)
+        loudnessPerAlbum.value = prefs.getBoolean(KEY_LOUDNESS_PER_ALBUM, false)
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
+        publishSoundSettings(
+            SoundSettings(
+                enhanced = prefs.getString(KEY_SOUND_MODE, null) == SOUND_MODE_ENHANCED,
+                preset = ClarityPreset.entries.firstOrNull { it.name == prefs.getString(KEY_CLARITY_PRESET, null) }
+                    ?: ClarityPreset.REFERENCE,
+                wet = prefs.getFloat(KEY_CLARITY_WET, 1f),
+                trims = prefs.getString(KEY_CLARITY_TRIMS, null)
+                    ?.split(",")
+                    ?.mapNotNull { it.toFloatOrNull() }
+                    ?.takeIf { it.size == SoundSettings.TRIM_COUNT }
+                    ?: SoundSettings().trims,
+            ),
+        )
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
             EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)
@@ -1029,13 +989,9 @@ object AppSettings {
         equalizerBalance.value = prefs.getFloat(KEY_EQ_BALANCE, 0f).coerceIn(-1f, 1f)
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
-        playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
-        appFont.value = runCatching {
-            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
-        }.getOrDefault(AppFont.DEFAULT)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
@@ -1051,17 +1007,11 @@ object AppSettings {
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
-        hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
+        lyricLineOnPlayer.value = prefs.getBoolean(KEY_LYRIC_LINE_ON_PLAYER, false)
         showQueueHistory.value = prefs.getBoolean(KEY_SHOW_QUEUE_HISTORY, false)
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, false)
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
-        hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
-        hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
-        hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
-        hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
-        squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
-        VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
@@ -1098,7 +1048,7 @@ object AppSettings {
         syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
-        prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
+        prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, true)
         paxSenixApiKey.value = prefs.getString(KEY_PAXSENIX_API_KEY, "").orEmpty()
         com.music.amber.data.lyrics.PaxSenix.setApiKey(paxSenixApiKey.value)
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
@@ -1158,23 +1108,8 @@ object AppSettings {
         if (storedPins == null && pins.isNotEmpty()) {
             prefs.edit().putString(KEY_PINNED_ITEMS, PinnedItemsPolicy.encode(pins)).apply()
         }
-        playlistFolders.value = PlaylistFoldersPolicy.decode(prefs.getString(KEY_PLAYLIST_FOLDERS, null))
-        discordToken.value = authStore.discordToken.orEmpty()
-        discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
-        discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
-        discordAvatar.value = prefs.getString(KEY_DISCORD_AVATAR, "").orEmpty()
-        discordRpcEnabled.value = prefs.getBoolean(KEY_DISCORD_RPC_ENABLED, true)
-        discordUseDetails.value = prefs.getBoolean(KEY_DISCORD_USE_DETAILS, false)
-        discordShowAudioQuality.value = prefs.getBoolean(KEY_DISCORD_SHOW_AUDIO_QUALITY, true)
-        discordAdvancedMode.value = prefs.getBoolean(KEY_DISCORD_ADVANCED_MODE, false)
-        discordStatus.value = prefs.getString(KEY_DISCORD_STATUS, "online").orEmpty()
-        discordActivityType.value = prefs.getString(KEY_DISCORD_ACTIVITY_TYPE, "listening").orEmpty()
-        discordActivityName.value = prefs.getString(KEY_DISCORD_ACTIVITY_NAME, "").orEmpty()
-        discordButton1Text.value = prefs.getString(KEY_DISCORD_BUTTON_1_TEXT, "").orEmpty()
-        discordButton1Visible.value = prefs.getBoolean(KEY_DISCORD_BUTTON_1_VISIBLE, true)
-        discordButton2Text.value = prefs.getString(KEY_DISCORD_BUTTON_2_TEXT, "").orEmpty()
-        discordButton2Visible.value = prefs.getBoolean(KEY_DISCORD_BUTTON_2_VISIBLE, true)
-        discordInfoDismissed.value = prefs.getBoolean(KEY_DISCORD_INFO_DISMISSED, false)
+        authStore.forgetDiscord()
+        prefs.edit().apply { prefs.all.keys.filter { it.startsWith("discord_") }.forEach { remove(it) } }.apply()
     }
 
     /**
@@ -1347,6 +1282,21 @@ object AppSettings {
         prefs.edit().putInt(KEY_CROSSFADE, value).apply()
     }
 
+    fun setMixOnSkip(value: Boolean) {
+        mixOnSkip.value = value
+        prefs.edit().putBoolean(KEY_MIX_ON_SKIP, value).apply()
+    }
+
+    fun setSmartSequencing(value: Boolean) {
+        smartSequencing.value = value
+        prefs.edit().putBoolean(KEY_SMART_SEQUENCE, value).apply()
+    }
+
+    fun setAutomixPhraseBars(value: Int) {
+        automixPhraseBars.value = value
+        prefs.edit().putInt(KEY_PHRASE_BARS, value).apply()
+    }
+
     fun setSmartFadeEnabled(value: Boolean) {
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
@@ -1362,6 +1312,43 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SKIP_SILENCE, value).apply()
     }
 
+    fun setSkipNonMusic(value: Boolean) {
+        skipNonMusic.value = value
+        prefs.edit().putBoolean(KEY_SKIP_NON_MUSIC, value).apply()
+    }
+
+    fun setPlayAlongside(value: Boolean) {
+        playAlongside.value = value
+        prefs.edit().putBoolean(KEY_PLAY_ALONGSIDE, value).apply()
+    }
+
+    fun setPlayerEffectsShortcut(value: Boolean) {
+        playerEffectsShortcut.value = value
+        prefs.edit().putBoolean(KEY_EFFECTS_SHORTCUT, value).apply()
+    }
+
+    fun setTrimEdgeSilence(value: Boolean) {
+        trimEdgeSilence.value = value
+        prefs.edit().putBoolean(KEY_TRIM_EDGES, value).apply()
+    }
+
+    fun setStopWhenBackgrounded(value: Boolean) {
+        stopWhenBackgrounded.value = value
+        prefs.edit().putBoolean(KEY_STOP_BACKGROUNDED, value).apply()
+    }
+
+    fun setAccentColor(value: Int?) {
+        accentColor.value = value
+        val editor = prefs.edit()
+        if (value == null) editor.remove(KEY_ACCENT) else editor.putInt(KEY_ACCENT, value)
+        editor.apply()
+    }
+
+    fun setVideosOverCellular(value: Boolean) {
+        MusicVideoGate.cellular = value
+        prefs.edit().putBoolean(KEY_VIDEOS_CELLULAR, value).apply()
+    }
+
     fun setDolbyAtmos(value: Boolean) {
         dolbyAtmos.value = value
         prefs.edit().putBoolean(KEY_DOLBY_ATMOS, value).apply()
@@ -1375,6 +1362,21 @@ object AppSettings {
     fun setSpatialAudio(value: Boolean) {
         spatialAudio.value = value
         prefs.edit().putBoolean(KEY_SPATIAL_AUDIO, value).apply()
+    }
+
+    fun setSoundSettings(value: SoundSettings) {
+        publishSoundSettings(value)
+        prefs.edit()
+            .putString(KEY_SOUND_MODE, if (value.enhanced) SOUND_MODE_ENHANCED else SOUND_MODE_TRANSPARENT)
+            .putString(KEY_CLARITY_PRESET, value.preset.name)
+            .putFloat(KEY_CLARITY_WET, value.wet)
+            .putString(KEY_CLARITY_TRIMS, value.trims.joinToString(","))
+            .apply()
+    }
+
+    private fun publishSoundSettings(value: SoundSettings) {
+        soundSettings.value = value
+        SoundState.settings = value
     }
 
     fun setEqualizerEnabled(value: Boolean) {
@@ -1441,11 +1443,6 @@ object AppSettings {
         }
     }
 
-    fun setPlaybackSpeed(value: Float) {
-        playbackSpeed.value = value
-        prefs.edit().putFloat(KEY_SPEED, value).apply()
-    }
-
     fun setShowNerdStats(value: Boolean) {
         showNerdStats.value = value
         prefs.edit().putBoolean(KEY_NERD_STATS, value).apply()
@@ -1459,11 +1456,6 @@ object AppSettings {
     fun setThemeMode(value: ThemeMode) {
         themeMode.value = value
         prefs.edit().putString(KEY_THEME, value.name).apply()
-    }
-
-    fun setAppFont(value: AppFont) {
-        appFont.value = value
-        prefs.edit().putString(KEY_APP_FONT, value.name).apply()
     }
 
     fun setReduceAnimation(value: Boolean) {
@@ -1499,9 +1491,9 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, value).apply()
     }
 
-    fun setHideSongStatus(value: Boolean) {
-        hideSongStatus.value = value
-        prefs.edit().putBoolean(KEY_HIDE_SONG_STATUS, value).apply()
+    fun setLyricLineOnPlayer(value: Boolean) {
+        lyricLineOnPlayer.value = value
+        prefs.edit().putBoolean(KEY_LYRIC_LINE_ON_PLAYER, value).apply()
     }
 
     fun setShowQueueHistory(value: Boolean) {
@@ -1522,32 +1514,6 @@ object AppSettings {
     fun setPreferMusicOnly(value: Boolean) {
         preferMusicOnly.value = value
         prefs.edit().putBoolean(KEY_PREFER_MUSIC_ONLY, value).apply()
-    }
-
-    fun setHideRecents(value: Boolean) {
-        hideRecents.value = value
-        prefs.edit().putBoolean(KEY_HIDE_RECENTS, value).apply()
-    }
-
-    fun setHideHomeVideos(value: Boolean) {
-        hideHomeVideos.value = value
-        prefs.edit().putBoolean(KEY_HIDE_HOME_VIDEOS, value).apply()
-    }
-
-    fun setHideTopPicks(value: Boolean) {
-        hideTopPicks.value = value
-        prefs.edit().putBoolean(KEY_HIDE_TOP_PICKS, value).apply()
-    }
-
-    fun setHideHomeMoods(value: Boolean) {
-        hideHomeMoods.value = value
-        prefs.edit().putBoolean(KEY_HIDE_HOME_MOODS, value).apply()
-    }
-
-    fun setSquareVideoThumbnails(value: Boolean) {
-        squareVideoThumbnails.value = value
-        VideoThumbnails.square = value
-        prefs.edit().putBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, value).apply()
     }
 
     fun setSmartVersionAlignment(value: Boolean) {
@@ -1721,7 +1687,7 @@ object AppSettings {
     fun resetLyricsSourceSettings() {
         setLyricsSources(LyricsSource.offered.toSet())
         setLyricsSourceOrder(LyricsSource.offered)
-        setPrioritizeSyllableSync(false)
+        setPrioritizeSyllableSync(true)
     }
 
     fun setAnimatedCanvas(value: Boolean) {
@@ -1872,6 +1838,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_CONVERT_FOR_LIMITED_DAC, value).apply()
     }
 
+    fun setLoudnessPerAlbum(value: Boolean) {
+        loudnessPerAlbum.value = value
+        prefs.edit().putBoolean(KEY_LOUDNESS_PER_ALBUM, value).apply()
+    }
+
     fun setLoudnessOffOnSpeaker(value: Boolean) {
         loudnessOffOnSpeaker.value = value
         prefs.edit().putBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, value).apply()
@@ -1898,10 +1869,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SING_MODE, value).apply()
     }
 
-    fun setSyncDownloadedPlaylists(value: Boolean) {
-        syncDownloadedPlaylists.value = value
-        prefs.edit().putBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, value).apply()
-    }
 
     fun setLastfmPrimaryArtistOnly(value: Boolean) {
         lastfmPrimaryArtistOnly.value = value
@@ -1936,83 +1903,6 @@ object AppSettings {
     fun setListenBrainzPrimaryArtistOnly(value: Boolean) {
         listenBrainzPrimaryArtistOnly.value = value
         prefs.edit().putBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, value).apply()
-    }
-
-    /** Writes through to the encrypted store; pass "" to disconnect. */
-    fun setDiscordToken(value: String) {
-        discordToken.value = value
-        authStore.discordToken = value.ifEmpty { null }
-    }
-
-    fun setDiscordAccount(username: String, name: String, avatar: String?) {
-        discordUsername.value = username
-        discordName.value = name
-        discordAvatar.value = avatar.orEmpty()
-        prefs.edit()
-            .putString(KEY_DISCORD_USERNAME, username)
-            .putString(KEY_DISCORD_NAME, name)
-            .putString(KEY_DISCORD_AVATAR, avatar.orEmpty())
-            .apply()
-    }
-
-    fun setDiscordRpcEnabled(value: Boolean) {
-        discordRpcEnabled.value = value
-        prefs.edit().putBoolean(KEY_DISCORD_RPC_ENABLED, value).apply()
-    }
-
-    fun setDiscordUseDetails(value: Boolean) {
-        discordUseDetails.value = value
-        prefs.edit().putBoolean(KEY_DISCORD_USE_DETAILS, value).apply()
-    }
-
-    fun setDiscordShowAudioQuality(value: Boolean) {
-        discordShowAudioQuality.value = value
-        prefs.edit().putBoolean(KEY_DISCORD_SHOW_AUDIO_QUALITY, value).apply()
-    }
-
-    fun setDiscordAdvancedMode(value: Boolean) {
-        discordAdvancedMode.value = value
-        prefs.edit().putBoolean(KEY_DISCORD_ADVANCED_MODE, value).apply()
-    }
-
-    fun setDiscordStatus(value: String) {
-        discordStatus.value = value
-        prefs.edit().putString(KEY_DISCORD_STATUS, value).apply()
-    }
-
-    fun setDiscordActivityType(value: String) {
-        discordActivityType.value = value
-        prefs.edit().putString(KEY_DISCORD_ACTIVITY_TYPE, value).apply()
-    }
-
-    fun setDiscordActivityName(value: String) {
-        discordActivityName.value = value
-        prefs.edit().putString(KEY_DISCORD_ACTIVITY_NAME, value).apply()
-    }
-
-    fun setDiscordButton1Text(value: String) {
-        discordButton1Text.value = value
-        prefs.edit().putString(KEY_DISCORD_BUTTON_1_TEXT, value).apply()
-    }
-
-    fun setDiscordButton1Visible(value: Boolean) {
-        discordButton1Visible.value = value
-        prefs.edit().putBoolean(KEY_DISCORD_BUTTON_1_VISIBLE, value).apply()
-    }
-
-    fun setDiscordButton2Text(value: String) {
-        discordButton2Text.value = value
-        prefs.edit().putString(KEY_DISCORD_BUTTON_2_TEXT, value).apply()
-    }
-
-    fun setDiscordButton2Visible(value: Boolean) {
-        discordButton2Visible.value = value
-        prefs.edit().putBoolean(KEY_DISCORD_BUTTON_2_VISIBLE, value).apply()
-    }
-
-    fun setDiscordInfoDismissed(value: Boolean) {
-        discordInfoDismissed.value = value
-        prefs.edit().putBoolean(KEY_DISCORD_INFO_DISMISSED, value).apply()
     }
 
     fun setReplayGenres(value: Boolean) {
@@ -2204,26 +2094,10 @@ object AppSettings {
         browseId = if (pin.kind == PinKind.SONG) null else pin.id,
     )
 
-    fun createPlaylistFolder(name: String): Boolean =
-        updatePlaylistFolders { PlaylistFoldersPolicy.create(it, name, "f_" + java.util.UUID.randomUUID()) }
 
-    fun renamePlaylistFolder(id: String, name: String): Boolean =
-        updatePlaylistFolders { PlaylistFoldersPolicy.rename(it, id, name) }
 
-    fun deletePlaylistFolder(id: String) {
-        updatePlaylistFolders { PlaylistFoldersPolicy.delete(it, id) }
-    }
 
-    fun movePlaylistToFolder(playlistId: String, folderId: String?) {
-        updatePlaylistFolders { PlaylistFoldersPolicy.assign(it, playlistId, folderId) }
-    }
 
-    private fun updatePlaylistFolders(change: (List<PlaylistFolder>) -> List<PlaylistFolder>?): Boolean {
-        val updated = change(playlistFolders.value) ?: return false
-        playlistFolders.value = updated
-        prefs.edit().putString(KEY_PLAYLIST_FOLDERS, PlaylistFoldersPolicy.encode(updated)).apply()
-        return true
-    }
 
     private fun readDetailSongSorts(): Map<String, SongSort> =
         prefs.getString(KEY_DETAIL_SONG_SORTS, null)
@@ -2241,12 +2115,6 @@ object AppSettings {
         return stored.split(",").filter { it.isNotBlank() }
     }
 
-    /** Forgets the account: token and cached profile. */
-    fun clearDiscordAccount() {
-        setDiscordToken("")
-        setDiscordAccount("", "", null)
-    }
-
     // ── Backup ──────────────────────────────────────────────────────────────
 
     /**
@@ -2261,10 +2129,6 @@ object AppSettings {
      * that has left the device in plain text. Signing back in after a restore is
      * a minute; a leaked session key is not recoverable at all.
      *
-     * The Discord token is not here for the same reason and one more: it never
-     * reaches this file. It lives in the encrypted store — see [AuthStore] — and
-     * so does the YouTube cookie, which means neither can be exported by
-     * accident.
      */
     fun exportPrefs(): Map<String, Any?> {
         if (!this::prefs.isInitialized) return emptyMap()
@@ -2364,13 +2228,22 @@ object AppSettings {
     private const val KEY_DATA_SAVER = "data_saver"
     private const val KEY_DATA_SAVER_SNAPSHOT = "data_saver_snapshot"
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
-    private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_NEW_RELEASE_NOTIFICATIONS = "new_release_notifications"
     private const val KEY_SING_MODE = "sing_mode"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_MIX_ON_SKIP = "automix_on_skip"
+    private const val KEY_SMART_SEQUENCE = "automix_smart_sequence"
+    private const val KEY_PHRASE_BARS = "automix_phrase_bars"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
+    private const val KEY_TRIM_EDGES = "trim_edge_silence"
+    private const val KEY_EFFECTS_SHORTCUT = "player_effects_shortcut"
+    private const val KEY_STOP_BACKGROUNDED = "stop_when_backgrounded"
+    private const val KEY_ACCENT = "accent_color"
+    private const val KEY_VIDEOS_CELLULAR = "videos_over_cellular"
+    private const val KEY_SKIP_NON_MUSIC = "skip_non_music"
+    private const val KEY_PLAY_ALONGSIDE = "play_alongside"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_PREFER_USB_DAC = "prefer_usb_dac"
     private const val KEY_BIT_PERFECT_MODE = "bit_perfect_mode"
@@ -2378,9 +2251,16 @@ object AppSettings {
     private const val KEY_CONVERT_FOR_LIMITED_DAC = "convert_for_limited_dac"
     private const val KEY_LOUDNESS_NORMALIZATION = "loudness_normalization"
     private const val KEY_LOUDNESS_OFF_ON_SPEAKER = "loudness_off_on_speaker"
+    private const val KEY_LOUDNESS_PER_ALBUM = "loudness_per_album"
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
+    private const val KEY_SOUND_MODE = "sound_mode"
+    private const val KEY_CLARITY_PRESET = "clarity_preset"
+    private const val KEY_CLARITY_WET = "clarity_wet"
+    private const val KEY_CLARITY_TRIMS = "clarity_trims"
+    private const val SOUND_MODE_ENHANCED = "ENHANCED"
+    private const val SOUND_MODE_TRANSPARENT = "TRANSPARENT"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"
@@ -2388,9 +2268,7 @@ object AppSettings {
     private const val KEY_EQ_FOCUSED = "equalizer_focused"
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
-    private const val KEY_SPEED = "playback_speed"
     private const val KEY_THEME = "theme_mode"
-    private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
@@ -2398,23 +2276,18 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
-    private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
+    private const val KEY_ONBOARDING_COMPLETE = "onboarding_v2_complete"
     private const val KEY_DIWALI_GREETING_SHOWN = "diwali_greeting_2026_shown"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     private const val KEY_HIDE_STATUS_BAR_IN_PLAYER = "hide_status_bar_in_player"
-    private const val KEY_HIDE_SONG_STATUS = "hide_song_status"
+    private const val KEY_LYRIC_LINE_ON_PLAYER = "lyric_line_on_player"
     private const val KEY_SHOW_QUEUE_HISTORY = "show_queue_history"
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"
     private const val KEY_DONT_REPEAT_SUGGESTIONS = "dont_repeat_suggestions"
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
-    private const val KEY_HIDE_RECENTS = "hide_recents"
-    private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
-    private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
-    private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
-    private const val KEY_SQUARE_VIDEO_THUMBNAILS = "square_video_thumbnails"
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
@@ -2459,7 +2332,6 @@ object AppSettings {
     private const val KEY_SMB_USERNAME = "smb_username"
     private const val KEY_PINNED_PLAYLISTS = "pinned_playlists"
     private const val KEY_PINNED_ITEMS = "pinned_items"
-    private const val KEY_PLAYLIST_FOLDERS = "playlist_folders"
 
     private const val KEY_LASTFM_ENABLED = "lastfm_enabled"
     private const val KEY_LASTFM_USERNAME = "lastfm_username"
@@ -2478,23 +2350,6 @@ object AppSettings {
     private const val KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY = "listenbrainz_primary_artist_only"
     private const val KEY_SPOTIFY_SPDC_TOKEN = "spotify_spdc_token"
 
-    private const val KEY_DISCORD_USERNAME = "discord_username"
-    private const val KEY_DISCORD_NAME = "discord_name"
-    private const val KEY_DISCORD_AVATAR = "discord_avatar"
-    private const val KEY_DISCORD_RPC_ENABLED = "discord_rpc_enabled"
-    private const val KEY_DISCORD_USE_DETAILS = "discord_use_details"
-    private const val KEY_DISCORD_SHOW_AUDIO_QUALITY = "discord_show_audio_quality"
-    private const val KEY_DISCORD_ADVANCED_MODE = "discord_advanced_mode"
-    private const val KEY_DISCORD_STATUS = "discord_status"
-    private const val KEY_DISCORD_ACTIVITY_TYPE = "discord_activity_type"
-    private const val KEY_DISCORD_ACTIVITY_NAME = "discord_activity_name"
-    private const val KEY_DISCORD_BUTTON_1_TEXT = "discord_button_1_text"
-    private const val KEY_DISCORD_BUTTON_1_VISIBLE = "discord_button_1_visible"
-    private const val KEY_DISCORD_BUTTON_2_TEXT = "discord_button_2_text"
-    private const val KEY_DISCORD_BUTTON_2_VISIBLE = "discord_button_2_visible"
-    private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
 }
-
-
 

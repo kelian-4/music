@@ -1,5 +1,6 @@
 package com.music.amber.ui.screens
 
+import com.music.amber.ui.icons.AmberIcons
 import com.music.amber.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.music.amber.data.model.toSong
@@ -16,7 +17,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.music.amber.ui.components.PillSegmentedControl
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import com.music.amber.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,10 +66,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import coil3.compose.AsyncImage
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.aspectRatio
+import com.music.amber.data.model.MoodGenre
 import com.music.amber.data.model.BrowseItem
 import com.music.amber.data.model.BrowseType
 import com.music.amber.data.model.ROW_ART_PX
@@ -84,7 +94,7 @@ import com.music.amber.ui.components.RowMoreButton
 import com.music.amber.ui.components.ROW_DIVIDER_INSET
 import com.music.amber.ui.components.SearchField
 import com.music.amber.ui.components.SongRow
-import com.music.amber.ui.components.SearchPlayingBars
+import com.music.amber.ui.components.PlaybackArtworkOverlay
 import com.music.amber.ui.components.thumbnailBorder
 import com.music.amber.ui.components.songListSkeleton
 import java.util.Locale
@@ -124,6 +134,8 @@ fun SearchScreen(
     onHistoryClick: (SearchHistoryEntity) -> Unit,
     onHistoryRemove: (String) -> Unit,
     onHistoryClear: () -> Unit,
+    categories: List<MoodGenre> = emptyList(),
+    onCategoryClick: (MoodGenre) -> Unit = {},
     /** Long-press handler for typeahead rows — opens the song actions sheet. */
     onTypeaheadLongPress: ((Song) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -144,9 +156,7 @@ fun SearchScreen(
      */
     searchingLibrary: Boolean = false,
     /** Whether the page is showing the enabled addons' combined results; see [addonResults]. */
-    searchingAddons: Boolean = false,
-    /** The Addons source's tracks for the submitted query; null until one is submitted. */
-    addonResults: UiState<List<Song>>? = null,
+    addonSections: List<Pair<String, List<Song>>> = emptyList(),
     /**
      * Addon rows the connection's quality setting won't play. Shown dimmed,
      * kept out of the queue a tap builds, and answered by [onBlockedSongClick]
@@ -154,11 +164,6 @@ fun SearchScreen(
      */
     isBlocked: (Song) -> Boolean = { false },
     onBlockedSongClick: (Song) -> Unit = {},
-    /** Words searched in the Addons tab before, newest first; shown while the field is empty. */
-    addonHistory: List<String> = emptyList(),
-    onAddonHistoryClick: (String) -> Unit = {},
-    onAddonHistoryRemove: (String) -> Unit = {},
-    onAddonHistoryClear: () -> Unit = {},
     /** The Library source's tracks for [query]; null while nothing is typed. */
     libraryResults: UiState<List<Song>>? = null,
     /** Files on the device are a running order to play through, not a station seed. */
@@ -169,6 +174,7 @@ fun SearchScreen(
      * about the results, and the switcher would just push them down.
      */
     sourceSwitcher: (@Composable () -> Unit)? = null,
+    switcherVisible: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -192,14 +198,14 @@ fun SearchScreen(
     // MainViewModel.suggestions. Nothing below it is worth showing while it is
     // up: the results are for whatever was searched before this edit began,
     // and so are the filter tabs above them.
-    val suggesting = suggestions.isNotEmpty() && !searchingLibrary && !searchingAddons
+    val suggesting = suggestions.isNotEmpty() && !searchingLibrary
     // Live media results arrive from the parallel typeahead pipeline; show
     // them only while the user is still typing (suggestions visible), so they
     // appear as a dropdown beneath the text completions rather than floating
     // after the search has committed.
     val showTypeahead = typeaheadResults.isNotEmpty() && suggesting
-    LaunchedEffect(listState, results, loadingMore, searchingLibrary, searchingAddons) {
-        if (results !is UiState.Success || searchingLibrary || searchingAddons) return@LaunchedEffect
+    LaunchedEffect(listState, results, loadingMore, searchingLibrary) {
+        if (results !is UiState.Success || searchingLibrary) return@LaunchedEffect
         snapshotFlow {
             val layout = listState.layoutInfo
             (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) to layout.totalItemsCount
@@ -223,8 +229,6 @@ fun SearchScreen(
                     focusRequester = focusRequester,
                     placeholder = if (searchingLibrary) {
                         stringResource(Res.string.search_library_hint)
-                    } else if (searchingAddons) {
-                        stringResource(Res.string.search_addons_hint)
                     } else {
                         stringResource(Res.string.search_hint)
                     },
@@ -233,7 +237,7 @@ fun SearchScreen(
             }
             if (sourceSwitcher != null) {
                 AnimatedVisibility(
-                    visible = query.isEmpty(),
+                    visible = switcherVisible,
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically(),
                 ) {
@@ -248,13 +252,8 @@ fun SearchScreen(
             // They are YouTube's categories, so the Library source has none.
             // The same selector as the sources above it and a folder's tabs, so
             // the app has one look for "pick one of these".
-            if (results != null && !suggesting && !searchingLibrary && !searchingAddons) {
-                PillSegmentedControl(
-                    options = SearchFilter.entries.map { it.label },
-                    selectedIndex = filter.ordinal,
-                    onSelect = { onFilterChange(SearchFilter.entries[it]) },
-                    modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 6.dp),
-                )
+            if (results != null && !suggesting && !searchingLibrary) {
+                SearchFilterRow(filter = filter, onSelect = onFilterChange)
             }
         }
 
@@ -264,21 +263,14 @@ fun SearchScreen(
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
         ) {
             when {
-                searchingLibrary || searchingAddons -> librarySearchResults(
+                searchingLibrary -> librarySearchResults(
                     query = query.trim(),
-                    results = if (searchingAddons) addonResults else libraryResults,
-                    addons = searchingAddons,
-                    addonHistory = addonHistory,
-                    onAddonHistoryClick = onAddonHistoryClick,
-                    onAddonHistoryRemove = onAddonHistoryRemove,
-                    onAddonHistoryClear = onAddonHistoryClear,
+                    results = libraryResults,
                     currentSong = currentSong,
                     isPlaying = isPlaying,
                     onSongClick = onLibrarySongClick,
                     onSongLongPress = onSongLongPress,
                     onSongSwipe = onSongSwipe,
-                    isBlocked = if (searchingAddons) isBlocked else { _ -> false },
-                    onBlockedSongClick = onBlockedSongClick,
                 )
                 suggesting -> {
                     searchSuggestions(
@@ -304,19 +296,22 @@ fun SearchScreen(
                         )
                     }
                 }
-                results == null -> if (history.isEmpty()) {
-                    item { MessageState(stringResource(Res.string.search_empty)) }
-                } else {
-                    recentSearches(
-                        history = history,
-                        currentSong = currentSong,
-                        isPlaying = isPlaying,
-                        onClick = onHistoryClick,
-                        onSongLongPress = onSongLongPress,
-                        onRemove = onHistoryRemove,
-                        onClear = onHistoryClear,
-                        onSongSwipe = onSongSwipe,
-                    )
+                results == null -> {
+                    if (history.isEmpty()) {
+                        if (categories.isEmpty()) item { MessageState(stringResource(Res.string.search_empty)) }
+                    } else {
+                        recentSearches(
+                            history = history,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            onClick = onHistoryClick,
+                            onSongLongPress = onSongLongPress,
+                            onRemove = onHistoryRemove,
+                            onClear = onHistoryClear,
+                            onSongSwipe = onSongSwipe,
+                        )
+                    }
+                    searchCategoryGrid(categories, onCategoryClick)
                 }
                 results is UiState.Loading -> songListSkeleton(circular = filter == SearchFilter.ARTISTS)
                 results is UiState.Error -> item { MessageState(results.message) }
@@ -341,6 +336,42 @@ fun SearchScreen(
                                     onPlay = { onTopResultPlay(topResult.song) },
                                     onPlaylist = { onTopResultPlaylist(topResult.song) },
                                     onLongPress = { onSongLongPress(topResult.song) },
+                                )
+                            }
+                        }
+                    }
+                    if (filter == SearchFilter.SONGS) {
+                        addonSections.forEachIndexed { sectionIndex, (name, songs) ->
+                            item(key = "addon-section:$sectionIndex") {
+                                Text(
+                                    text = name,
+                                    modifier = Modifier.padding(
+                                        start = PAGE_GUTTER,
+                                        end = PAGE_GUTTER,
+                                        top = 16.dp,
+                                        bottom = 8.dp,
+                                    ),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            itemsIndexed(songs, key = { index, song -> "addon:$sectionIndex:${song.videoId}:$index" }) { _, song ->
+                                val blocked = isBlocked(song)
+                                SongRow(
+                                    song = song,
+                                    modifier = if (blocked) Modifier.alpha(BLOCKED_ROW_ALPHA) else Modifier,
+                                    onClick = {
+                                        if (blocked) {
+                                            onBlockedSongClick(song)
+                                        } else {
+                                            val playable = songs.filterNot(isBlocked)
+                                            onLibrarySongClick(playable, playable.indexOfFirst { it === song })
+                                        }
+                                    },
+                                    onLongPress = { onSongLongPress(song) },
+                                    onSwipeToQueue = { if (blocked) onBlockedSongClick(song) else onSongSwipe(song) },
+                                    searchPlayingStyle = true,
+                                    showSourceQuality = true,
                                 )
                             }
                         }
@@ -426,6 +457,107 @@ private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List
     ).filter { it.rows.isNotEmpty() }
 }
 
+private fun LazyListScope.searchCategoryGrid(
+    categories: List<MoodGenre>,
+    onClick: (MoodGenre) -> Unit,
+) {
+    val rows = categories.distinctBy { it.browseId to it.params }.chunked(2)
+    items(rows, key = { row -> "category:" + row.first().let { "${it.browseId}|${it.params}" } }) { row ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
+        ) {
+            row.forEach { item ->
+                SearchCategoryCard(item, { onClick(item) }, Modifier.weight(1f))
+            }
+            if (row.size < 2) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun SearchCategoryCard(item: MoodGenre, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val base = remember(item.stripeColor, item.title) { moodBaseColor(item) }
+    Box(
+        modifier = modifier
+            .aspectRatio(1.78f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(base)
+            .clickable(onClick = onClick),
+    ) {
+        item.thumbnailUrl?.let { artwork ->
+            AsyncImage(
+                model = artwork,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.36f)))),
+        )
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = FontWeight.SemiBold,
+                shadow = Shadow(Color.Black.copy(alpha = 0.35f), offset = Offset(0f, 1f), blurRadius = 6f),
+            ),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun SearchFilterRow(filter: SearchFilter, onSelect: (SearchFilter) -> Unit) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(
+                SearchFilter.ALL,
+                SearchFilter.ARTISTS,
+                SearchFilter.ALBUMS,
+                SearchFilter.SONGS,
+                SearchFilter.PLAYLISTS,
+            ).forEach { entry ->
+                val selected = entry == filter
+                Box(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .clickable { if (!selected) onSelect(entry) }
+                        .padding(horizontal = if (selected) 12.dp else 0.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (entry == SearchFilter.ALL) stringResource(Res.string.top_results) else entry.label,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 15.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        ),
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+    }
+}
+
 /**
  * The Library source's page: the Local Music folder's tracks that match, as
  * plain song rows. An artist or album hit needs no row of its own — every
@@ -434,65 +566,34 @@ private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List
 private fun LazyListScope.librarySearchResults(
     query: String,
     results: UiState<List<Song>>?,
-    addons: Boolean,
-    addonHistory: List<String>,
-    onAddonHistoryClick: (String) -> Unit,
-    onAddonHistoryRemove: (String) -> Unit,
-    onAddonHistoryClear: () -> Unit,
     currentSong: Song?,
     isPlaying: Boolean,
     onSongClick: (List<Song>, Int) -> Unit,
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
-    isBlocked: (Song) -> Boolean,
-    onBlockedSongClick: (Song) -> Unit,
 ) {
     when (results) {
-        null -> if (addons && query.isEmpty() && addonHistory.isNotEmpty()) {
-            recentAddonSearches(addonHistory, onAddonHistoryClick, onAddonHistoryRemove, onAddonHistoryClear)
-        } else item(key = "library:empty") {
-            MessageState(
-                stringResource(if (addons) Res.string.search_addons_empty else Res.string.search_library_empty),
-            )
+        null -> item(key = "library:empty") {
+            MessageState(stringResource(Res.string.search_library_empty))
         }
         UiState.Loading -> songListSkeleton(keyPrefix = "skeleton:search:library")
         is UiState.Error -> item(key = "library:error") { MessageState(results.message) }
         is UiState.Success -> if (results.data.isEmpty()) {
             item(key = "library:no-match") {
-                MessageState(
-                    if (addons) {
-                        stringResource(Res.string.search_addons_no_results, query)
-                    } else {
-                        stringResource(Res.string.search_library_no_results, query)
-                    },
-                )
+                MessageState(stringResource(Res.string.search_library_no_results, query))
             }
         } else {
             val tracks = results.data
             val isCurrentRow = playingRowMatcher(tracks, currentSong)
-            itemsIndexed(tracks, key = { index, song -> "${if (addons) "addon" else "library"}_${song.videoId}_$index" }) { index, song ->
-                val blocked = isBlocked(song)
+            itemsIndexed(tracks, key = { index, song -> "library_${song.videoId}_$index" }) { index, song ->
                 SongRow(
                     song = song,
-                    // Dimmed rather than hidden, so the listener can see the
-                    // addon has the song and tap to learn why it won't play.
-                    modifier = if (blocked) Modifier.alpha(BLOCKED_ROW_ALPHA) else Modifier,
-                    onClick = {
-                        if (blocked) {
-                            onBlockedSongClick(song)
-                        } else {
-                            // The queue skips blocked rows, or playing through
-                            // it would stop at the first one with an error.
-                            val playable = tracks.filterNot(isBlocked)
-                            onSongClick(playable, playable.indexOfFirst { it === song })
-                        }
-                    },
+                    onClick = { onSongClick(tracks, index) },
                     onLongPress = { onSongLongPress(song) },
-                    onSwipeToQueue = { if (blocked) onBlockedSongClick(song) else onSongSwipe(song) },
+                    onSwipeToQueue = { onSongSwipe(song) },
                     isCurrent = isCurrentRow(song),
                     isPlaying = isPlaying && isCurrentRow(song),
                     searchPlayingStyle = true,
-                    showSourceQuality = addons,
                 )
                 if (index < tracks.lastIndex) {
                     HorizontalDivider(
@@ -631,27 +732,23 @@ private fun SuggestionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(
-                start = PAGE_GUTTER,
-                end = 8.dp,
-                top = 6.dp,
-                bottom = 6.dp,
-            ),
+            .heightIn(min = 52.dp)
+            .padding(start = 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Icons.Rounded.Search,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(18.dp),
         )
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             // The first row is the deliberate action to search the exact text
             // in the field, not a server-provided completion. Naming it makes
             // the otherwise duplicated wording read as intentional.
             text = if (isQueryAction) """${stringResource(Res.string.search)} "$term"""" else term,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -757,27 +854,27 @@ private fun TypeaheadSongRow(
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .contextClick(onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+            .padding(start = 20.dp, end = PAGE_GUTTER, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
+        Box(Modifier.trackArtSize(56.dp, song.isVideo)) {
             AsyncImage(
                 model = song.artworkAt(ROW_ART_PX),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
-                    .thumbnailBorder(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(4.dp))
+                    .thumbnailBorder(RoundedCornerShape(4.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(4.dp))
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = song.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -785,7 +882,7 @@ private fun TypeaheadSongRow(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = listOfNotNull(song.artist).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -850,78 +947,6 @@ private fun LazyListScope.recentSearches(
     }
 }
 
-/** The Addons tab's recents: just the words that were searched, no song behind them. */
-private fun LazyListScope.recentAddonSearches(
-    history: List<String>,
-    onClick: (String) -> Unit,
-    onRemove: (String) -> Unit,
-    onClear: () -> Unit,
-) {
-    item(key = "addon-recent:header") {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.recent_searches),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(Res.string.clear),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(percent = 50))
-                    .clickable(onClick = onClear)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
-    }
-    items(history, key = { "addon-recent:$it" }) { term ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onClick(term) }
-                .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Rounded.History,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(16.dp))
-            Text(
-                text = term,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable { onRemove(term) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Close,
-                    contentDescription = stringResource(Res.string.recent_search_remove, term),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-    }
-}
-
 /**
  * Spotify-style entity row: square thumbnail, bold title, subtitle with type,
  * and a removal button. Tapping navigates to the entity or plays it directly;
@@ -965,9 +990,7 @@ private fun RecentSearchEntityRow(
                         .thumbnailBorder(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
-                if (isCurrent && isPlaying) {
-                    SearchPlayingBars(Modifier.align(Alignment.Center))
-                }
+                PlaybackArtworkOverlay(isCurrent, isPlaying, RoundedCornerShape(8.dp))
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -1017,41 +1040,47 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .contextClick(onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+            .padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             model = item.thumbnailUrl.artworkAt(ROW_ART_PX),
             contentDescription = null,
             modifier = Modifier
-                .size(52.dp)
+                .size(56.dp)
                 .clip(
                     if (item.type == BrowseType.ARTIST) CircleShape
-                    else RoundedCornerShape(8.dp),
+                    else RoundedCornerShape(4.dp),
                 )
                 .thumbnailBorder(
                     if (item.type == BrowseType.ARTIST) CircleShape
-                    else RoundedCornerShape(8.dp),
+                    else RoundedCornerShape(4.dp),
                 )
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = item.subtitle.ifBlank { item.type.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } },
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Icon(
+            AmberIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier.padding(horizontal = 7.dp).size(14.dp),
+        )
     }
 }
 

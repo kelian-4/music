@@ -1,5 +1,8 @@
 package com.music.amber
 
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import android.app.Activity
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -8,6 +11,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
@@ -18,6 +22,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.AnimatedVisibility
@@ -127,7 +132,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.music.amber.auth.DiscordLoginScreen
 import com.music.amber.auth.SpotifyLoginScreen
 import com.music.amber.auth.WebSessionMode
 import com.music.amber.auth.YtMusicLoginScreen
@@ -149,7 +153,6 @@ import com.music.amber.data.model.ShelfItem
 import com.music.amber.data.model.Song
 import com.music.amber.data.model.isUnresolvedSpotify
 import com.music.amber.data.model.UiState
-import com.music.amber.data.model.withoutVideos
 import com.music.amber.data.model.UserPlaylist
 import com.music.amber.data.model.EntityType
 import com.music.amber.data.model.SearchHistoryEntity
@@ -170,6 +173,7 @@ import com.music.amber.ui.components.AccountProfileSelector
 import com.music.amber.ui.components.DacVolumeHud
 import com.music.amber.ui.components.DacVolumeKeys
 import com.music.amber.ui.components.LocalPlayingBarsMotion
+import com.music.amber.ui.components.LocalReduceAnimation
 import com.music.amber.ui.components.handleDacVolumeKey
 import com.music.amber.ui.components.VolumeHud
 import com.music.amber.ui.navigation.AppDestination
@@ -179,15 +183,17 @@ import com.music.amber.ui.screens.SettingsChoicePage
 import com.music.amber.ui.components.SpotifyImportAlert
 import com.music.amber.ui.screens.WearOsScreen
 import com.music.amber.ui.screens.AccountAndScrobblingScreen
-import com.music.amber.ui.screens.DiscordDialog
-import com.music.amber.ui.screens.DiscordDialogHost
-import com.music.amber.ui.screens.DiscordScreen
 import com.music.amber.ui.screens.EqualizerScreen
 import com.music.amber.ui.screens.HistoryScreen
 import com.music.amber.ui.screens.LibraryReplayEntry
 import com.music.amber.ui.screens.libraryDeviceItems
 import com.music.amber.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.amber.ui.screens.libraryLinks
+import com.music.amber.ui.screens.LibraryFoldersPage
+import com.music.amber.ui.screens.PLAYLISTS_BROWSE_ID
+import com.music.amber.ui.screens.ALBUMS_BROWSE_ID
+import com.music.amber.ui.screens.ARTISTS_BROWSE_ID
+import com.music.amber.ui.screens.SONGS_FOLDER_BROWSE_ID
 import com.music.amber.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.amber.ui.screens.ListenTogetherScreen
 import com.music.amber.ui.screens.PartyServerEditor
@@ -299,6 +305,7 @@ import com.music.amber.ui.components.TranslationLanguageDialog
 import com.music.amber.ui.components.LyricsSourcesDialog
 import com.music.amber.ui.components.ServerEditorHost
 import com.music.amber.ui.components.UpdateAvailableDialog
+import com.music.amber.ui.components.UpdateBanner
 import com.music.amber.ui.components.WebDavConflictAlert
 import com.music.amber.ui.components.FieldConfig
 import com.music.amber.ui.icons.AmberIcons
@@ -336,6 +343,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.music.amber.ui.player.LocalPlayerDock
 import com.music.amber.ui.player.PlayerDock
 import com.music.amber.ui.screens.DetailScreen
+import com.music.amber.ui.screens.ReleaseDownload
 import com.music.amber.ui.screens.sortedForDetail
 import com.music.amber.ui.screens.ExploreScreen
 import com.music.amber.ui.screens.LocalFolder
@@ -346,6 +354,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.music.amber.ui.screens.localizedLabel
 import com.music.amber.data.LocalGroups
+import com.music.amber.ui.components.FavoritePassageDialog
 import com.music.amber.data.OfflinePlaylists
 import com.music.amber.data.toGroup
 import com.music.amber.data.settings.LibraryViewType
@@ -355,6 +364,9 @@ import com.music.amber.ui.components.MessageState
 import com.music.amber.ui.screens.LibraryGridPage
 import com.music.amber.ui.screens.LibraryScreen
 import com.music.amber.ui.screens.MoodGenrePlaylistsScreen
+import com.music.amber.ui.screens.PodcastShelves
+import com.music.amber.ui.components.PullToRefresh
+import com.music.amber.ui.screens.NewShelves
 import com.music.amber.ui.screens.SearchScreen
 import com.music.amber.data.settings.SongSort
 import com.music.amber.ui.onboarding.OnboardingScreen
@@ -410,7 +422,6 @@ class MainActivity : AppCompatActivity() {
         MusicLink.consume(intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
-            val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
@@ -424,7 +435,8 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            AmberTheme(darkTheme = darkTheme, font = appFont) {
+            val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
+            AmberTheme(darkTheme = darkTheme, accent = accent) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for Amber, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -559,7 +571,7 @@ private fun AmberApp(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
-        if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
+        if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH) viewModel.onExploreShown()
     }
     /**
      * Whether the player's sheet is up. The player is always a full-screen
@@ -610,6 +622,12 @@ private fun AmberApp(
     // takes part in the docking asks for [activeDock] / this, never for the
     // dock or the motion directly.
     val reducePlayerMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val animationContext = LocalContext.current
+    val systemAnimationsOff = remember(animationContext) {
+        runCatching {
+            Settings.Global.getFloat(animationContext.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }.getOrDefault(false)
+    }
     val activeDock = playerDock.takeIf { !reducePlayerMotion }
     playerSheetMotion.flingVelocity = with(LocalDensity.current) { PLAYER_PULL_FLING_VELOCITY.toPx() }
     // How the app takes the player down, whatever for: a back press, or a page
@@ -677,18 +695,12 @@ private fun AmberApp(
     var showLastfmLogin by remember { mutableStateOf(false) }
     var showWebDavEditor by remember { mutableStateOf(false) }
     var showSmbEditor by remember { mutableStateOf(false) }
-    // Discord Rich Presence: its own page under Account & integrations (a
-    // route), its own full-screen sign-in, and one slot for whichever of its
-    // alerts is open. The alerts live out here rather than on the page because
-    // their scrim has to cover the tab bar and mini player, which are drawn
-    // after it.
-    var showDiscordLogin by remember { mutableStateOf(false) }
     var showSpotifyLogin by remember { mutableStateOf(false) }
-    var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
     var creditsSong by remember { mutableStateOf<Song?>(null) }
     creditsSong?.let { com.music.amber.ui.components.CreditsSheet(it) { creditsSong = null } }
     var showLyricsOffset by remember { mutableStateOf(false) }
+    var passageSong by remember { mutableStateOf<Song?>(null) }
     /**
      * Whether the track menu that is up was opened from the player.
      *
@@ -792,6 +804,7 @@ private fun AmberApp(
     // Set each time the search tab is tapped, which SearchScreen uses as a
     // signal to focus the input field.
     var searchFocusRequested by remember { mutableStateOf(false) }
+    var searchFieldFocused by remember { mutableStateOf(false) }
     val searchFieldFocus = remember { FocusRequester() }
     // Invalidates an in-flight radio lookup when a later play request wins.
     var playRequestGeneration by remember { mutableIntStateOf(0) }
@@ -861,32 +874,11 @@ private fun AmberApp(
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
-    val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
-    val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
-    val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
-    val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
-    // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
-        val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents)) {
-            var shelves = loaded.data
-            if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
-            if (hideHomeVideos) shelves = shelves.withoutVideos()
-            UiState.Success(shelves)
-        } else {
-            homeState
-        }
-    }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
     val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
     val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
 
-    // The top bar's icon is the quiet, always-there nudge; this is the
-    // once-per-launch popup version of the same news. `updateDialogShown`
-    // rides out configuration changes on rememberSaveable so a rotation
-    // doesn't bring it back — only a fresh launch does.
-    var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
@@ -897,16 +889,15 @@ private fun AmberApp(
      */
     val updateNotice = updateAvailable
 
-    LaunchedEffect(updateNotice) {
-        if (updateNotice != null && !updateDialogShown) {
-            updateDialogShown = true
-            showUpdateDialog = true
-        }
-    }
+    val bannerContext = LocalContext.current
+    val bannerPrefs = remember(bannerContext) { bannerContext.getSharedPreferences("home_banner", 0) }
+    var dismissedUpdate by remember { mutableStateOf(bannerPrefs.getString("dismissed_update", null)) }
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val exploreState by viewModel.explore.collectAsStateWithLifecycle()
     val selectedMoodGenre by viewModel.selectedMoodGenre.collectAsStateWithLifecycle()
+    val newShelves by viewModel.newShelves.collectAsStateWithLifecycle()
+    var browsingCategories by rememberSaveable { mutableStateOf(false) }
     val moodGenreShelves by viewModel.moodGenreShelves.collectAsStateWithLifecycle()
     val libraryState by viewModel.library.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
@@ -922,6 +913,10 @@ private fun AmberApp(
         override = AppSettings.streamCeilingOverride.collectAsStateWithLifecycle().value,
     )
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    val podcastsState by viewModel.podcasts.collectAsStateWithLifecycle()
+    LaunchedEffect(selectedTab, signedIn) {
+        if (selectedTab == TAB_PODCASTS) viewModel.loadPodcasts()
+    }
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
     var activeJamInviteCode by rememberSaveable { mutableStateOf<String?>(null) }
     var activeJamInviteServer by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1029,6 +1024,7 @@ private fun AmberApp(
     // stale counts and a missing row in three places rather than one. So it is
     // taken again whenever the record of what's on disk changes.
     val savedDownloads by Downloads.saved.collectAsStateWithLifecycle()
+    val activeDownloads by Downloads.active.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val webdavUrl by AppSettings.webdavUrl.collectAsStateWithLifecycle()
@@ -1042,6 +1038,9 @@ private fun AmberApp(
     // shelf. Read off both records: the collection record is what says a
     // release was downloaded whole, and what is on disk is what says it still
     // has anything left to open.
+    val savedDownloadSongs by produceState(emptyList<Song>(), savedDownloads) {
+        value = Downloads.getDownloadedSongs(context)
+    }
     val downloadedReleases = remember(savedCollections, savedDownloads) {
         Downloads.savedReleases()
     }
@@ -1112,6 +1111,12 @@ private fun AmberApp(
     DisposableEffect(controller) {
         MusicVideoEngine.attach(controller)
         onDispose { MusicVideoEngine.attach(null) }
+    }
+    val host = LocalContext.current as? Activity
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (AppSettings.stopWhenBackgrounded.value && host?.isChangingConfigurations != true) {
+            controller?.pause()
+        }
     }
     // A resume in a party is performed on the instant the server schedules, not
     // when it was pressed, and nothing about the player moves in between — so
@@ -1234,6 +1239,7 @@ private fun AmberApp(
     val exploreListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
+    val downloadedLibraryListState = rememberLazyListState()
     val podcastsListState = rememberLazyListState()
     val podcastsGridState = rememberLazyGridState()
     val historyListState = rememberLazyListState()
@@ -2259,10 +2265,52 @@ private fun AmberApp(
     }
     // Shared by the Library tab itself and by a shelf's "Show all" page, so a
     // card opens the same way from either.
+    val accountLibrary = (libraryState as? UiState.Success)?.data
+    fun accountItems(title: String) =
+        accountLibrary?.shelves?.firstOrNull { it.title == title }?.items.orEmpty()
+    val downloadedPlaylists = libraryDeviceItems(downloadedReleases.filter { it.playlist })
+    val downloadedAlbums = libraryDeviceItems(downloadedReleases.filterNot { it.playlist })
+    val recentAlbums = (accountItems("Albums") + downloadedAlbums.asReversed()).distinctBy { it.title.lowercase() }
+    val libraryFolderShelf: (String, String, Boolean) -> HomeShelf = { id, title, downloadedOnly ->
+        val items = when (id) {
+            PLAYLISTS_BROWSE_ID -> if (downloadedOnly) {
+                downloadedPlaylists
+            } else {
+                accountItems(YtMusicRepository.PLAYLISTS_SHELF) + localPlaylistItems
+            }
+            ALBUMS_BROWSE_ID -> if (downloadedOnly) downloadedAlbums else recentAlbums
+            else -> {
+                val folderId = if (downloadedOnly) "local:downloads" else SONGS_FOLDER_BROWSE_ID
+                val account = if (downloadedOnly) emptyList() else accountItems("Artists")
+                val derived = LocalGroups.artistsOf(
+                    folderId,
+                    if (downloadedOnly) {
+                        savedDownloadSongs
+                    } else {
+                        accountLibrary?.let { it.librarySongs + it.likedSongs }.orEmpty() + savedDownloadSongs
+                    },
+                ).map { ShelfItem(it.title, "", it.thumbnailUrl, null, it.browseId) }
+                (account + derived).distinctBy { it.title.lowercase() }
+            }
+        }
+        HomeShelf(title, items)
+    }
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
             if (id == SPOTIFY_BROWSE_ID) {
                 navigator.push(AppRoute.Spotify)
+                return@let
+            }
+            if (id == "local:downloads" && navigator.visibleRoute() != AppRoute.DownloadedLibrary) {
+                if (!LocalMediaRepository.hasStoragePermission(context)) {
+                    mediaPermissionLauncher.launch(mediaPermission)
+                }
+                navigator.push(AppRoute.DownloadedLibrary)
+                return@let
+            }
+            if (id == PLAYLISTS_BROWSE_ID || id == ALBUMS_BROWSE_ID || id == ARTISTS_BROWSE_ID) {
+                val downloadedOnly = navigator.visibleRoute() == AppRoute.DownloadedLibrary
+                navigator.push(AppRoute.LibraryShowAll(libraryFolderShelf(id, item.title, downloadedOnly)))
                 return@let
             }
             if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
@@ -2485,7 +2533,7 @@ private fun AmberApp(
     // which includes the Library tab, since the cards live at the top of it.
     // See [rememberReplayState].
     val replayOpen = route == AppRoute.Replay || replayStory != null || showReplayShare ||
-        (selectedTab == TAB_LIBRARY && detail == null && route == null)
+        ((selectedTab == TAB_LIBRARY || selectedTab == TAB_HOME) && detail == null && route == null)
     val (replay, setReplayPeriod) = rememberReplayState(replayOpen)
     val replayCards = remember(replay.summary) {
         replay.summary?.takeUnless { it.isEmpty }?.cards(context).orEmpty()
@@ -2556,6 +2604,8 @@ private fun AmberApp(
                         it.memberId == playback.startedBy
                     }?.displayName?.takeIf(String::isNotBlank)
             }
+        val karaokeOn by AppSettings.singMode.collectAsStateWithLifecycle()
+        val karaokeButton by AppSettings.playerEffectsShortcut.collectAsStateWithLifecycle()
         NowPlayingScreen(
             song = displayedSong,
             playedBy = playedBy,
@@ -2565,6 +2615,13 @@ private fun AmberApp(
             // A canvas under the ⋯ menu holds still. Asked, not passed — see
             // the parameter.
             menuOpen = { songActions != null && menuFromPlayer && songMenuOrigin == null },
+            karaokeOn = karaokeOn,
+            karaokeLabel = stringResource(R.string.sing_mode),
+            onToggleKaraoke = if (karaokeButton) {
+                { AppSettings.setSingMode(!karaokeOn) }
+            } else {
+                null
+            },
             onLiveCanvasChanged = { playerLiveCanvas = it },
             isPlaying = player.isPlaying,
             isLoading = playPauseBusy,
@@ -2808,9 +2865,12 @@ private fun AmberApp(
     // minimizes the app. The gesture and the bar's back button both come here,
     // so they can never disagree about what is on top.
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
-        selectedMoodGenre != null || selectedTab != TAB_HOME
+        selectedMoodGenre != null || browsingCategories || selectedTab != TAB_HOME
     val goBack: () -> Unit = {
-        if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
+        if (!navigator.pop() && !viewModel.closeMoodGenre()) {
+            if (browsingCategories && selectedTab == TAB_EXPLORE) browsingCategories = false
+            else selectedTab = TAB_HOME
+        }
     }
 
     Box(
@@ -2848,7 +2908,6 @@ private fun AmberApp(
         BackHandler(enabled = showUpdateDialog) { showUpdateDialog = false }
         BackHandler(enabled = showListenBrainzLogin) { showListenBrainzLogin = false }
         BackHandler(enabled = showLastfmLogin) { showLastfmLogin = false }
-        BackHandler(enabled = discordDialog != null) { discordDialog = null }
         BackHandler(enabled = editingSource != null) { editingSource = null }
         BackHandler(enabled = choosingSourceQuality != null) { choosingSourceQuality = null }
         BackHandler(enabled = explainingOutdatedAddon != null) { explainingOutdatedAddon = null }
@@ -2983,6 +3042,21 @@ private fun AmberApp(
                                 onRetry = viewModel::loadHistory,
                                 contentPadding = listPadding,
                             )
+                        } else if (pageRoute == AppRoute.DownloadedLibrary) {
+                            LibraryFoldersPage(
+                                links = libraryLinks().filter {
+                                    it.item.browseId == PLAYLISTS_BROWSE_ID ||
+                                        it.item.browseId == ARTISTS_BROWSE_ID ||
+                                        it.item.browseId == ALBUMS_BROWSE_ID
+                                } + libraryLinks().filter { it.item.browseId == SONGS_FOLDER_BROWSE_ID }
+                                    .map { it.copy(item = it.item.copy(browseId = "local:downloads")) },
+                                recentTitle = stringResource(R.string.recently_added),
+                                recent = downloadedAlbums.asReversed(),
+                                listState = downloadedLibraryListState,
+                                onItemClick = onLibraryItemClick,
+                                onItemLongPress = onBrowseLongPress,
+                                contentPadding = listPadding,
+                            )
                         } else if (pageRoute is AppRoute.LibraryShowAll) {
                             pageRoute.shelf.let { shelf ->
                                 LibraryGridPage(
@@ -2992,8 +3066,13 @@ private fun AmberApp(
                                     onItemLongPress = onBrowseLongPress,
                                     // Only the Playlists shelf can grow one — see
                                     // [PlaylistShelf].
-                                    onNewPlaylist = if (shelf.title == YtMusicRepository.PLAYLISTS_SHELF) {
+                                    onNewPlaylist = if (shelf.title == stringResource(R.string.playlists)) {
                                         { creatingPlaylist = true }
+                                    } else {
+                                        null
+                                    },
+                                    onImportSpotifyPlaylist = if (shelf.title == stringResource(R.string.playlists)) {
+                                        { showSpotifyImportDialog = true }
                                     } else {
                                         null
                                     },
@@ -3049,15 +3128,6 @@ private fun AmberApp(
                                 onOpenTokenSetup = { showSpotifyCanvasAuth = true },
                                 contentPadding = listPadding,
                             )
-                        } else if (pageRoute == AppRoute.Discord) {
-                            DiscordScreen(
-                                song = player.song,
-                                positionMs = player.position.positionMs,
-                                durationMs = player.durationMs,
-                                onOpenLogin = { showDiscordLogin = true },
-                                onOpenDialog = { discordDialog = it },
-                                contentPadding = listPadding,
-                            )
                         } else if (pageRoute == AppRoute.AccountScrobbling) {
                             AccountAndScrobblingScreen(
                                 signedIn = signedIn,
@@ -3074,7 +3144,6 @@ private fun AmberApp(
                                 onSignOut = { viewModel.signOut() },
                                 onOpenListenBrainzLogin = { showListenBrainzLogin = true },
                                 onOpenLastfmLogin = { showLastfmLogin = true },
-                                onOpenDiscord = { navigator.push(AppRoute.Discord) },
                                 onOpenSpotify = { navigator.push(AppRoute.Spotify) },
                                 contentPadding = listPadding,
                             )
@@ -3342,10 +3411,38 @@ private fun AmberApp(
                                 // Saving is an account action, so it isn't offered to a
                                 // guest at all — same as the like and add-to-playlist rows
                                 // in the track menu.
-                                onToggleLibrary = if (signedIn) {
-                                    { viewModel.toggleLibrary(page.browseId) }
-                                } else {
-                                    null
+                                download = run {
+                                    val releaseSongs = (page.songs as? UiState.Success)?.data.orEmpty()
+                                        .map { if (page.type == BrowseType.ALBUM) it.copy(albumName = it.albumName ?: page.title) else it }
+                                    if (releaseSongs.isEmpty() || page.browseId.startsWith("local:")) {
+                                        null
+                                    } else {
+                                        val active = releaseSongs.filter { it.videoId in activeDownloads }
+                                        val downloaded = releaseSongs.all { it.videoId in savedDownloads }
+                                        ReleaseDownload(active.isNotEmpty(), downloaded) {
+                                            when {
+                                                active.isNotEmpty() -> active.forEach { Downloads.cancel(it.videoId) }
+                                                downloaded -> scope.launch {
+                                                    val id = downloadIdFor(page.browseId)
+                                                    if (id != null) {
+                                                        Downloads.deleteCollection(context, id)
+                                                    } else {
+                                                        releaseSongs.forEach { Downloads.delete(context, it.videoId) }
+                                                    }
+                                                }
+                                                else -> startDownload(
+                                                    releaseSongs,
+                                                    DownloadTarget(
+                                                        page.browseId,
+                                                        page.title,
+                                                        page.subtitle,
+                                                        page.thumbnailUrl,
+                                                        page.type == BrowseType.PLAYLIST,
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    }
                                 },
                                 // Same rule for the artist page's subscribe circle:
                                 // a channel subscription is the account's, so a
@@ -3397,15 +3494,35 @@ private fun AmberApp(
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> HomeScreen(
-                                state = visibleHomeState,
+                                footer = {
+                                    LibraryReplayEntry(
+                                        cards = replayCards,
+                                        loading = replay.loading,
+                                        holder = account?.name.orEmpty(),
+                                        memberSince = replay.memberSince,
+                                        onOpenReplay = { page ->
+                                            replayLandingPage = page
+                                            navigator.push(AppRoute.Replay)
+                                        },
+                                    )
+                                },
+                                updateBanner = updateNotice?.takeIf { it.version != dismissedUpdate }?.let { update ->
+                                    {
+                                        UpdateBanner(
+                                            version = update.version,
+                                            onUpdate = { showUpdateDialog = true },
+                                            onDismiss = {
+                                                bannerPrefs.edit().putString("dismissed_update", update.version).apply()
+                                                dismissedUpdate = update.version
+                                            },
+                                        )
+                                    }
+                                },
+                                state = homeState,
                                 listState = homeListState,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
-                                title = stringResource(R.string.listen_now),
-                                festiveLogo = diwaliFestive,
-                                onFestiveLogoClick = { showDiwali = true },
-                                signedIn = signedIn,
-                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                                title = stringResource(R.string.home),
                                 onItemClick = { item, shelfTitle ->
                                     val song = shelfSong(item)
                                     // Hoisted because ShelfItem lives in :shared, and
@@ -3433,29 +3550,8 @@ private fun AmberApp(
                                 contentPadding = listPadding,
                                 onLoadMore = viewModel::loadMoreHome,
                                 loadingMore = homeLoadingMore,
-                                recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
-                                topPicks = topPicks,
-                                topPicksLoading = topPicksLoading,
-                                listenerName = account?.name,
-                                // Neither shelf is drawn without its callback.
-                                onTopPickClick = openTopPick.takeUnless { hideTopPicks },
-                                onMoodClick = playMood.takeUnless { hideHomeMoods },
-                                onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
                                 artworkMotion = artworkMotion && !showDiwali,
-                                onTopPickLongPress = { pick ->
-                                    pick.browseId?.let { browseId ->
-                                        onShelfLongPress(
-                                            ShelfItem(
-                                                title = pick.title,
-                                                subtitle = pick.artistName.orEmpty(),
-                                                thumbnailUrl = pick.images.firstOrNull(),
-                                                videoId = null,
-                                                browseId = browseId,
-                                            ),
-                                        )
-                                    }
-                                },
                             )
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(
@@ -3490,7 +3586,39 @@ private fun AmberApp(
                                     onRetry = { viewModel.openMoodGenre(category) },
                                     contentPadding = listPadding,
                                 )
-                            } ?: ExploreScreen(
+                            } ?: if (!browsingCategories && newShelves.isNotEmpty()) {
+                                PullToRefresh(
+                                    refreshing = MainViewModel.Feed.EXPLORE in refreshing,
+                                    onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
+                                    state = explorePull,
+                                ) {
+                                    NewShelves(
+                                        shelves = newShelves,
+                                        categoriesLabel = stringResource(R.string.browse_categories),
+                                        listState = exploreListState,
+                                        contentPadding = listPadding,
+                                        onItemClick = { item ->
+                                            val video = item.videoId
+                                            if (video != null && item.browseId == null) {
+                                                playRadio(
+                                                    Song(
+                                                        videoId = video,
+                                                        title = item.title,
+                                                        artist = InnertubeParser.artistFromSubtitle(item.subtitle),
+                                                        thumbnailUrl = item.thumbnailUrl,
+                                                        isVideo = item.isVideo,
+                                                    ),
+                                                    QueueSource(exploreLabel, PlaybackSourceType.EXPLORE, null),
+                                                )
+                                            } else {
+                                                onLibraryItemClick(item)
+                                            }
+                                        },
+                                        onItemLongPress = onBrowseLongPress,
+                                        onBrowseCategories = { browsingCategories = true },
+                                    )
+                                }
+                            } else ExploreScreen(
                                 state = exploreState,
                                 listState = exploreListState,
                                 onCategoryClick = viewModel::openMoodGenre,
@@ -3501,39 +3629,39 @@ private fun AmberApp(
                                 contentPadding = listPadding,
                             )
                             TAB_PODCASTS -> {
-                                val podcastShelf = (libraryState as? UiState.Success)?.data?.shelves
+                                val followed = (libraryState as? UiState.Success)?.data?.shelves
                                     ?.firstOrNull { it.title == "Podcasts" }
+                                    ?.takeIf { signedIn && it.items.isNotEmpty() }
+                                    ?.copy(title = stringResource(R.string.your_podcasts))
+                                val discovery = (podcastsState as? UiState.Success)?.data.orEmpty()
+                                val shelves = listOfNotNull(followed) + discovery
                                 when {
-                                    !signedIn -> MessageState(
-                                        message = stringResource(R.string.podcasts_sign_in),
-                                        actionLabel = stringResource(R.string.sign_in),
-                                        onAction = { webSession = WebSessionMode.SIGN_IN },
-                                        modifier = Modifier.padding(listPadding),
+                                    shelves.isNotEmpty() -> PodcastShelves(
+                                        shelves = shelves,
+                                        listState = podcastsListState,
+                                        contentPadding = listPadding,
+                                        onItemClick = onLibraryItemClick,
+                                        onItemLongPress = onBrowseLongPress,
                                     )
-                                    libraryState is UiState.Loading -> Box(
+                                    podcastsState is UiState.Loading -> Box(
                                         Modifier.fillMaxSize().padding(listPadding),
                                         contentAlignment = Alignment.Center,
                                     ) { CircularProgressIndicator() }
-                                    libraryState is UiState.Error -> MessageState(
-                                        message = (libraryState as UiState.Error).message,
+                                    podcastsState is UiState.Error -> MessageState(
+                                        message = (podcastsState as UiState.Error).message,
                                         actionLabel = stringResource(R.string.retry),
-                                        onAction = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
+                                        onAction = { viewModel.loadPodcasts() },
                                         modifier = Modifier.padding(listPadding),
                                     )
-                                    podcastShelf == null || podcastShelf.items.isEmpty() -> MessageState(
+                                    else -> MessageState(
                                         message = stringResource(R.string.podcasts_empty),
                                         modifier = Modifier.padding(listPadding),
-                                    )
-                                    else -> LibraryGridPage(
-                                        shelf = podcastShelf,
-                                        gridState = podcastsGridState,
-                                        onItemClick = onLibraryItemClick,
-                                        onItemLongPress = onBrowseLongPress,
-                                        contentPadding = listPadding,
                                     )
                                 }
                             }
                             TAB_SEARCH -> SearchScreen(
+                                categories = (exploreState as? UiState.Success)?.data.orEmpty().flatMap { it.items },
+                                onCategoryClick = viewModel::openMoodGenre,
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
                                 filter = filter,
@@ -3670,37 +3798,29 @@ private fun AmberApp(
                                 sourceSwitcher = {
                                     SegmentedControl(
                                         options = listOf(
-                                            stringResource(R.string.search_source_youtube),
+                                            stringResource(R.string.search_source_catalogue),
                                             stringResource(R.string.library),
-                                            stringResource(R.string.search_source_addons),
                                         ),
-                                        selectedIndex = searchSource.ordinal,
+                                        selectedIndex = if (searchSource == SearchSource.LIBRARY) 1 else 0,
                                         onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
                                     )
                                 },
+                                switcherVisible = searchFieldFocused || (query.isNotEmpty() && results == null),
                                 searchingLibrary = searchSource == SearchSource.LIBRARY,
                                 libraryResults = libraryResults,
-                                searchingAddons = searchSource == SearchSource.ADDONS,
-                                addonResults = addonResults,
+                                addonSections = addonResults,
                                 isBlocked = { song ->
                                     val configId = SourceRegistry.parseTrackKey(song.videoId)?.first
                                     !SourceRegistry.permitsForPlayback(configId, addonCeiling)
                                 },
                                 onBlockedSongClick = { song -> blockedAddonSong = song },
-                                addonHistory =viewModel.addonSearchHistory.collectAsStateWithLifecycle().value,
-                                onAddonHistoryClick = { term ->
-                                    viewModel.onQueryChange(term)
-                                    viewModel.submitSearch()
-                                },
-                                onAddonHistoryRemove = viewModel::removeAddonSearch,
-                                onAddonHistoryClear = viewModel::clearAddonSearchHistory,
                                 // The same queue opening the Local Music folder and
                                 // tapping the row there would give.
                                 onLibrarySongClick = { songs, index ->
                                     playFrom(
                                         songs,
                                         index,
-                                        if (searchSource == SearchSource.ADDONS) {
+                                        if (searchSource != SearchSource.LIBRARY) {
                                             QueueSource(
                                                 context.getString(R.string.search_source_addons),
                                                 PlaybackSourceType.BROWSE,
@@ -3726,21 +3846,8 @@ private fun AmberApp(
                                 // album or a Liked Music card gets. Holding an artist still
                                 // does nothing; see [onBrowseLongPress].
                                 onShelfItemLongPress = onBrowseLongPress,
-                                onNewPlaylist = { creatingPlaylist = true },
-                                onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
-                                replay = {
-                                    LibraryReplayEntry(
-                                        cards = replayCards,
-                                        loading = replay.loading,
-                                        holder = account?.name.orEmpty(),
-                                        memberSince = replay.memberSince,
-                                        onOpenReplay = { page ->
-                                            replayLandingPage = page
-                                            navigator.push(AppRoute.Replay)
-                                        },
-                                    )
-                                },
+                                replay = {},
                                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                 onRetry = viewModel::loadLibrary,
                                 refreshing = MainViewModel.Feed.LIBRARY in refreshing,
@@ -3748,7 +3855,8 @@ private fun AmberApp(
                                 pullState = libraryPull,
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
-                                deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                recentTitle = stringResource(R.string.recently_added),
+                                recent = recentAlbums,
                             )
                         }
                     }
@@ -3761,7 +3869,10 @@ private fun AmberApp(
                     // the background, or this page on its way out: each frame of
                     // them redraws the page under the glass, for nobody.
                     val barsMotion = artworkMotion && transition.targetState == EnterExitState.Visible
-                    CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
+                    CompositionLocalProvider(
+                        LocalPlayingBarsMotion provides barsMotion,
+                        LocalReduceAnimation provides (reducePlayerMotion || systemAnimationsOff),
+                    ) {
                         if (destination is AppDestination.Tab) {
                             pageContent()
                         } else {
@@ -3840,7 +3951,7 @@ private fun AmberApp(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
-                        AppRoute.Discord -> "Discord"
+                        AppRoute.DownloadedLibrary -> stringResource(R.string.downloads)
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
@@ -3889,7 +4000,8 @@ private fun AmberApp(
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {
-                        route != null || detail != null || selectedMoodGenre != null -> goBack
+                        route != null || detail != null || selectedMoodGenre != null ||
+                            (browsingCategories && selectedTab == TAB_EXPLORE) -> goBack
                         else -> null
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
@@ -3914,11 +4026,10 @@ private fun AmberApp(
                                 onQueryChange = viewModel::onQueryChange,
                                 onSubmit = viewModel::submitSearch,
                                 focusRequester = searchFieldFocus,
+                                modifier = Modifier.onFocusChanged { searchFieldFocused = it.hasFocus },
                                 placeholder = org.jetbrains.compose.resources.stringResource(
                                     if (searchSource == SearchSource.LIBRARY) {
                                         SharedRes.string.search_library_hint
-                                    } else if (searchSource == SearchSource.ADDONS) {
-                                        SharedRes.string.search_addons_hint
                                     } else {
                                         SharedRes.string.search_hint
                                     },
@@ -4094,6 +4205,22 @@ private fun AmberApp(
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
+                                val libraryState = detail.library
+                                if (isReleaseDetail && signedIn && libraryState != null) {
+                                    IconButton(onClick = { viewModel.toggleLibrary(detail.browseId) }) {
+                                        Icon(
+                                            if (libraryState.saved) AmberIcons.Check else AmberIcons.Plus,
+                                            contentDescription = stringResource(
+                                                if (libraryState.saved) {
+                                                    R.string.remove_from_library
+                                                } else {
+                                                    R.string.add_to_library
+                                                },
+                                            ),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
                                 if (isReleaseDetail && releaseSongs.isNotEmpty()) {
                                     // The page's own tracks, in the order the page
                                     // shows them, so the sheet has them already and
@@ -4206,6 +4333,7 @@ private fun AmberApp(
                 val onTabSelected: (Int) -> Unit = { index ->
                     navigator.clear()
                     viewModel.closeMoodGenre()
+                    browsingCategories = false
                     selectedTab = index
 
                     // Every search tab tap resets the field, focuses it, and opens
@@ -4516,14 +4644,6 @@ private fun AmberApp(
                 } else {
                     null
                 },
-                onShowCredits = if (song.localUri == null) {
-                    {
-                        songActions = null
-                        creditsSong = song
-                    }
-                } else {
-                    null
-                },
                 likeStatus = likeStatusOf(song),
                 isPinned = songPinned,
                 onTogglePin = if (song.localUri == null) {
@@ -4618,22 +4738,6 @@ private fun AmberApp(
                             OfflinePlaylists.remove(id, song)
                         }
                     },
-                onRemoveFromCache = if (inCache) {
-                    {
-                        songActions = null
-                        removeFromCache(listOf(song))
-                    }
-                } else {
-                    null
-                },
-                onRemoveFromHistory = song.feedbackToken?.takeIf { menuFromHistory }?.let { token ->
-                    {
-                        songActions = null
-                        viewModel.removeFromHistory(token, onFailure = {
-                            Toast.makeText(context, R.string.remove_from_history_failed, Toast.LENGTH_SHORT).show()
-                        })
-                    }
-                },
                 onOpenAlbum = { id ->
                     openPage(
                         id,
@@ -4648,7 +4752,6 @@ private fun AmberApp(
                 // The player backfills its own track; any other row is
                 // looked up as the menu opens — see `needsLinks` above.
                 resolvingLinks = if (fromPlayer) linksLoading else needsLinks && menuLinksLoading,
-                showSleepTimer = fromPlayer,
                 // Offered for every playing track with a YouTube upload
                 // behind it, not only for one an upgrade visibly swapped:
                 // a source ranked above YouTube can be playing its own
@@ -4713,26 +4816,10 @@ private fun AmberApp(
                 // drops it for a local file via `isOffline`, this catches
                 // the rest.
                 onShare = share.takeIf { song.videoId.isNotBlank() },
-                onCopyLog = if (fromPlayer) {
+                onFavoritePassage = if (fromPlayer) {
                     {
                         songActions = null
-                        scope.launch {
-                            val text = TrackLog.forTrack(song, NerdStats.current.value)
-                            clipboard.setText(AnnotatedString(text))
-                            // The line count, not just "copied": it is the
-                            // one thing the system's own paste confirmation
-                            // doesn't say, and an empty log is a real
-                            // outcome worth seeing rather than a silent one.
-                            Toast.makeText(
-                                context,
-                                context.resources.getQuantityString(
-                                    R.plurals.log_copied_line_count,
-                                    text.lineSequence().count(),
-                                    text.lineSequence().count(),
-                                ),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
+                        passageSong = player.song
                     }
                 } else {
                     null
@@ -4741,16 +4828,6 @@ private fun AmberApp(
                     {
                         songActions = null
                         showLyricsOffset = true
-                    }
-                } else {
-                    null
-                },
-                // The popup lives in the player, so the menu only has to close
-                // and ask for it; it lays the next transition out on its own.
-                onAutomixOverview = if (fromPlayer && automixOn) {
-                    {
-                        songActions = null
-                        MixViewRequest.open = true
                     }
                 } else {
                     null
@@ -5181,7 +5258,6 @@ private fun AmberApp(
             val downloadable = remote ||
                 target.browseId?.startsWith("local:playlist:sp_local_") == true
             val pinnedItems by AppSettings.pinnedItems.collectAsStateWithLifecycle()
-            val playlistFolders by AppSettings.playlistFolders.collectAsStateWithLifecycle()
             // Device playlists and directories have nowhere on the Library
             // page to be pinned to that would still mean anything off-device.
             val pinKind = when (target.type) {
@@ -5300,14 +5376,6 @@ private fun AmberApp(
                             AppSettings.movePinnedToFront(kind, id)
                             browseActions = null
                         }
-                    }
-                },
-                folders = playlistFolders,
-                currentFolderId = pinnableId?.let { com.music.amber.data.settings.PlaylistFoldersPolicy.folderOf(playlistFolders, it) },
-                onMoveToFolder = pinnableId?.let { id ->
-                    { folderId: String? ->
-                        AppSettings.movePlaylistToFolder(id, folderId)
-                        browseActions = null
                     }
                 },
                 onRename = playlist?.let { p ->
@@ -5635,6 +5703,15 @@ private fun AmberApp(
             }
         }
 
+        passageSong?.let { song ->
+            FavoritePassageDialog(
+                videoId = song.videoId,
+                title = song.title,
+                durationMs = player.durationMs.takeIf { it > 0 } ?: song.durationMillis(),
+                onDismiss = { passageSong = null },
+            )
+        }
+
         if (showLyricsSources) {
             BackHandler { showLyricsSources = false }
             LyricsSourcesDialog(
@@ -5913,44 +5990,7 @@ private fun AmberApp(
             )
         }
 
-        // ---- Discord sign-in (full screen WebView) ----
-        if (showDiscordLogin) {
-            BackHandler { showDiscordLogin = false }
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = { showDiscordLogin = false }) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.close),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        Text(
-                            "Sign in to Discord",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                    DiscordLoginScreen(
-                        onTokenCaptured = { token ->
-                            AppSettings.setDiscordToken(token)
-                            showDiscordLogin = false
-                        },
-                    )
-                }
-            }
-        }
-
         // ---- Spotify sign-in (full screen WebView) ----
-        // Out here with Discord's rather than on the Spotify page itself: see
-        // SpotifyLoginScreen for what the blurred content tree does to a WebView.
         if (showSpotifyLogin) {
             BackHandler { showSpotifyLogin = false }
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -5990,14 +6030,6 @@ private fun AmberApp(
             BackHandler { showSpotifyCanvasAuth = false }
             SpotifyCanvasAuthScreen(
                 onNavigateUp = { showSpotifyCanvasAuth = false }
-            )
-        }
-
-        discordDialog?.let { which ->
-            DiscordDialogHost(
-                which = which,
-                hazeState = hazeState,
-                onDismiss = { discordDialog = null },
             )
         }
 

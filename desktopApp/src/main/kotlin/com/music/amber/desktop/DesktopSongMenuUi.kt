@@ -289,7 +289,6 @@ internal fun DesktopSongMenu(
     onSetLyricsOffset: ((Int) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
-    var pickingSleepTimer by remember { mutableStateOf(false) }
     var pickingLyricsProvider by remember { mutableStateOf(false) }
     var pickingLyricsOffset by remember { mutableStateOf(false) }
     val liked = likeStatus == LikeStatus.LIKE
@@ -342,29 +341,6 @@ internal fun DesktopSongMenu(
             DesktopLyricsOffsetControl(lyricsOffsetMs) { onSetLyricsOffset(it) }
             return@DesktopMenuSurface
         }
-        if (pickingSleepTimer) {
-            DesktopMenuHeader("Sleep timer") { pickingSleepTimer = false }
-            DesktopMenuDivider()
-            DesktopSleepTimer.presets.forEach { minutes ->
-                DesktopMenuRow(
-                    icon = Icons.Rounded.Bedtime,
-                    label = "$minutes minutes",
-                    selected = sleepTimerMinutes == minutes && !sleepAfterTrack,
-                ) { onSleepTimer(minutes) }
-            }
-            DesktopMenuRow(
-                icon = Icons.Rounded.Bedtime,
-                label = DesktopStrings["d_end_of_this_track", "End of this track"],
-                selected = sleepAfterTrack,
-                onClick = onSleepAfterTrack,
-            )
-            if (sleepTimerMinutes != null || sleepAfterTrack) {
-                DesktopMenuDivider()
-                DesktopMenuRow(Icons.Rounded.Bedtime, DesktopStrings["d_turn_off", "Turn off"]) { onSleepTimer(null) }
-            }
-            return@DesktopMenuSurface
-        }
-
         // The two are never both offered.
         (onRevertToOriginal ?: onUpgradeQuality)?.let { action ->
             DesktopMenuRow(
@@ -472,11 +448,6 @@ internal fun DesktopSongMenu(
         }
 
         DesktopMenuDivider()
-        DesktopMenuRow(
-            icon = Icons.Rounded.Bedtime,
-            label = DesktopStrings["sleep_timer", "Sleep timer"],
-            value = sleepTimerLabel(sleepTimerMinutes, sleepAfterTrack),
-        ) { pickingSleepTimer = true }
         if (!isOffline) {
             DesktopMenuRow(Icons.Rounded.Share, DesktopStrings["share", "Share"], onClick = onShare)
         }

@@ -1,5 +1,9 @@
 package com.music.amber.desktop
 
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Mic
+import com.music.amber.ui.screens.NewShelves
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.amber.ui.components.LocalShelfRowChrome
 import com.music.amber.ui.components.ShelfRowChrome
@@ -481,7 +485,8 @@ internal fun desktopTypography(): Typography {
 
 private enum class DesktopDestination(val id: String, val label: String) {
     LISTEN_NOW("listen-now", "Home"),
-    EXPLORE("explore", "Explore"),
+    EXPLORE("explore", "New"),
+    PODCASTS("podcasts", "Podcasts"),
     LIBRARY("library", "Library"),
     SEARCH("search", "Search"),
     HISTORY("history", "History"),
@@ -574,6 +579,8 @@ fun AmberDesktopApp() {
     // Held out here so a page keeps its place when another is visited and it is come back to.
     val homeListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
+    val newListState = rememberLazyListState()
+    val podcastListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
     val searchListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
@@ -597,6 +604,10 @@ fun AmberDesktopApp() {
     // Bumped by a retry so the loaders below re-run without the state they are keyed on having to
     // change to something and back again.
     var exploreReloads by remember { mutableStateOf(0) }
+    var newShelves by remember { mutableStateOf<List<HomeShelf>>(emptyList()) }
+    var podcastShelves by remember { mutableStateOf<UiState<List<HomeShelf>>>(UiState.Loading) }
+    var podcastReloads by remember { mutableStateOf(0) }
+    var browsingCategories by remember { mutableStateOf(false) }
     var moodGenreReloads by remember { mutableStateOf(0) }
     var moodGenreShelves by remember { mutableStateOf<UiState<List<HomeShelf>>>(UiState.Loading) }
     var selectedSong by remember { mutableStateOf<Song?>(null) }
@@ -2386,6 +2397,46 @@ fun AmberDesktopApp() {
         listOfNotNull(
             LibraryLink(
                 item = ShelfItem(
+                    title = DesktopStrings["playlists", "Playlists"],
+                    subtitle = "",
+                    thumbnailUrl = null,
+                    videoId = null,
+                    browseId = "app:playlists",
+                ),
+                icon = Icons.Rounded.QueueMusic,
+            ),
+            LibraryLink(
+                item = ShelfItem(
+                    title = DesktopStrings["artists", "Artists"],
+                    subtitle = "",
+                    thumbnailUrl = null,
+                    videoId = null,
+                    browseId = "app:artists",
+                ),
+                icon = Icons.Rounded.Mic,
+            ),
+            LibraryLink(
+                item = ShelfItem(
+                    title = DesktopStrings["albums", "Albums"],
+                    subtitle = "",
+                    thumbnailUrl = null,
+                    videoId = null,
+                    browseId = "app:albums",
+                ),
+                icon = Icons.Rounded.Album,
+            ),
+            LibraryLink(
+                item = ShelfItem(
+                    title = DesktopStrings["songs", "Songs"],
+                    subtitle = "",
+                    thumbnailUrl = null,
+                    videoId = null,
+                    browseId = "app:songs",
+                ),
+                icon = Icons.Rounded.MusicNote,
+            ),
+            LibraryLink(
+                item = ShelfItem(
                     title = DesktopStrings["downloads", "Downloads"],
                     subtitle = DesktopStrings["downloaded_songs", "Downloaded songs"],
                     thumbnailUrl = null,
@@ -2455,12 +2506,35 @@ fun AmberDesktopApp() {
         }
     }
 
+    fun accountItems(title: String): List<ShelfItem> =
+        (libraryState as? UiState.Success)?.data?.shelves?.firstOrNull { it.title == title }?.items.orEmpty()
+
     /** A Library card: a folder is a page of this app's, a local playlist is opened from here. */
     fun openLibraryItem(item: ShelfItem) {
         val browseId = item.browseId.orEmpty()
         when {
             browseId == LOCAL_DOWNLOADS_ID -> selectDestination(DesktopDestination.DOWNLOADS)
             browseId == LOCAL_MUSIC_ID -> selectDestination(DesktopDestination.LOCAL_MUSIC)
+            browseId == "app:playlists" -> libraryShowAll = HomeShelf(
+                PLAYLISTS_SHELF,
+                accountItems(PLAYLISTS_SHELF) + libraryDeviceItems,
+            )
+            browseId == "app:albums" -> libraryShowAll = HomeShelf(item.title, accountItems("Albums"))
+            browseId == "app:artists" -> libraryShowAll = HomeShelf(item.title, accountItems("Artists"))
+            browseId == "app:songs" -> {
+                val library = (libraryState as? UiState.Success)?.data
+                showCollection(
+                    DesktopCollection(
+                        browseId = browseId,
+                        title = item.title,
+                        subtitle = "",
+                        thumbnailUrl = null,
+                        type = BrowseType.PLAYLIST,
+                        songs = library?.let { it.librarySongs + it.likedSongs }.orEmpty().distinctBy { it.videoId },
+                        loading = false,
+                    ),
+                )
+            }
             browseId == SPOTIFY_LIBRARY_ID -> openSpotifyLibrary()
             // Spotify's tracks fill in below, as they are read and matched.
             browseId.startsWith(SPOTIFY_PAGE_PREFIX) -> showCollection(
@@ -2706,6 +2780,24 @@ fun AmberDesktopApp() {
                 }
             },
             onFailure = { exploreState = UiState.Error(it.networkAwareMessage("Could not load Explore")) },
+        )
+    }
+
+    LaunchedEffect(destination, exploreReloads) {
+        if (destination != DesktopDestination.EXPLORE) {
+            browsingCategories = false
+        } else if (youtubeSourceEnabled && (newShelves.isEmpty() || exploreReloads > 0)) {
+            YtMusicRepository.newShelves().onSuccess { if (it.isNotEmpty()) newShelves = it }
+        }
+    }
+
+    LaunchedEffect(destination, podcastReloads) {
+        if (destination != DesktopDestination.PODCASTS) return@LaunchedEffect
+        if (podcastShelves is UiState.Success && podcastReloads == 0) return@LaunchedEffect
+        podcastShelves = UiState.Loading
+        podcastShelves = YtMusicRepository.podcasts().fold(
+            onSuccess = { if (it.isEmpty()) UiState.Error("No podcasts right now") else UiState.Success(it) },
+            onFailure = { UiState.Error(it.networkAwareMessage("Could not load Podcasts")) },
         )
     }
 
@@ -4192,6 +4284,31 @@ fun AmberDesktopApp() {
                                 modifier = Modifier.weight(1f),
                             )
                         }
+                        destination == DesktopDestination.EXPLORE && !browsingCategories && newShelves.isNotEmpty() ->
+                            NewShelves(
+                                shelves = newShelves,
+                                listState = newListState,
+                                contentPadding = sharedPagePadding,
+                                onItemClick = ::openLibraryItem,
+                                onItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
+                                footerLabel = DesktopStrings["d_browse_categories", "Browse Categories"],
+                                onFooter = { browsingCategories = true },
+                            )
+                        destination == DesktopDestination.PODCASTS -> when (val current = podcastShelves) {
+                            is UiState.Success -> NewShelves(
+                                shelves = current.data,
+                                listState = podcastListState,
+                                contentPadding = sharedPagePadding,
+                                onItemClick = ::openLibraryItem,
+                                onItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
+                            )
+                            is UiState.Error -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                TextButton(onClick = { podcastReloads++ }) { Text(current.message) }
+                            }
+                            is UiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
+                        }
                         destination == DesktopDestination.EXPLORE -> ExploreScreen(
                             state = exploreState,
                             listState = exploreListState,
@@ -4317,6 +4434,8 @@ fun AmberDesktopApp() {
                                 modifier = Modifier.weight(1f),
                                 onNewPlaylist = { overlays.playlistDialog = true }
                                     .takeIf { libraryShowAll?.title == PLAYLISTS_SHELF },
+                                onImportSpotifyPlaylist = { spotifyImportOpen = true }
+                                    .takeIf { libraryShowAll?.title == PLAYLISTS_SHELF },
                             )
                         }
                         destination == DesktopDestination.LIBRARY -> LibraryScreen(
@@ -4325,8 +4444,6 @@ fun AmberDesktopApp() {
                             listState = libraryListState,
                             onShelfItemClick = ::openLibraryItem,
                             onShelfItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
-                            onNewPlaylist = { overlays.playlistDialog = true },
-                            onImportSpotifyPlaylist = { spotifyImportOpen = true },
                             onShowAll = { shelf -> libraryShowAll = shelf },
                             replay = {
                                 // The phone's wallet of Replay cards, or nothing until there is
@@ -4360,7 +4477,8 @@ fun AmberDesktopApp() {
                             pullState = rememberPullToRefreshState(),
                             contentPadding = sharedPagePadding,
                             links = libraryLinks,
-                            deviceItems = libraryDeviceItems,
+                            recentTitle = DesktopStrings["d_recently_added", "Recently Added"],
+                            recent = accountItems("Albums"),
                             showTitle = false,
                         )
                         destination == DesktopDestination.HISTORY -> DesktopHistoryPage(
@@ -4799,8 +4917,11 @@ private fun DesktopSidebar(
             DesktopSidebarItem(AmberIcons.Home, DesktopStrings["home", "Home"], destination == DesktopDestination.LISTEN_NOW) {
                 onDestinationSelected(DesktopDestination.LISTEN_NOW)
             }
-            DesktopSidebarItem(AmberIcons.Explore, "Explore", destination == DesktopDestination.EXPLORE) {
+            DesktopSidebarItem(AmberIcons.Explore, DesktopStrings["d_new", "New"], destination == DesktopDestination.EXPLORE) {
                 onDestinationSelected(DesktopDestination.EXPLORE)
+            }
+            DesktopSidebarItem(Icons.Rounded.Mic, "Podcasts", destination == DesktopDestination.PODCASTS) {
+                onDestinationSelected(DesktopDestination.PODCASTS)
             }
             DesktopSidebarItem(AmberIcons.Library, "Library", destination == DesktopDestination.LIBRARY) {
                 onDestinationSelected(DesktopDestination.LIBRARY)
@@ -5057,7 +5178,8 @@ private fun DesktopFloatingNavigation(
 ) {
     val tabs = listOf(
         DesktopDestination.LISTEN_NOW to (AmberIcons.Play to "Play"),
-        DesktopDestination.EXPLORE to (AmberIcons.Explore to "Explore"),
+        DesktopDestination.EXPLORE to (AmberIcons.Explore to "New"),
+        DesktopDestination.PODCASTS to (Icons.Rounded.Mic to "Podcasts"),
         DesktopDestination.LIBRARY to (AmberIcons.Library to "Library"),
         DesktopDestination.SEARCH to (AmberIcons.Search to "Search"),
     )
@@ -6189,15 +6311,6 @@ private fun DesktopSettingsScreen(
                         }
                         onPlaybackSpeedChange(next)
                     }
-                    SettingsRow(
-                        Icons.Rounded.Bedtime,
-                        "Sleep timer",
-                        when {
-                            sleepRemainingMs != null -> "${formatSleepTimer(sleepRemainingMs)} until playback pauses"
-                            sleepAfterTrack -> "Pausing when this song ends"
-                            else -> "Pause playback after a while"
-                        },
-                    ) { onSleepTimerCycle() }
                 }
             }
             if (section == DesktopSettingsSection.LYRICS) item {

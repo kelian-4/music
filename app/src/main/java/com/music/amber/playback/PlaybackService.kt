@@ -124,8 +124,6 @@ import com.music.amber.auth.SignedIn
 import com.music.amber.data.LikeState
 import com.music.amber.data.NerdStats
 import com.music.amber.data.TrackLog
-import com.music.amber.data.discord.DiscordRPC
-import com.music.amber.data.discord.discordAudioQualityLine
 import com.music.amber.data.innertube.PlaybackTracker
 import com.music.amber.data.stats.ListeningRecorder
 import com.music.amber.data.innertube.PlayerClient
@@ -160,6 +158,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -189,6 +188,8 @@ import kotlinx.coroutines.TimeoutCancellationException
 import java.util.Locale
 import java.util.UUID
 
+
+private const val SKIP_POLL_MS = 500L
 
 /** Session command used by both the player UI and the media notification. */
 const val ACTION_TOGGLE_AUTOPLAY = "com.music.amber.action.TOGGLE_AUTOPLAY"
@@ -683,31 +684,6 @@ class PlaybackService : MediaLibraryService() {
 
     private var listenBrainzDurationMs: Long? = null
 
-    /**
-     * The gateway connection publishing what's playing to Discord, or null when
-     * the feature is off or no account is connected. See [DiscordRPC].
-     */
-    private var discordRpc: DiscordRPC? = null
-
-    /**
-     * The in-flight presence push. Held so the next one can cancel it: the
-     * pushes hit the network — the artwork has to be mirrored onto Discord's CDN
-     * before the activity can name it — and a skipped-through queue would
-     * otherwise land its presences in whatever order the requests happened to
-     * finish in, leaving the profile on a track the listener passed seconds ago.
-     */
-    private var discordUpdateJob: Job? = null
-
-    /**
-     * Whether a presence has been published and not yet taken down.
-     *
-     * Tracked because [KizzyRPC.close] — which is what clears the card — opens a
-     * gateway connection first if one isn't already up. Clearing unconditionally
-     * would therefore dial Discord for the sole purpose of sending it nothing,
-     * every time playback paused without a presence ever having been set.
-     */
-    private var discordPresenceUp = false
-
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     /** Canonical context owner for the active local bounded album/playlist. */
@@ -923,15 +899,9 @@ class PlaybackService : MediaLibraryService() {
                 submitListenBrainzPlayingNow(song, exoPlayer.currentPosition, durationMs)
             }
 
-            // Discord: a pause has to clear the presence, not just stop
-            // refreshing it. Discord's countdown runs on its own clock from the
-            // timestamps it was given, so a presence left up while paused goes
-            // on advancing through a song that has stopped — and finishes it.
             if (isPlaying) {
-                pushDiscordPresence(exoPlayer)
                 startLyricsTicker()
             } else {
-                clearDiscordPresence()
                 stopLyricsTicker()
             }
         }
@@ -960,13 +930,6 @@ class PlaybackService : MediaLibraryService() {
             partySync?.onPlayWhenReadyChanged(playWhenReady, reason)
         }
 
-        /**
-         * A seek is the one change to a playing track that no other callback
-         * reports, and the only one Discord cannot work out for itself: its bar
-         * is drawn from two absolute instants, so moving the playhead without
-         * sending new ones leaves the profile counting down from where the
-         * listener no longer is.
-         */
         override fun onPositionDiscontinuity(
             oldPosition: Player.PositionInfo,
             newPosition: Player.PositionInfo,
@@ -975,10 +938,9 @@ class PlaybackService : MediaLibraryService() {
             val exoPlayer = player ?: return
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 lastSeekAt = SystemClock.elapsedRealtime()
-                if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
                 updateLyricSubtitle()
                 // The watch extrapolates its progress ring from the last
-                // position it was given, the same way Discord does.
+                // position it was given.
                 WearBridge.republish(this@PlaybackService, exoPlayer)
             }
         }
@@ -1283,6 +1245,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        AlbumLoudness.init(this)
 
         if (com.music.amber.data.innertube.Innertube.cookie == null) {
             com.music.amber.data.innertube.Innertube.cookie = com.music.amber.auth.AuthStore(this).cookie
@@ -1785,8 +1748,9 @@ class PlaybackService : MediaLibraryService() {
         applySettings(exoPlayer)
         applySettings(sparePlayer)
         observeSettings()
+        observePlayAlongside()
+        observeSkipping()
         observeScrobbling()
-        observeDiscord()
         watchSleepTimer()
         val restored = if (PartyPersonalQueueStash.hasStash()) {
             val stashed = PartyPersonalQueueStash.load()
@@ -1924,6 +1888,11 @@ class PlaybackService : MediaLibraryService() {
             standby = { requireNotNull(spare) },
             onHandoff = ::adoptPlayer,
             analysisFor = { item -> trackAnalyzer.analysisFor(item.mediaId) },
+            requestPresentAnalysis = { item, durationMs ->
+                item.localConfiguration?.uri?.let { uri ->
+                    trackAnalyzer.requestIfPresent(item.mediaId, uri, durationMs / 1000.0)
+                }
+            },
             requestAnalysis = { item, durationMs ->
                 item.localConfiguration?.uri?.let { uri ->
                     trackAnalyzer.request(item.mediaId, uri, durationMs / 1000.0)
@@ -1962,7 +1931,11 @@ class PlaybackService : MediaLibraryService() {
             // the session player at the handoff — so the incoming track is
             // levelled on its own sink before it renders a frame, and the
             // outgoing track keeps its own gain for the rest of the blend.
-            onArmIncoming = { item, nextId -> spareLoudness().track(item.mediaId, nextId) },
+            onArmIncoming = { item, nextId ->
+                registerAlbum(item)
+                AlbumLoudness.release(item.mediaId)
+                spareLoudness().track(item.mediaId, nextId)
+            },
             // Both sinks, not a role: the trim is about what the pair sums to.
             onBlendHeadroom = { trim ->
                 loudnessA.setBlendTrim(trim)
@@ -3462,7 +3435,10 @@ class PlaybackService : MediaLibraryService() {
         .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
-        .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
+        .setAudioAttributes(
+            AUDIO_ATTRIBUTES,
+            /* handleAudioFocus = */ ownsSession && !AppSettings.playAlongside.value,
+        )
         .setHandleAudioBecomingNoisy(ownsSession)
         // Keeps the CPU awake while this player is playing. Normal output gets
         // that from Android's audio server, but direct USB and AAudio exclusive
@@ -3537,7 +3513,10 @@ class PlaybackService : MediaLibraryService() {
      * the song you are listening to, which is whichever one the session is on.
      */
     private fun setSessionOwner(target: ExoPlayer, owns: Boolean) {
-        target.setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ owns)
+        target.setAudioAttributes(
+            AUDIO_ATTRIBUTES,
+            /* handleAudioFocus = */ owns && !AppSettings.playAlongside.value,
+        )
         target.setHandleAudioBecomingNoisy(owns)
     }
 
@@ -3793,17 +3772,7 @@ class PlaybackService : MediaLibraryService() {
             submitListenBrainzPlayingNow(newSong, 0L, durationMs)
         }
 
-        // The renderer is still configured for the track that just ended at
-        // this point. Clear its measurements before Discord takes its snapshot
-        // too, otherwise a new lossy track briefly inherits the previous
-        // track's Lossless/Atmos line and that stale network push can win the
-        // race against the decoder's correction.
         NerdStats.current.value = null
-
-        // Discord: the whole of "live updating" for a card whose bar Discord
-        // draws itself. Only a track change needs a new presence; the countdown
-        // in between is Discord's own arithmetic.
-        if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
 
         // "Sleep after this song": the queue moving on by itself is the
         // moment the track the user meant has finished. REPEAT counts
@@ -7227,6 +7196,108 @@ class PlaybackService : MediaLibraryService() {
         spare?.let(body)
     }
 
+    private fun observePlayAlongside() {
+        scope.launch {
+            AppSettings.playAlongside.collectLatest { alongside ->
+                player?.let { setSessionOwner(it, owns = true) }
+                spare?.let { setSessionOwner(it, owns = false) }
+                val manager = audioManager
+                if (alongside && manager != null) pauseDuringCalls(manager)
+            }
+        }
+    }
+
+    private suspend fun pauseDuringCalls(manager: AudioManager) {
+        var interrupted = false
+        val listener = AudioManager.OnModeChangedListener { mode ->
+            val inCall = mode == AudioManager.MODE_RINGTONE ||
+                mode == AudioManager.MODE_IN_CALL ||
+                mode == AudioManager.MODE_IN_COMMUNICATION
+            val active = player
+            if (inCall && active?.playWhenReady == true) {
+                interrupted = true
+                active.pause()
+            } else if (!inCall && interrupted) {
+                interrupted = false
+                active?.play()
+            }
+        }
+        manager.addOnModeChangedListener(mainExecutor, listener)
+        try {
+            awaitCancellation()
+        } finally {
+            manager.removeOnModeChangedListener(listener)
+        }
+    }
+
+    private fun observeSkipping() {
+        scope.launch {
+            combine(
+                AppSettings.skipNonMusic,
+                AppSettings.trimEdgeSilence,
+                com.music.amber.data.FavoritePassages.all,
+                ::Triple,
+            ).collectLatest { (nonMusic, edges, passages) ->
+                if (nonMusic || edges || passages.isNotEmpty()) skipWhilePlaying(nonMusic, edges)
+            }
+        }
+    }
+
+    private suspend fun skipWhilePlaying(nonMusic: Boolean, edges: Boolean) {
+        val known = HashMap<String, List<NonMusicRange>>()
+        val analysisRequested = HashSet<String>()
+        var failedId: String? = null
+        while (true) {
+            delay(SKIP_POLL_MS)
+            val active = player ?: continue
+            val item = active.currentMediaItem ?: continue
+            val id = item.mediaId
+            val duration = active.duration
+            if (!active.isPlaying || duration <= 0) continue
+            if (ListenTogether.state.value.inParty || crossfade?.isTransitioning() == true) continue
+            var target: Long? = null
+            val passage = com.music.amber.data.FavoritePassages.all.value[id]
+            if (passage != null && passage.startMs < duration) {
+                if (active.currentPosition >= passage.endMs && passage.endMs < duration - SKIP_POLL_MS) {
+                    if (active.hasNextMediaItem()) {
+                        active.seekToNextMediaItem()
+                    } else {
+                        active.pause()
+                        active.seekTo(passage.startMs)
+                    }
+                    continue
+                }
+                if (active.currentPosition < passage.startMs - 500) target = passage.startMs
+            }
+            if (target == null && edges) {
+                val analysis = trackAnalyzer.analysisFor(id)
+                if (abs(analysis.duration - duration / 1000.0) < 1.0) {
+                    target = EdgeSilence.skipTarget(
+                        analysis.audibleStartTime,
+                        analysis.contentEndTime,
+                        active.currentPosition,
+                        duration,
+                    )
+                } else if (analysisRequested.add(id)) {
+                    item.localConfiguration?.uri?.let { uri ->
+                        trackAnalyzer.requestIfPresent(id, uri, duration / 1000.0)
+                    }
+                }
+            }
+            if (target == null && nonMusic && NonMusicSegments.isVideoId(id)) {
+                val ranges = known[id]
+                if (ranges != null) {
+                    target = NonMusicSegments.skipTarget(ranges, active.currentPosition, duration)
+                } else if (failedId != id) {
+                    val fetched = NonMusicSegments.fetch(id)
+                    if (fetched == null) failedId = id else known[id] = fetched
+                    continue
+                }
+            }
+            if (target != null) active.seekTo(target)
+        }
+    }
+
     private fun observeSettings() {
         scope.launch {
             AppSettings.skipSilence.collect { on -> eachPlayer { it.skipSilenceEnabled = on } }
@@ -7326,6 +7397,12 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
+            AppSettings.soundSettings.collect { applySpatialAudioEnabled() }
+        }
+        scope.launch {
+            AppSettings.loudnessPerAlbum.collect { setupLoudness(player?.currentMediaItem?.mediaId) }
+        }
+        scope.launch {
             AppSettings.loudnessNormalization.collect {
                 setupLoudness(player?.currentMediaItem?.mediaId)
             }
@@ -7396,7 +7473,8 @@ class PlaybackService : MediaLibraryService() {
      * processors are kept in lockstep rather than tracking a role swap.
      */
     private fun applySpatialAudioEnabled() {
-        val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
+        val enabled = AppSettings.spatialAudio.value && AppSettings.soundSettings.value.enhanced &&
+            !activeTrackIsDolbyAtmos
         spatialAudioProcessorA.enabled = enabled
         spatialAudioProcessorB.enabled = enabled
     }
@@ -7426,7 +7504,8 @@ class PlaybackService : MediaLibraryService() {
             AudioOutputStatus.current.value.routeKind == AudioRouting.Kind.PHONE
         ) return null
         val id = mediaId?.takeIf { it.isNotBlank() } ?: return null
-        val loudnessDb = StreamResolver.loudnessDbFor(id) ?: return null
+        val own = StreamResolver.loudnessDbFor(id) ?: return null
+        val loudnessDb = if (AppSettings.loudnessPerAlbum.value) AlbumLoudness.loudnessFor(id, own.toDouble()) else own.toDouble()
         return (-loudnessDb * 100.0).roundToInt().coerceIn(MIN_LOUDNESS_GAIN_MB, MAX_LOUDNESS_GAIN_MB)
     }
 
@@ -7440,8 +7519,21 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun setupLoudness(mediaId: String?) {
         val exoPlayer = player ?: return
+        exoPlayer.currentMediaItem?.let(::registerAlbum)
+        val next = exoPlayer.nextMediaItemIndex
+        if (next != C.INDEX_UNSET && next < exoPlayer.mediaItemCount) registerAlbum(exoPlayer.getMediaItemAt(next))
+        if (mediaId != loudnessTrack) {
+            loudnessTrack = mediaId
+            mediaId?.let(AlbumLoudness::release)
+        }
         activeLoudness().track(mediaId, nextMediaIdOf(exoPlayer))
         publishLoudnessFor(mediaId)
+    }
+
+    private var loudnessTrack: String? = null
+
+    private fun registerAlbum(item: MediaItem) {
+        AlbumLoudness.register(item.mediaId, item.mediaMetadata.albumTitle?.toString())
     }
 
     /** The track [exoPlayer] will move onto gaplessly, if any. */
@@ -7568,206 +7660,6 @@ class PlaybackService : MediaLibraryService() {
         val delaySeconds: Int,
     )
 
-    // ---- Discord Rich Presence -------------------------------------------------
-
-    /**
-     * Keeps the gateway connection in step with the settings that decide whether
-     * there should be one, and re-pushes the presence when the settings that
-     * decide what it *says* change.
-     *
-     * Two collectors rather than one because the two do different work. The
-     * account and the master switch can only be honoured by building or tearing
-     * down a connection; everything else is a field in a payload that can be
-     * re-sent over the connection already open. Combining them would reconnect
-     * the socket every time the user typed a character into a button label.
-     */
-    private fun observeDiscord() {
-        scope.launch {
-            combine(
-                AppSettings.discordToken,
-                AppSettings.discordRpcEnabled,
-            ) { token, enabled -> token.takeIf { enabled && it.isNotBlank() } }
-                .distinctUntilChanged()
-                .collectLatest { token ->
-                    // Torn down before anything is built, so switching accounts
-                    // can't leave the old one's socket up publishing under a
-                    // profile the user has just disconnected.
-                    discordUpdateJob?.cancel()
-                    discordRpc?.let { rpc ->
-                        val wasUp = discordPresenceUp
-                        discordPresenceUp = false
-                        // On IO, not on this collector's main thread: the
-                        // teardown closes a socket, and closing one gracefully
-                        // — which is what flushes the presence-clear queued on
-                        // the line above — blocks until the frame is away.
-                        //
-                        // Bounded, and that is the point rather than a
-                        // precaution. This runs on the way to *replacing*
-                        // [discordRpc], so for as long as it takes the field is
-                        // null and the feature is off: a teardown that hung —
-                        // which one waiting on an unreachable socket did — read
-                        // to the user as a switch that had stopped working
-                        // altogether until the app was restarted.
-                        withContext(Dispatchers.IO + NonCancellable) {
-                            withTimeoutOrNull(DISCORD_TEARDOWN_TIMEOUT_MS) {
-                                if (wasUp) runCatching { rpc.close() }
-                            }
-                            runCatching { rpc.closeRPC() }
-                        }
-                    }
-                    discordRpc = null
-
-                    if (token == null) return@collectLatest
-                    discordRpc = DiscordRPC(this@PlaybackService, token)
-                    // A presence that only appeared at the next track change
-                    // would make turning the switch on look like it had done
-                    // nothing for the length of a song.
-                    player?.takeIf { it.isPlaying }?.let(::pushDiscordPresence)
-                }
-        }
-
-        // The card's own contents, plus the playback rate — which is not
-        // cosmetic here: the timestamps are wall-clock instants with the rate
-        // divided out, so a change to it invalidates a presence already up.
-        scope.launch {
-            // Explicit <Any, _> for the same reason as [observeScrobbling]:
-            // mixed element types, and the reified vararg combine() otherwise
-            // infers an intersection type. Compared as a list rather than a
-            // joined string so two different settings can't stringify alike.
-            combine<Any, List<Any>>(
-                AppSettings.discordUseDetails,
-                AppSettings.discordStatus,
-                AppSettings.discordActivityType,
-                AppSettings.discordActivityName,
-                AppSettings.discordButton1Text,
-                AppSettings.discordButton1Visible,
-                AppSettings.discordButton2Text,
-                AppSettings.discordButton2Visible,
-                AppSettings.playbackSpeed,
-            ) { it.toList() }
-                .distinctUntilChanged()
-                // Dropped so the collector's first emission — which arrives at
-                // startup, before anything is playing — isn't treated as a
-                // change the user made.
-                .drop(1)
-                .collect {
-                    player?.takeIf { p -> p.isPlaying }?.let(::pushDiscordPresence)
-                }
-        }
-
-        // The first track push usually happens before Media3 has configured
-        // its decoder, so measured quality arrives just afterwards. Re-send
-        // only when the rendered premium line changes; the periodic stats
-        // sampler creates fresh snapshots, but must not generate a Discord
-        // network update every time when their visible values are identical.
-        scope.launch {
-            combine(
-                NerdStats.current,
-                AppSettings.discordShowAudioQuality,
-            ) { stats, enabled ->
-                discordAudioQualityLine(stats).takeIf { enabled }
-            }
-                .distinctUntilChanged()
-                .drop(1)
-                .collect {
-                    player?.takeIf { p -> p.isPlaying }?.let(::pushDiscordPresence)
-                }
-        }
-
-        // A network coming back, which is the other half of surviving a spell in
-        // the background: the gateway heals itself, but its retry backoff climbs
-        // to a minute, and a listener who walked back into Wi-Fi shouldn't watch
-        // a blank profile for that long. Nudging it here collapses the wait.
-        //
-        // [AppSettings.meteredConnection] is null only while there is no active
-        // network, so null -> non-null is exactly "we are online again". A
-        // metered/unmetered flip is worth acting on too: the socket does not
-        // survive a transport handover, and the old one may not have noticed yet.
-        scope.launch {
-            AppSettings.meteredConnection
-                .drop(1)
-                .collect { metered ->
-                    if (metered == null) return@collect
-                    val rpc = discordRpc ?: return@collect
-                    withContext(Dispatchers.IO) { runCatching { rpc.wakeUp() } }
-                    // Re-pushed rather than left to the gateway's own replay,
-                    // because a handover can strand the socket in a state where
-                    // it believes it is still connected: the push is what makes
-                    // it prove otherwise.
-                    if (discordPresenceUp) {
-                        player?.takeIf { p -> p.isPlaying }?.let(::pushDiscordPresence)
-                    }
-                }
-        }
-    }
-
-    /**
-     * Publishes the track [exoPlayer] is on as the user's Discord presence.
-     *
-     * A no-op with no connection, which is the ordinary case — most people will
-     * never connect an account, and this is called from the middle of every
-     * track change.
-     */
-    private fun pushDiscordPresence(exoPlayer: ExoPlayer) {
-        val rpc = discordRpc ?: return
-        val song = exoPlayer.currentMediaItem?.toSong() ?: return
-        // Read on the main thread, before the push is handed to IO: by the time
-        // a coroutine gets to run, the queue may have moved on, and ExoPlayer's
-        // state is only legal to read from the thread it was built on.
-        val positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
-        val durationMs = exoPlayer.duration.takeIf { it > 0 } ?: 0L
-        // The listener's own rate, not the player's instantaneous one.
-        //
-        // This is called from the middle of a track change, which is exactly
-        // when [CrossfadeController] has a beatmatch stretch stacked on the
-        // incoming player — so the player reads back 1.06x for the couple of
-        // seconds the blend lasts. Discord only hears about a track when it
-        // changes, so that transient rate got stamped into the title as
-        // "Song [1.06x]" and stayed there for the rest of the song, over a
-        // track that had already been put back on the listener's own tempo.
-        // The setting is what the track plays at for all but the handoff, so
-        // it is both the honest tag and the right divisor for the countdown.
-        val speed = AppSettings.playbackSpeed.value
-        val audioQuality = discordAudioQualityLine(NerdStats.current.value)
-            .takeIf { AppSettings.discordShowAudioQuality.value }
-
-        discordUpdateJob?.cancel()
-        discordPresenceUp = true
-        discordUpdateJob = scope.launch(Dispatchers.IO) {
-            rpc.updateSong(
-                song = song,
-                currentPlaybackTimeMillis = positionMs,
-                durationMillis = durationMs,
-                playbackSpeed = speed,
-                useDetails = AppSettings.discordUseDetails.value,
-                status = AppSettings.discordStatus.value,
-                button1Text = AppSettings.discordButton1Text.value,
-                button1Visible = AppSettings.discordButton1Visible.value,
-                button2Text = AppSettings.discordButton2Text.value,
-                button2Visible = AppSettings.discordButton2Visible.value,
-                activityType = AppSettings.discordActivityType.value,
-                activityName = AppSettings.discordActivityName.value,
-                audioQuality = audioQuality,
-            ).onFailure {
-                TrackLog.d("Amber", "Discord presence failed: ${it.message}", about = song.videoId)
-            }
-        }
-    }
-
-    /**
-     * Takes the presence down but leaves the socket up, so resuming doesn't pay
-     * for a reconnect. Discord clears the card on an activity-less presence.
-     */
-    private fun clearDiscordPresence() {
-        val rpc = discordRpc ?: return
-        if (!discordPresenceUp) return
-        discordPresenceUp = false
-        discordUpdateJob?.cancel()
-        discordUpdateJob = scope.launch(Dispatchers.IO) {
-            runCatching { rpc.close() }
-        }
-    }
-
     /**
      * Submits a finished ListenBrainz listen, but only if the service is
      * actually scrobbling — the settings are read at call time so the helper
@@ -7882,21 +7774,6 @@ class PlaybackService : MediaLibraryService() {
         // Last chance to get the current track's minutes onto disk: the scope is
         // cancelled a few lines down and the sampler goes with it.
         ListeningRecorder.onStopped()
-        // Discord, on the same terms as the ListenBrainz submit above: the
-        // service scope is cancelled a few lines down, and a presence left up
-        // would advertise a track that stopped when the process did — until
-        // Discord noticed the socket had gone, which can take minutes.
-        discordRpc?.let { rpc ->
-            discordRpc = null
-            val wasUp = discordPresenceUp
-            discordPresenceUp = false
-            CoroutineScope(Dispatchers.IO).launch {
-                withTimeoutOrNull(DISCORD_TEARDOWN_TIMEOUT_MS) {
-                    if (wasUp) runCatching { rpc.close() }
-                }
-                runCatching { rpc.closeRPC() }
-            }
-        }
         scope.cancel()
         QueueShuffle.isCrossfadeTransitioning = null
         crossfade?.release()
@@ -8603,6 +8480,7 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToNextMediaItem() {
             if (locked()) return
             onUserIntent()
+            if (!cast.active && crossfade.mixOnSkip()) return
             crossfade.onSkipRequested()
             wrappedPlayer.seekToNextMediaItem()
         }
@@ -8610,6 +8488,7 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToNext() {
             if (locked()) return
             onUserIntent()
+            if (!cast.active && crossfade.mixOnSkip()) return
             crossfade.onSkipRequested()
             wrappedPlayer.seekToNext()
         }
@@ -9542,17 +9421,6 @@ class PlaybackService : MediaLibraryService() {
 
         /** How long [scheduleLoudnessRetry] waits for a still-resolving figure. */
         const val LOUDNESS_RETRY_MS = 6_000L
-
-        /**
-         * How long a Discord teardown may spend clearing the presence before the
-         * socket is closed out from under it.
-         *
-         * Closing the gateway ends the session, which clears the card on
-         * Discord's side anyway — the explicit clear only makes it immediate. So
-         * this is a bound on politeness, not on correctness, and it is short
-         * because whatever is tearing down is waiting on it.
-         */
-        const val DISCORD_TEARDOWN_TIMEOUT_MS = 3_000L
 
         /** Upper bound per range; [PlayerClient.rangeBytesFor] narrows it per client. */
         const val STREAM_CHUNK_BYTES = 1L * 1024 * 1024

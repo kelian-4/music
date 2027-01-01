@@ -51,6 +51,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -1505,6 +1506,41 @@ internal fun TranslationToggleButton(
                 modifier = Modifier.size(19.dp),
             )
         }
+    }
+}
+
+@Composable
+internal fun KaraokeToggleButton(
+    active: Boolean,
+    enabled: Boolean,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val chrome = LocalPlayerChrome.current
+    val tint = when {
+        active -> Color.Black
+        !enabled -> chromeWhite(0.42f)
+        else -> chromeWhite(0.78f)
+    }
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = if (active) 0.92f else 0.18f))
+            .clickable(
+                enabled = enabled,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Mic,
+            contentDescription = label,
+            tint = if (active || !chrome) tint else Color.White.copy(alpha = CHROME_FULL_ALPHA),
+            modifier = Modifier.size(19.dp),
+        )
     }
 }
 

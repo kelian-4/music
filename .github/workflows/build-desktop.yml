@@ -20,7 +20,7 @@ concurrency:
 jobs:
   linux:
     name: Linux · AppImage, deb, rpm
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]')
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]') || contains(github.event.head_commit.message, '[desktop-check]')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -157,7 +157,7 @@ jobs:
 
   arch-source:
     name: Arch Linux · build from source
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]')
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]') || contains(github.event.head_commit.message, '[desktop-check]')
     runs-on: ubuntu-latest
     container:
       image: archlinux:latest
@@ -186,7 +186,7 @@ jobs:
 
   windows:
     name: Windows · installer, msi, portable
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]')
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]') || contains(github.event.head_commit.message, '[desktop-check]')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -258,7 +258,7 @@ jobs:
 
   macos:
     name: macOS · dmg, pkg, zip (${{ matrix.arch }})
-    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]')
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]') || contains(github.event.head_commit.message, '[desktop-check]')
     strategy:
       fail-fast: false
       matrix:
@@ -359,7 +359,7 @@ jobs:
   report:
     name: Report
     needs: [linux, windows, macos, arch, arch-source, release]
-    if: ${{ !cancelled() && (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]')) }}
+    if: ${{ !cancelled() && (github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[desktop]') || contains(github.event.head_commit.message, '[desktop-check]')) }}
     continue-on-error: true
     runs-on: ubuntu-latest
     steps:

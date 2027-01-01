@@ -42,7 +42,6 @@ import com.music.amber.data.sources.SourceRegistry
 import com.music.amber.data.stats.ArtistFacts
 import com.music.amber.data.stats.ListeningStats
 import com.music.amber.download.Downloads
-import com.music.amber.download.PlaylistSync
 import androidx.work.Configuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +50,7 @@ import kotlin.concurrent.thread
 
 class AmberApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
 
-    /** Asked for on first use rather than at launch; see [PlaylistSync.init]. */
+    /** Asked for on first use rather than at launch. */
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
 
@@ -166,8 +165,8 @@ class AmberApplication : Application(), SingletonImageLoader.Factory, Configurat
         // What's already saved to Downloads, so the song menu can say so
         // without a media-store query per row.
         Downloads.init(this)
+        com.music.amber.data.FavoritePassages.init(this)
         // After both of the things a check reads: the setting and the record.
-        PlaylistSync.init(this)
         com.music.amber.notify.NewReleases.init(this)
         // The device's own listening record. Opened here rather than in
         // PlaybackService because the Replay page reads it from the UI side and

@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -315,30 +317,27 @@ private fun Stage(
                 )
             },
     ) {
-        // The soft colour behind everything, drawn from whatever the card is
-        // about and rotated per card — so no two backdrops in the run are the
-        // same colour. Keyed on the page as well as the artwork, or a card
-        // sharing a cover with the one before it would not crossfade at all.
-        MeshGradientBackground(palette = palette, trackKey = page.name, animated = false)
-        // Enough ink for white type, weighted to the top where the headline sits
-        // and to the foot where the controls do.
-        //
-        // Lighter than it looks like it should be, because the mesh carries a
-        // vertical scrim of its own and the two stack: at the weights this
-        // started on, the lower half of every card came out near black and the
-        // backdrop read as a glow at the top rather than as a colour the card
-        // was painted in.
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.45f),
-                        0.35f to Color.Black.copy(alpha = 0.10f),
-                        1.0f to Color.Black.copy(alpha = 0.34f),
+                    Brush.linearGradient(
+                        colors = listOf(chapterColor(page), Color.Black),
+                        start = Offset(Float.POSITIVE_INFINITY, 0f),
+                        end = Offset(0f, Float.POSITIVE_INFINITY),
                     ),
                 ),
         )
+        if (artwork != null) {
+            Box(Modifier.fillMaxSize().alpha(0.8f)) {
+                MeshGradientBackground(palette = palette, trackKey = page.name, animated = false)
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))),
+            )
+        }
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
             StoryPage(page = pages[index], summary = summary, onShare = onShare)
@@ -352,6 +351,17 @@ private fun Stage(
             onClose = onClose,
         )
     }
+}
+
+private fun chapterColor(page: ReplayStoryPage): Color = when (page) {
+    ReplayStoryPage.INTRO -> Color(0.44f, 0.03f, 0.25f)
+    ReplayStoryPage.MINUTES -> Color(0.25f, 0.08f, 0.52f)
+    ReplayStoryPage.ARTISTS -> Color(0.33f, 0.15f, 0.45f)
+    ReplayStoryPage.SONGS -> Color(0.05f, 0.29f, 0.42f)
+    ReplayStoryPage.ALBUMS -> Color(0.33f, 0.19f, 0.09f)
+    ReplayStoryPage.GENRES -> Color(0.16f, 0.21f, 0.52f)
+    ReplayStoryPage.HABITS -> Color(0.43f, 0.12f, 0.25f)
+    ReplayStoryPage.SUMMARY -> Color(0.38f, 0.04f, 0.21f)
 }
 
 /**

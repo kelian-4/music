@@ -1,5 +1,6 @@
 package com.music.amber.playback
 
+import com.music.amber.data.settings.MusicVideoGate
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
@@ -63,7 +64,8 @@ object MusicOnlyPlayback {
         ) && !ListenTogether.state.value.inParty
 
     /** Whether [videoId], a music video, shows its picture rather than its artwork. */
-    fun showsPicture(videoId: String): Boolean = !isActive() || videoId in kept.value
+    fun showsPicture(videoId: String): Boolean =
+        MusicVideoGate.allows() && (!isActive() || videoId in kept.value)
 
     /** Whether this playback URI is a music video still owed its answer. */
     fun holds(uri: Uri): Boolean {

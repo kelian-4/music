@@ -108,7 +108,6 @@
     <string name="pause">Pause</string>
     <string name="play">Play</string>
     <string name="played_by">Played by %1$s</string>
-    <string name="playing_from">Playing from %1$s</string>
     <string name="playing_radio">Playing %1$s Radio</string>
     <string name="queue">Queue</string>
     <string name="remove_from_liked">Remove from Liked Music</string>
@@ -163,6 +162,7 @@
     <string name="search_hint">Artists, Songs, Lyrics and More</string>
     <string name="search_library_empty">Search the songs in your Local Music folder.</string>
     <string name="search_library_hint">Songs, Artists and Albums</string>
+    <string name="top_results">Top Results</string>
     <string name="search_addons_hint">Search your addons</string>
     <string name="search_addons_empty">Search every enabled addon at once. Tracks play straight from the addon.</string>
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
@@ -287,4 +287,5 @@
     <string name="folder_delete">Delete folder</string>
     <string name="folder_delete_confirm">Delete the folder %1$s? Its playlists are kept.</string>
     <string name="folder_name_refused">Pick a name that is not empty and not already used</string>
+    <string name="continue_playing">Continue Playing</string>
 </resources>

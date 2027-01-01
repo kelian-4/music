@@ -509,6 +509,7 @@ internal fun LandscapeLyricsPane(
     picking: Boolean = false,
     /** The pick bar itself, drawn in place of the row below. */
     pickBar: @Composable () -> Unit = {},
+    karaokeToggle: (@Composable () -> Unit)? = null,
     romanizationToggle: @Composable () -> Unit,
     translationToggle: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -562,6 +563,9 @@ internal fun LandscapeLyricsPane(
                     status = status,
                     onStatusClick = onStatusClick,
                 )
+            }
+            karaokeToggle?.let {
+                Box(Modifier.padding(end = 8.dp).size(34.dp)) { it() }
             }
             Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
         }

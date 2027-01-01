@@ -10,6 +10,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.music.amber.data.listentogether.ListenTogether
+import com.music.amber.data.model.QueueTier
 import com.music.amber.data.settings.AppSettings
 import com.music.amber.data.settings.MixBlend
 import com.music.amber.data.settings.MixDeck
@@ -34,6 +35,7 @@ import com.music.amber.playback.smart.TransitionStyle
 import com.music.amber.playback.smart.TransitionTrackInfo
 import com.music.amber.playback.smart.echoTailSeconds
 import com.music.amber.playback.smart.planTransition
+import com.music.amber.playback.smart.sequencingCost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -152,6 +154,7 @@ class CrossfadeController(
      * recording from a differently-cut one before reusing an analysis across
      * them, and this class is the only place that already knows it.
      */
+    private val requestPresentAnalysis: (MediaItem, Long) -> Unit = { _, _ -> },
     private val requestAnalysis: (MediaItem, Long) -> Unit = { _, _ -> },
     /**
      * The low-pass and high-pass riding each side of a transition. This is what
@@ -340,6 +343,7 @@ class CrossfadeController(
      * first tick.
      */
     private var smartFadeActive = false
+    private var skipMix = false
 
     /**
      * Where the incoming track is cued when the lap hands the queue over, in
@@ -831,6 +835,31 @@ class CrossfadeController(
         if (phase != Phase.IDLE) bail()
     }
 
+    fun mixOnSkip(): Boolean {
+        if (!AppSettings.mixOnSkip.value || !AppSettings.smartFadeEnabled.value) return false
+        if (phase != Phase.IDLE || versionSwapActive() || ListenTogether.state.value.inParty) return false
+        if (BitPerfectOutput.status.value.active) return false
+        val player = active()
+        if (!player.isPlaying || player.repeatMode == Player.REPEAT_MODE_ONE || !player.hasNextMediaItem()) return false
+        if (!nextStreamReady(player.getMediaItemAt(player.nextMediaItemIndex))) return false
+        val duration = player.duration
+        if (duration == C.TIME_UNSET || duration - player.currentPosition <= SKIP_MIX_MS + SKIP_MIX_ARM_MS) return false
+        skipMix = true
+        if (!begin(SKIP_MIX_MS, endMs = player.currentPosition + SKIP_MIX_MS, smart = false)) {
+            skipMix = false
+            return false
+        }
+        armDeadline = SystemClock.elapsedRealtime() + SKIP_MIX_ARM_MS
+        start()
+        return true
+    }
+
+    private fun abandonArming(out: ExoPlayer) {
+        val skipping = skipMix
+        bail()
+        if (skipping) out.seekToNextMediaItem()
+    }
+
     // ---- Ticker -------------------------------------------------------------
 
     private fun tick() {
@@ -1078,6 +1107,8 @@ class CrossfadeController(
         // by asking for it, and without that a paused track plans blind.
         requestAnalysisAround(player, duration)
 
+        if (!markerOnly && sequenceUpcoming(player, duration)) return
+
         // Only used before analysis lands, or when the evidence is too weak
         // for more than a plain fade (see [TransitionTier.PLAIN_CROSSFADE]):
         // once real analysis is available, [planTransition] sizes the overlap
@@ -1106,6 +1137,7 @@ class CrossfadeController(
             fadeSeconds = fallbackSeconds,
             mode = CrossfadeMode.SMART,
             advanced = advanced,
+            phraseBars = AppSettings.automixPhraseBars.value,
         )
         // One line per distinct verdict rather than one per 250ms tick, so the
         // log says what the planner decided for this pair without burying it.
@@ -1267,6 +1299,59 @@ class CrossfadeController(
         lockPhase = plan.phaseLock,
         echoSeconds = plan.echoSeconds,
     )
+
+    private var sequencedFor: String? = null
+
+    private fun sequenceUpcoming(player: ExoPlayer, duration: Long): Boolean {
+        if (!AppSettings.smartSequencing.value || player.shuffleModeEnabled) return false
+        if (ListenTogether.state.value.inParty) return false
+        val current = player.currentMediaItem ?: return false
+        if (sequencedFor == current.mediaId) return false
+        val first = player.currentMediaItemIndex + 1
+        if (first >= player.mediaItemCount || player.nextMediaItemIndex != first) return false
+        val tier = player.getMediaItemAt(first).queueTier
+        if (tier == QueueTier.USER_QUEUE) return false
+        if (tier != QueueTier.AUTOPLAY && !QueueShuffle.enabled.value) return false
+
+        val candidates = (first until player.mediaItemCount)
+            .asSequence()
+            .map { it to player.getMediaItemAt(it) }
+            .takeWhile { (_, item) -> item.queueTier == tier }
+            .take(SEQUENCE_WINDOW)
+            .filterNot { (_, item) -> item.isVideoOrigin }
+            .toList()
+        if (candidates.size < 2) return false
+        val currentAnalysis = analysisFor(current)
+        if (!currentAnalysis.isUsable || !analysisFor(player.getMediaItemAt(first)).isUsable) return false
+        candidates.forEach { (index, item) -> requestPresentAnalysis(item, nextItemDurationMs(index, item)) }
+        if (duration - player.currentPosition > SEQUENCE_LEAD_MS) return false
+
+        val ranked = candidates.mapNotNull { (index, item) ->
+            val analysis = analysisFor(item)
+            if (!analysis.isUsable) return@mapNotNull null
+            val length = nextItemDurationMs(index, item).takeIf { it > 0L }
+                ?: (analysis.duration * 1000).roundToLong()
+            val plan = planTransition(
+                analysis = currentAnalysis,
+                nextAnalysis = analysis,
+                currentTrack = current.toTransitionInfo(duration),
+                nextTrack = item.toTransitionInfo(length),
+                currentTime = player.currentPosition / 1000.0,
+                duration = duration / 1000.0,
+                fadeSeconds = configuredFadeMs().takeIf { it > 0L }?.div(1000.0) ?: DEFAULT_SMART_FALLBACK_SECONDS,
+                mode = CrossfadeMode.SMART,
+                advanced = true,
+                phraseBars = AppSettings.automixPhraseBars.value,
+            )
+            index to sequencingCost(plan)
+        }
+        if (ranked.size < 2) return false
+        sequencedFor = current.mediaId
+        val best = ranked.minBy { it.second }.first
+        if (best == first) return false
+        player.moveMediaItem(best, first)
+        return true
+    }
 
     /**
      * Queues the playing track and the one queued after it for analysis.
@@ -1616,7 +1701,7 @@ class CrossfadeController(
         // Paused while armed: the transition is no longer imminent, and holding
         // a prepared decoder open against a stopped player is worse than arming
         // again when playback resumes.
-        if (!out.playWhenReady) return bail()
+        if (!out.playWhenReady) return abandonArming(out)
 
         val expired = SystemClock.elapsedRealtime() > armDeadline
         val ready = into.playbackState == Player.STATE_READY
@@ -1624,7 +1709,7 @@ class CrossfadeController(
         // A standby that never got the incoming track ready has nothing to fade
         // up. Give up and let the queue move on plainly rather than fading into
         // silence.
-        if (expired && !ready) return bail()
+        if (expired && !ready) return abandonArming(out)
 
         // Both sinks write seconds ahead of the speaker. The standby fills its
         // whole buffer while it waits here, so its filter has to be at the
@@ -1852,7 +1937,9 @@ class CrossfadeController(
         // setting that actually started it — a Automix normally runs with
         // [configuredFadeMs] at zero, and reading that as "turned off" would
         // end every Automix on its first tick.
-        val settingSwitchedOff = if (smartFadeActive) {
+        val settingSwitchedOff = if (skipMix) {
+            false
+        } else if (smartFadeActive) {
             !AppSettings.smartFadeEnabled.value
         } else {
             configuredFadeMs() <= 0L
@@ -3021,6 +3108,7 @@ class CrossfadeController(
         outgoing = null
         incoming = null
         handedOff = false
+        skipMix = false
         outgoingItemIndex = C.INDEX_UNSET
         queuedItemCount = 0
         incomingCueTimeMs = 0L
@@ -3035,7 +3123,8 @@ class CrossfadeController(
 
     /** Still a next track, still playing, still switched on — by whichever setting armed this one. */
     private fun stillWorthFading(): Boolean {
-        val stillOn = if (smartFadeActive) AppSettings.smartFadeEnabled.value else configuredFadeMs() > 0L
+        val stillOn = skipMix ||
+            (if (smartFadeActive) AppSettings.smartFadeEnabled.value else configuredFadeMs() > 0L)
         return stillOn && (outgoing ?: active()).hasNextMediaItem()
     }
 
@@ -3862,6 +3951,8 @@ class CrossfadeController(
          * structure instead and this is never read.
          */
         const val DEFAULT_SMART_FALLBACK_SECONDS = 6.0
+        const val SEQUENCE_WINDOW = 12
+        const val SEQUENCE_LEAD_MS = 60_000L
 
         /** Ramp used when a fade is interrupted. */
         const val BAIL_MS = 120L
@@ -3922,6 +4013,8 @@ class CrossfadeController(
          * a missed crossfade rather than a broken one.
          */
         const val ARM_TIMEOUT_MS = 12_000L
+        const val SKIP_MIX_MS = 2_500L
+        const val SKIP_MIX_ARM_MS = 2_000L
 
         /**
          * Where the outgoing low-pass sits the instant a filter ride begins.

@@ -208,6 +208,13 @@ object InnertubeParser {
         }
     }
 
+    fun podcastChip(response: JsonObject): Pair<String, String?>? =
+        collectRenderers(response, "chipCloudChipRenderer").firstNotNullOfOrNull { chip ->
+            if (!chip.o("text").runs().contains("podcast", ignoreCase = true)) return@firstNotNullOfOrNull null
+            val endpoint = chip.o("navigationEndpoint").o("browseEndpoint")
+            endpoint.s("browseId")?.let { it to endpoint.s("params") }
+        }
+
     /**
      * The Moods & genres browse page is a set of navigation-button grids, not
      * a normal carousel. Keep the browse params on every button: they select

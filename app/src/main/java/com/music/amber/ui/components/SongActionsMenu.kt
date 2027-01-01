@@ -87,8 +87,6 @@ import java.util.Locale
  * Like and Add to playlist against the device's own playlists (see
  * [com.music.amber.data.OfflinePlaylists]), signed in or not.
  *
- * [showSleepTimer] and [onShare] are the player's extras: a sleep timer isn't a
- * property of some row in a list, so it only appears where it means something.
  *
  * [onDownload] is only the *start* of a download — cancelling one and deleting
  * a saved file are answered here, because neither needs anything the caller
@@ -123,17 +121,6 @@ fun SongActionsMenu(
     modifier: Modifier = Modifier,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     /**
-     * Takes this track out of the song cache. Null hides the row — the caller
-     * passes one only while the cache actually holds some of it.
-     */
-    onRemoveFromCache: (() -> Unit)? = null,
-    /**
-     * Removes this track from the account's listening history. Null hides the
-     * row — the History screen passes one only when the menu is opened there.
-     */
-    onRemoveFromHistory: (() -> Unit)? = null,
-    showSleepTimer: Boolean = false,
-    /**
      * Sends the playing track back to YouTube's own upload, and keeps it there.
      * Offered for any player item that has one behind it — a substituted copy
      * can be the wrong recording from the first second, not only after a
@@ -164,21 +151,11 @@ fun SongActionsMenu(
      */
     audioVersionMissing: Boolean = false,
     onShare: (() -> Unit)? = null,
-    /**
-     * Copies what the app logged while starting this track. Null everywhere
-     * except the player, where "this track" means something.
-     */
-    onCopyLog: (() -> Unit)? = null,
     /** Opens the timing control offered only by the main player's menu. */
     onLyricsOffset: (() -> Unit)? = null,
-    onShowCredits: (() -> Unit)? = null,
+    onFavoritePassage: (() -> Unit)? = null,
     singModeOn: Boolean = false,
     onToggleSingMode: (() -> Unit)? = null,
-    /**
-     * Opens the Automix mix popup on the next transition. Null hides the row —
-     * the player passes one only while Automix is on.
-     */
-    onAutomixOverview: (() -> Unit)? = null,
     /**
      * True while a lookup for this track's album/artist ids is still in
      * flight, so it isn't yet known whether "Open album" and "Open artist"
@@ -191,10 +168,6 @@ fun SongActionsMenu(
     onTogglePin: (() -> Unit)? = null,
     onMovePinToFront: (() -> Unit)? = null,
 ) {
-    var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
-    var pickingSleepTimer by remember { mutableStateOf(false) }
-    // A menu has no pages to swap, so Song Info opens as a dialog.
-    if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     // Neutral rather than the sleeve's colours: the panel floats over the page
     // or the player, and an accent pitched against the artwork's tint is not
     // guaranteed to read against the panel.
@@ -222,19 +195,9 @@ fun SongActionsMenu(
                 if (canRate) {
                     IosMenuQuickAction(
                         icon = if (liked) SfIcons.StarFill else SfIcons.Star,
-                        label = stringResource(R.string.like),
+                        label = stringResource(if (liked) R.string.undo_favorite else R.string.favorite),
                         tint = if (liked) palette.accent else null,
                         onClick = onToggleLike,
-                    )
-                }
-                // No dislike for a device file: there is no recommendation
-                // feed on the device for one to steer.
-                if (signedIn && !isOffline) {
-                    IosMenuQuickAction(
-                        icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
-                        label = stringResource(R.string.dislike),
-                        tint = if (disliked) palette.accent else null,
-                        onClick = onToggleDislike,
                     )
                 }
                 shareAction?.let {
@@ -302,31 +265,24 @@ fun SongActionsMenu(
                 accent = palette.accent,
                 onClick = onAddToPlaylist,
             )
-            onRemoveFromPlaylist?.let {
-                ActionRow(
-                    icon = SfIcons.RemoveFromPlaylist,
-                    label = stringResource(R.string.remove_from_playlist),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
         }
+        DownloadRow(song, palette, isOffline, onDownload)
 
         // Where the track goes next, and what is kept of it. The file rows
         // ride in this group rather than one of their own because for a
         // device file they can all be absent, and a group may not be empty.
         if (startsGroup()) IosMenuSeparator()
         ActionRow(
-            icon = SfIcons.Radio,
-            label = stringResource(R.string.start_radio),
-            accent = palette.accent,
-            onClick = onStartRadio,
-        )
-        ActionRow(
             icon = SfIcons.PlayNext,
             label = stringResource(R.string.play_next),
             accent = palette.accent,
             onClick = onPlayNext,
+        )
+        ActionRow(
+            icon = SfIcons.Radio,
+            label = stringResource(R.string.start_radio),
+            accent = palette.accent,
+            onClick = onStartRadio,
         )
         ActionRow(
             icon = SfIcons.PlayLast,
@@ -350,81 +306,59 @@ fun SongActionsMenu(
                 onClick = it,
             )
         }
-        DownloadRow(song, palette, isOffline, onDownload)
-        onRemoveFromCache?.let {
-            ActionRow(
-                icon = SfIcons.Trash,
-                label = stringResource(R.string.remove_from_cache),
-                accent = palette.accent,
-                onClick = it,
-            )
-        }
         WebDavUploadRow(song, palette, isOffline, onUploadToWebDav)
-        onRemoveFromHistory?.let {
-            ActionRow(
-                icon = SfIcons.History,
-                label = stringResource(R.string.remove_from_history),
-                accent = palette.accent,
-                onClick = it,
-            )
-        }
-
         if (startsGroup()) IosMenuSeparator()
         // Names where each one leads under it, as a menu's "Go to" does.
         when (val id = song.albumId) {
             null -> if (resolvingLinks) {
-                LoadingActionRow(SfIcons.Album, stringResource(R.string.open_album), palette)
+                LoadingActionRow(SfIcons.Album, stringResource(R.string.view_album), palette)
             }
             else -> ActionRow(
                 SfIcons.Album,
-                stringResource(R.string.open_album),
+                stringResource(R.string.view_album),
                 accent = palette.accent,
                 description = song.albumName,
             ) { onOpenAlbum(id) }
         }
         when (val id = song.artistId) {
             null -> if (resolvingLinks) {
-                LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
+                LoadingActionRow(SfIcons.Artist, stringResource(R.string.view_artist), palette)
             }
             else -> ActionRow(
                 SfIcons.Artist,
-                stringResource(R.string.open_artist),
+                stringResource(R.string.view_artist),
                 accent = palette.accent,
                 description = song.artist.takeIf { it.isNotBlank() },
             ) { onOpenArtist(id) }
         }
-        ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
-            showingSongInfo = true
+        if (signedIn && !isOffline) {
+            if (startsGroup()) IosMenuSeparator()
+            ActionRow(
+                icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
+                label = stringResource(R.string.suggest_less),
+                tint = if (disliked) palette.accent else null,
+                accent = palette.accent,
+                onClick = onToggleDislike,
+            )
+        }
+        onRemoveFromPlaylist?.let {
+            if (startsGroup()) IosMenuSeparator()
+            ActionRow(
+                icon = SfIcons.RemoveFromPlaylist,
+                label = stringResource(R.string.remove_from_playlist),
+                tint = MaterialTheme.colorScheme.error,
+                accent = MaterialTheme.colorScheme.error,
+                onClick = it,
+            )
         }
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
+        if (onLyricsOffset != null || onToggleSingMode != null) {
             if (startsGroup()) IosMenuSeparator()
-            if (showSleepTimer) {
-                ActionRow(
-                    icon = SfIcons.SleepTimer,
-                    label = stringResource(R.string.sleep_timer),
-                    value = sleepTimerStatus(),
-                    accent = palette.accent,
-                ) { pickingSleepTimer = true }
-            }
-            // The same popup "Mixing" opens mid-blend, on the transition
-            // still to come.
-            onAutomixOverview?.let {
-                ActionRow(
-                    icon = SfIcons.GraphicEq,
-                    label = stringResource(R.string.automix_overview),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
             // Local files and completed downloads use the same player lyric
             // clock (including embedded synced lyrics), so they need this
             // control just as much as streamed songs do.
-            onShowCredits?.let {
-                ActionRow(SfIcons.Info, stringResource(R.string.credits), accent = palette.accent, onClick = it)
-            }
             onToggleSingMode?.let {
                 ActionRow(
                     icon = SfIcons.GraphicEq,
@@ -441,22 +375,20 @@ fun SongActionsMenu(
                     onClick = it,
                 )
             }
-            // Last: the one row here nobody reaches for by accident.
-            onCopyLog?.let {
-                ActionRow(SfIcons.Bug, stringResource(R.string.copy_log), accent = palette.accent, onClick = it)
+            onFavoritePassage?.let {
+                ActionRow(
+                    icon = SfIcons.Sliders,
+                    label = stringResource(R.string.favorite_passage),
+                    accent = palette.accent,
+                    onClick = it,
+                )
             }
         }
     }
 
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
         Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            // The player's menu has the sleep timer, and swaps its rows for
-            // the picker in place.
-            if (pickingSleepTimer) {
-                SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
-            } else {
-                rows()
-            }
+            rows()
         }
     }
 }

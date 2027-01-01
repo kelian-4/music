@@ -108,6 +108,7 @@ import com.music.amber.playback.DirectSourceGate
 import com.music.amber.playback.contextEntryKey
 import com.music.amber.playback.StreamChoice
 import com.music.amber.ui.screens.CACHE_FOLDER_BROWSE_ID
+import com.music.amber.ui.screens.SONGS_FOLDER_BROWSE_ID
 import com.music.amber.data.LocalGroup
 import com.music.amber.data.LocalGroups
 import com.music.amber.data.OfflinePlaylists
@@ -117,7 +118,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /** What the Search tab searches: YouTube Music, or the Local Music folder on this device. */
-enum class SearchSource { YOUTUBE, LIBRARY, ADDONS }
+enum class SearchSource { YOUTUBE, LIBRARY }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -173,6 +174,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _explore = MutableStateFlow<UiState<List<MoodGenreSection>>>(UiState.Loading)
     val explore: StateFlow<UiState<List<MoodGenreSection>>> = _explore.asStateFlow()
+
+    private val _newShelves = MutableStateFlow<List<HomeShelf>>(emptyList())
+    val newShelves: StateFlow<List<HomeShelf>> = _newShelves.asStateFlow()
+
+    private val _podcasts = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val podcasts: StateFlow<UiState<List<HomeShelf>>> = _podcasts.asStateFlow()
+
+    fun loadPodcasts() {
+        viewModelScope.launch {
+            if (_podcasts.value !is UiState.Success) _podcasts.value = UiState.Loading
+            YtMusicRepository.podcasts().fold(
+                onSuccess = { _podcasts.value = UiState.Success(it) },
+                onFailure = {
+                    if (_podcasts.value !is UiState.Success) _podcasts.value = UiState.Error(it.message.orEmpty())
+                },
+            )
+        }
+    }
 
     private val _selectedMoodGenre = MutableStateFlow<MoodGenre?>(null)
     val selectedMoodGenre: StateFlow<MoodGenre?> = _selectedMoodGenre.asStateFlow()
@@ -238,8 +257,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * been submitted. These songs carry source track keys, so a tap plays the
      * addon's own stream with no YouTube lookup in between.
      */
-    private val _addonResults = MutableStateFlow<UiState<List<Song>>?>(null)
-    val addonResults: StateFlow<UiState<List<Song>>?> = _addonResults.asStateFlow()
+    private val _addonResults = MutableStateFlow<List<Pair<String, List<Song>>>>(emptyList())
+    val addonResults: StateFlow<List<Pair<String, List<Song>>>> = _addonResults.asStateFlow()
     private var addonSearchJob: Job? = null
 
     /** The words typed into the Addons search before, newest first. */
@@ -1533,25 +1552,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (!homeStale) return
         homeStale = false
         // A first load already in flight will pick the new play up by itself.
-        if (_home.value is UiState.Success) refreshHomeRecents()
-    }
-
-    /**
-     * Re-fetches only the Recents shelf, swapping it in place. The rest of
-     * Home stays exactly as it was, so a shelf someone was eyeing doesn't
-     * vanish because a track started playing.
-     */
-    private fun refreshHomeRecents() {
-        if (!_signedIn.value) return
-        val identity = listenerKey()
-        val generation = homeLoadGeneration.get()
-        viewModelScope.launch {
-            YtMusicRepository.homeRecentlyPlayed().onSuccess { shelf ->
-                // A full load that started meanwhile fetches Recents itself.
-                if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
-                shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
-            }
-        }
     }
 
     private fun loadAccount() {
@@ -1630,6 +1630,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun fetchExplore() {
+        viewModelScope.launch {
+            YtMusicRepository.newShelves().onSuccess { if (it.isNotEmpty()) _newShelves.value = it }
+        }
         val state = YtMusicRepository.moodAndGenres().fold(
             onSuccess = { sections ->
                 if (sections.isEmpty()) {
@@ -1707,12 +1710,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeContinuation = null
         homeSeenTitles.clear()
         _homeLoadingMore.value = false
-        _homeRecentlyPlayedLoading.value = _signedIn.value
+        _homeRecentlyPlayedLoading.value = false
         // The core feed plus one browse per supplement. Recently played is left
         // out: it has its own skeleton at the head of the page rather than the
         // one at the tail.
         _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
-        loadTopPicks(identity, rebuild = false)
         viewModelScope.launch {
             launch {
                 try {
@@ -1729,20 +1731,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                 } finally {
                     homeShelfRequestSettled(identity, generation)
-                }
-            }
-            if (_signedIn.value) {
-                launch {
-                    YtMusicRepository.homeRecentlyPlayed()
-                        .onSuccess { shelf ->
-                            if (isCurrentHomeLoad(identity, generation)) {
-                                _homeRecentlyPlayedLoading.value = false
-                                shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
-                            }
-                        }
-                        .onFailure {
-                            if (isCurrentHomeLoad(identity, generation)) _homeRecentlyPlayedLoading.value = false
-                        }
                 }
             }
             YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.forEach { browseId ->
@@ -1881,7 +1869,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val recent = if (_signedIn.value) async { YtMusicRepository.homeRecentlyPlayed() } else null
         // Top Picks keeps to its hour; a pull refreshes the feed, not the
         // picks, unless the hour has already turned over.
-        if (topPicksJob?.isActive != true) loadTopPicks(identity, rebuild = false)
         YtMusicRepository.home().onSuccess { feed ->
             if (identity != listenerKey()) return@onSuccess
             homeContinuation = feed.continuation
@@ -2125,7 +2112,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _typeaheadResults.value = emptyList()
             _results.value = null
             addonSearchJob?.cancel()
-            _addonResults.value = null
+            _addonResults.value = emptyList()
             // The list is about to switch from search results to recent
             // searches (or the empty state) — without this it can keep
             // whatever scroll offset the results list was left at, landing
@@ -2153,10 +2140,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
-        if (_searchSource.value == SearchSource.ADDONS) {
-            runAddonSearch(q)
-            return
-        }
+        runAddonSearch(q)
         runSearch(anonymous = false)
     }
 
@@ -2166,18 +2150,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * no single catalogue buries the others.
      */
     private fun runAddonSearch(q: String) {
-        SearchHistory.recordAddonQuery(q)
         addonSearchJob?.cancel()
-        _searchScrollReset.value += 1
-        // Every enabled addon, including ones the connection's quality setting
-        // skips for playback: their rows are still worth seeing, and the
-        // search page dims them and says why on a tap — see `isBlocked` there.
+        _addonResults.value = emptyList()
         val addons = SourceRegistry.active().filterIsInstance<AddonSource>()
-        if (addons.isEmpty()) {
-            _addonResults.value = UiState.Error(text(R.string.search_addons_none))
-            return
-        }
-        _addonResults.value = UiState.Loading
+        if (addons.isEmpty()) return
         addonSearchJob = viewModelScope.launch {
             val perAddon = coroutineScope {
                 addons.map { addon ->
@@ -2188,11 +2164,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }.map { it.await() }
             }
-            val merged = buildList {
-                val longest = perAddon.maxOfOrNull { it.size } ?: 0
-                for (i in 0 until longest) perAddon.forEach { rows -> rows.getOrNull(i)?.let(::add) }
-            }
-            _addonResults.value = UiState.Success(merged)
+            _addonResults.value = addons.zip(perAddon)
+                .filter { it.second.isNotEmpty() }
+                .map { it.first.displayName to it.second }
         }
     }
 
@@ -2212,7 +2186,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         when (source) {
             SearchSource.LIBRARY -> loadLibrarySongs()
             SearchSource.YOUTUBE -> submitSearch()
-            SearchSource.ADDONS -> if (_query.value.isNotBlank()) submitSearch()
         }
     }
 
@@ -3039,6 +3012,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             browseId == "local:downloads" ->
                 nonEmpty(Downloads.getDownloadedSongs(context)) { "No downloaded tracks" }
             browseId == CACHE_FOLDER_BROWSE_ID -> cachedSongsState()
+            browseId == SONGS_FOLDER_BROWSE_ID ->
+                nonEmpty(librarySongsEverywhere(context)) { text(R.string.no_tracks_here) }
             browseId == "local:all" -> if (!LocalMediaRepository.hasStoragePermission(context)) {
                 UiState.Error(text(R.string.storage_required_read))
             } else {
@@ -3046,6 +3021,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             else -> null
         }
+    }
+
+    private suspend fun librarySongsEverywhere(context: Application): List<Song> {
+        val account = (_library.value as? UiState.Success)?.data
+        val online = account?.let { it.librarySongs + it.likedSongs }.orEmpty()
+        return (online + Downloads.getDownloadedSongs(context)).distinctBy { it.videoId }
     }
 
     /**

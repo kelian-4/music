@@ -650,11 +650,6 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- The tap on a "new songs in this playlist" notification. See PlaylistSync. -->
-        <receiver
-            android:name=".download.PlaylistSyncApproval"
-            android:exported="false" />
-
         <!--
           WorkManager comes up on first use instead of at every launch, since the
           one thing using it is a setting that is off by default.

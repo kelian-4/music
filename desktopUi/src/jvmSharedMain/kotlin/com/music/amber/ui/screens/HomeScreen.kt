@@ -844,6 +844,36 @@ private fun HeroCard(
  * playlist menu, and is null only where a card points at something with no
  * track list behind it to act on.
  */
+@Composable
+fun NewShelves(
+    shelves: List<HomeShelf>,
+    listState: LazyListState,
+    contentPadding: PaddingValues,
+    onItemClick: (ShelfItem) -> Unit,
+    onItemLongPress: ((ShelfItem) -> Unit)? = null,
+    footerLabel: String? = null,
+    onFooter: () -> Unit = {},
+) {
+    LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+        items(shelves) { shelf ->
+            Shelf(shelf = shelf, onItemClick = onItemClick, onItemLongPress = onItemLongPress)
+        }
+        if (footerLabel != null) {
+            item {
+                Text(
+                    text = "$footerLabel  ›",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onFooter)
+                        .padding(horizontal = PAGE_GUTTER, vertical = 16.dp),
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Shelf(
