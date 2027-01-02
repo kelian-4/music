@@ -7,7 +7,8 @@ private struct AppIconChoice: Identifiable {
   var asset: String? { id == "Default" ? nil : "Icon" + id }
 
   static let all: [AppIconChoice] = [
-    .init(id: "Default", title: "Default"),
+    .init(id: "Default", title: "Automatic"),
+    .init(id: "Red", title: "Red"),
     .init(id: "Dark", title: "Dark"),
     .init(id: "Clear", title: "Clear Glass"),
     .init(id: "ClearDark", title: "Clear Glass Dark"),

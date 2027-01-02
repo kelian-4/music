@@ -15,7 +15,7 @@ private struct GlassActivityBackground: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .activityBackgroundTint(nil)
+      .activityBackgroundTint(Color.clear)
       .activitySystemActionForegroundColor(.primary)
   }
 }

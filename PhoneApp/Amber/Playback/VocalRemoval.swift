@@ -86,7 +86,7 @@ enum InstrumentalRenderer {
   }
 
   static func target(for source: URL) -> URL {
-    directory.appendingPathComponent(AudioFileKey.make(source) + ".m4a")
+    directory.appendingPathComponent(AudioFileKey.make(source) + "-v2.m4a")
   }
 
   static func existing(for source: URL) -> URL? {
@@ -133,7 +133,10 @@ enum InstrumentalRenderer {
     let status = DownloadableModel.vocals.location.path.withCString { model in
       amber_vocals_remove(model, samples.left, samples.right, samples.left.count, &left, &right)
     }
-    guard status == 0 else { return nil }
+    guard status == 0 else {
+      Task { @MainActor in CrashDiagnostics.shared.note("karaoke: vocal removal failed with code \(status)") }
+      return nil
+    }
     let output = target(for: source)
     let partial = directory.appendingPathComponent("partial.m4a")
     do {

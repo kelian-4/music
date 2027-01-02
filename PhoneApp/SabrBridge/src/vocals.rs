@@ -8,6 +8,7 @@ const FFT: usize = 4096;
 const BINS: usize = FFT / 2 + 1;
 const HOP: usize = 1024;
 const FRAMES: usize = 960;
+const VOCAL_WEIGHT: f32 = 2.0;
 
 static CANCEL: AtomicBool = AtomicBool::new(false);
 static PROGRESS: AtomicU32 = AtomicU32::new(0);
@@ -135,7 +136,10 @@ pub fn remove_vocals(
                     let at = (channel * BINS + bin) * FRAMES + frame;
                     let ratio = if mix[at] > 1e-8 { (target[at] / mix[at]).clamp(0.0, 1.0) } else { 0.0 };
                     let value = spectra[(channel * FRAMES + frame) * BINS + bin];
-                    buffer[bin] = C { re: value.re * (1.0 - ratio), im: value.im * (1.0 - ratio) };
+                    let voice = (ratio * VOCAL_WEIGHT).powi(2);
+                    let rest = (1.0 - ratio).powi(2);
+                    let keep = rest / (rest + voice).max(1e-12);
+                    buffer[bin] = C { re: value.re * keep, im: value.im * keep };
                 }
                 for bin in 1..FFT / 2 {
                     buffer[FFT - bin] = C { re: buffer[bin].re, im: -buffer[bin].im };

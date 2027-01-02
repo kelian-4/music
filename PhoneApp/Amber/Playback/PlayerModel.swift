@@ -127,6 +127,12 @@ final class PlayerModel {
   @ObservationIgnored private var requestedSegments: Set<String> = []
   @ObservationIgnored private var instrumentalRequest: URL?
   @ObservationIgnored private var instrumentalActive = false
+  @ObservationIgnored private var instrumentalFailed: URL?
+  private(set) var karaokeStatus: String?
+
+  private func reportKaraoke(_ status: String?) {
+    if karaokeStatus != status { karaokeStatus = status }
+  }
 
   private func analyze(_ songID: String, _ url: URL) async {
     guard AmberPlaybackPrefs.needsAnalysis else { return }
@@ -175,12 +181,26 @@ final class PlayerModel {
   }
 
   private func maintainInstrumental() {
-    guard streamingPlayer == nil, !networkWarming, loadState == .ready, seekTask == nil,
-      let song = current, let file else { return }
     let wanted = effects.contains("karaoke") && DownloadableModel.vocals.installed
+    guard streamingPlayer == nil, !networkWarming, loadState == .ready, seekTask == nil,
+      let song = current, let file else {
+      reportKaraoke(wanted && current != nil ? String(localized: "Waiting for the song to load") : nil)
+      return
+    }
     if !wanted, instrumentalRequest != nil {
       instrumentalRequest = nil
       InstrumentalRenderer.cancel()
+    }
+    if !wanted {
+      instrumentalFailed = nil
+      reportKaraoke(nil)
+    } else if InstrumentalRenderer.contains(file.url) {
+      reportKaraoke(nil)
+    } else if instrumentalFailed == file.url {
+      reportKaraoke(String(localized: "Vocal removal failed"))
+    } else {
+      let percent = instrumentalRequest == file.url ? Int(amber_vocals_progress() / 10) : 0
+      reportKaraoke(String(localized: "Removing vocals: \(percent)%"))
     }
     if InstrumentalRenderer.contains(file.url) {
       if !wanted, let original = localOrCachedURL(for: song), !InstrumentalRenderer.contains(original) {
@@ -192,10 +212,14 @@ final class PlayerModel {
     let source = file.url
     instrumentalRequest = source
     Task { [weak self] in
-      guard let output = await InstrumentalRenderer.render(source), let self,
-        self.current?.id == song.id, self.file?.url == source, self.effects.contains("karaoke")
-      else { return }
-      self.swapFile(output, songID: song.id)
+      let output = await InstrumentalRenderer.render(source)
+      guard let self, self.current?.id == song.id, self.file?.url == source,
+        self.effects.contains("karaoke") else { return }
+      if let output {
+        self.swapFile(output, songID: song.id)
+      } else if self.instrumentalRequest == source {
+        self.instrumentalFailed = source
+      }
     }
   }
 

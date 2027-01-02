@@ -4,15 +4,16 @@ import UIKit
 @MainActor
 final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
   static let key = "backgroundKeepAlive"
+  private static var enabled: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
   private var manager: CLLocationManager?
   private var running = false
   private var asked = false
 
   func update(needed: Bool) {
-    guard needed, UserDefaults.standard.bool(forKey: Self.key) else {
+    guard needed, Self.enabled else {
       stop()
       if needed { report("setting is off") }
-      if !UserDefaults.standard.bool(forKey: Self.key) { asked = false }
+      if !Self.enabled { asked = false }
       return
     }
     guard !running, UIApplication.shared.applicationState == .active else { return }

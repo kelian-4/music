@@ -37,7 +37,7 @@ struct AmberExtraSettings: View {
   @AppStorage("show_queue_history") private var queueHistory = false
   @State private var imageCacheCleared = false
   @AppStorage("export_downloads") private var exportDownloads = false
-  @AppStorage(BackgroundKeepAlive.key) private var keepAlive = false
+  @AppStorage(BackgroundKeepAlive.key) private var keepAlive = true
   @AppStorage("automix") private var automix = false
   @AppStorage("dont_repeat_suggestions") private var dontRepeat = false
   @AppStorage("smart_version_alignment") private var smartAlign = true

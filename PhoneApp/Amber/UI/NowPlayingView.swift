@@ -2042,6 +2042,18 @@ struct KaraokeButton: View {
         .foregroundStyle(active ? Color.black : Color.white)
         .background(active ? Color.white : Color.white.opacity(0.15), in: Circle())
     }
+    .overlay(alignment: .top) {
+      if active, let status = player.karaokeStatus {
+        Text(verbatim: status)
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(.white)
+          .padding(.horizontal, 8).padding(.vertical, 4)
+          .background(.black.opacity(0.55), in: Capsule())
+          .fixedSize()
+          .offset(x: -50, y: -28)
+          .allowsHitTesting(false)
+      }
+    }
     .accessibilityLabel("Karaoke")
     .accessibilityAddTraits(active ? [.isSelected] : [])
   }
