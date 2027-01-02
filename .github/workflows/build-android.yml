@@ -1,4 +1,4 @@
-name: Build Android (dev debug)
+name: Build Android (release)
 
 on:
   push:
@@ -58,7 +58,22 @@ jobs:
       # .github/fork-tests.d/<feature>.txt (one file per feature, so branches
       # merge without conflicts); they gate the APK. With none listed, only the
       # APK is built: upstream's full suite has known failures of its own.
-      - name: Fork feature tests, then build the dev debug APK
+      - name: Sign the release with the repository key, or with the cached one
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > ci.keystore
+            printf 'storeFile=ci.keystore\nstorePassword=%s\nkeyAlias=amber\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+            echo "signing: repository key"
+          else
+            cp "$HOME/.android/debug.keystore" ci.keystore
+            printf 'storeFile=ci.keystore\nstorePassword=android\nkeyAlias=androiddebugkey\nkeyPassword=android\n' > keystore.properties
+            echo "signing: cached key"
+          fi
+
+      - name: Fork feature tests, then build the release APK
         run: |
           args=""
           for f in .github/fork-tests.d/*.txt; do
@@ -68,34 +83,37 @@ jobs:
             done < "$f"
           done
           if [ -n "$args" ]; then
-            ./gradlew :app:testDevDebugUnitTest $args :app:assembleDevDebug --stacktrace
+            ./gradlew :app:testDevDebugUnitTest $args :app:assembleProdRelease --stacktrace
           else
-            ./gradlew :app:assembleDevDebug --stacktrace
+            ./gradlew :app:assembleProdRelease --stacktrace
           fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: amber-android-arm64
-          path: app/build/outputs/apk/dev/debug/*arm64-v8a*.apk
+          path: app/build/outputs/apk/prod/release/*arm64-v8a*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
           name: amber-android-armv7
-          path: app/build/outputs/apk/dev/debug/*armeabi-v7a*.apk
+          path: app/build/outputs/apk/prod/release/*armeabi-v7a*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
           name: amber-android-x86_64
-          path: app/build/outputs/apk/dev/debug/*x86_64*.apk
+          path: app/build/outputs/apk/prod/release/*x86_64*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
           name: amber-android-universal
-          path: app/build/outputs/apk/dev/debug/*universal*.apk
+          path: app/build/outputs/apk/prod/release/*universal*.apk
           if-no-files-found: error
+
+      - name: APK sizes
+        run: ls -l app/build/outputs/apk/prod/release/*.apk | awk '{printf "APKSIZE %.1f MB %s\n", $5/1048576, $9}' | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test reports
         if: failure()
@@ -119,4 +137,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STATUS_FILE: ci-status-android.md
+          STATUS_OK_TAIL_LINES: 300
         run: bash .github/scripts/ci-status.sh
