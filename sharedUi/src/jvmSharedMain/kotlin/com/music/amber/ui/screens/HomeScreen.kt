@@ -785,9 +785,29 @@ fun PodcastShelves(
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: ((ShelfItem) -> Unit)? = null,
 ) {
+    val columns = with(androidx.compose.ui.platform.LocalDensity.current) {
+        if (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() >= 600.dp) 4 else 2
+    }
     LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-        itemsIndexed(shelves) { index, shelf ->
-            Shelf(shelf = shelf, hero = index == 0, onItemClick = onItemClick, onItemLongPress = onItemLongPress)
+        shelves.forEach { shelf ->
+            item { SectionHeader(shelf.title, shelf.subtitle) }
+            items(shelf.items.chunked(columns)) { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SHELF_GUTTER).padding(bottom = 18.dp),
+                ) {
+                    row.forEach { item ->
+                        ShelfCard(
+                            item = item,
+                            onClick = { onItemClick(item) },
+                            onLongPress = onItemLongPress?.let { { it(item) } },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            item { Spacer(Modifier.height(14.dp)) }
         }
     }
 }
