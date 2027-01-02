@@ -319,7 +319,14 @@ struct ShelfView: View {
   let shelf: HomeShelf
   var hero = false
   var pinnedIDs: [String] = []
+  var vertical = false
   @State private var availableWidth: CGFloat = 390
+  private var gridWidth: CGFloat {
+    let columns: CGFloat = tablet ? 4 : 2
+    let margin: CGFloat = tablet ? 34 : 20
+    let spacing: CGFloat = tablet ? 16 : 12
+    return max(100, ((availableWidth - margin * 2 - spacing * (columns - 1)) / columns).rounded(.down))
+  }
   private var songs: [Song] { shelf.items.compactMap(\.catalogueSong) }
   private var tablet: Bool { UIDevice.current.userInterfaceIdiom == .pad }
   private var cardWidth: CGFloat {
@@ -335,17 +342,27 @@ struct ShelfView: View {
           Text(shelf.subtitle).font(.system(size: 15)).foregroundStyle(.secondary).lineLimit(1)
         }
       }.padding(.horizontal, tablet ? 34 : 20)
-      ScrollView(.horizontal, showsIndicators: false) {
-        LazyHStack(alignment: .top, spacing: tablet ? 16 : 12) {
+      if vertical {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(gridWidth), spacing: tablet ? 16 : 12, alignment: .top),
+          count: tablet ? 4 : 2), alignment: .leading, spacing: 18) {
           ForEach(shelf.items) { item in
-            NewMusicItem(item: item, songs: songs, source: shelf.title,
-              width: cardWidth,
-              hero: hero, pinned: item.browseId.map { pinnedIDs.contains($0) } == true)
+            NewMusicItem(item: item, songs: songs, source: shelf.title, width: gridWidth,
+              hero: false, pinned: item.browseId.map { pinnedIDs.contains($0) } == true)
           }
-        }.scrollTargetLayout()
-      }.contentMargins(.horizontal, tablet ? 34 : 20, for: .scrollContent)
-        .scrollTargetBehavior(.viewAligned)
-    }.background {
+        }.padding(.horizontal, tablet ? 34 : 20)
+      } else {
+        ScrollView(.horizontal, showsIndicators: false) {
+          LazyHStack(alignment: .top, spacing: tablet ? 16 : 12) {
+            ForEach(shelf.items) { item in
+              NewMusicItem(item: item, songs: songs, source: shelf.title,
+                width: cardWidth,
+                hero: hero, pinned: item.browseId.map { pinnedIDs.contains($0) } == true)
+            }
+          }.scrollTargetLayout()
+        }.contentMargins(.horizontal, tablet ? 34 : 20, for: .scrollContent)
+          .scrollTargetBehavior(.viewAligned)
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading).background {
       GeometryReader { geometry in
         Color.clear.onChange(of: geometry.size.width, initial: true) { _, width in availableWidth = width }
       }
