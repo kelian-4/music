@@ -119,6 +119,8 @@ jobs:
         run: |
           for apk in dist/*.apk; do
             abis=$(unzip -Z1 "$apk" | awk -F/ '$1=="lib" {print $2}' | sort -u | tr '\n' ' ')
+            signer=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" | grep -m1 "certificate DN" | sed 's/.*DN: //')
+            echo "APKSIGNER $(basename "$apk") : $signer"
             echo "APKSIZE $(( $(stat -c %s "$apk") / 1048576 )) MB $(basename "$apk") : $abis" | tee -a "$GITHUB_STEP_SUMMARY"
           done
 

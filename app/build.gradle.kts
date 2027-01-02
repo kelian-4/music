@@ -101,6 +101,10 @@ android {
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"Amber-\"")
     }
 
+    if (providers.gradleProperty("amberUniversal").orNull == "true") {
+        packaging.jniLibs.excludes.addAll(listOf("**/x86/*.so", "**/x86_64/*.so"))
+    }
+
     splits {
         abi {
             isEnable = true
