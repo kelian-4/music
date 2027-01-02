@@ -108,7 +108,7 @@ android {
             val only = providers.gradleProperty("amberAbi").orNull
             if (only != null) {
                 only.split(",").forEach { include(it.trim()) }
-                isUniversalApk = false
+                isUniversalApk = providers.gradleProperty("amberUniversal").orNull == "true"
             } else {
                 include("armeabi-v7a", "arm64-v8a", "x86_64")
                 isUniversalApk = true

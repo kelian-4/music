@@ -83,37 +83,44 @@ jobs:
             done < "$f"
           done
           if [ -n "$args" ]; then
-            ./gradlew :app:testDevDebugUnitTest $args :app:assembleProdRelease --stacktrace
-          else
-            ./gradlew :app:assembleProdRelease --stacktrace
+            ./gradlew :app:testDevDebugUnitTest $args --stacktrace
           fi
+          mkdir -p dist
+          ./gradlew :app:assembleProdRelease -PamberAbi=arm64-v8a,armeabi-v7a -PamberUniversal=true --stacktrace
+          cp app/build/outputs/apk/prod/release/*.apk dist/
+          ./gradlew :app:assembleProdRelease -PamberAbi=x86_64 --stacktrace
+          cp app/build/outputs/apk/prod/release/*x86_64*.apk dist/
 
       - uses: actions/upload-artifact@v4
         with:
           name: amber-android-arm64
-          path: app/build/outputs/apk/prod/release/*arm64-v8a*.apk
+          path: dist/*arm64-v8a*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
           name: amber-android-armv7
-          path: app/build/outputs/apk/prod/release/*armeabi-v7a*.apk
+          path: dist/*armeabi-v7a*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
           name: amber-android-x86_64
-          path: app/build/outputs/apk/prod/release/*x86_64*.apk
+          path: dist/*x86_64*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
-          name: amber-android-universal
-          path: app/build/outputs/apk/prod/release/*universal*.apk
+          name: amber-android-telephones
+          path: dist/*universal*.apk
           if-no-files-found: error
 
       - name: APK sizes
-        run: ls -l app/build/outputs/apk/prod/release/*.apk | awk '{printf "APKSIZE %.1f MB %s\n", $5/1048576, $9}' | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          for apk in dist/*.apk; do
+            abis=$(unzip -Z1 "$apk" | awk -F/ '$1=="lib" {print $2}' | sort -u | tr '\n' ' ')
+            echo "APKSIZE $(( $(stat -c %s "$apk") / 1048576 )) MB $(basename "$apk") : $abis" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Upload test reports
         if: failure()
