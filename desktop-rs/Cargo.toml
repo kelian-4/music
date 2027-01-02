@@ -1,0 +1,28 @@
+[package]
+name = "amber-desktop"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[[bin]]
+name = "amber"
+path = "src/main.rs"
+
+[dependencies]
+rust-glass = "0.5.1"
+native-core = { path = "../native-core" }
+sabr-rs = { path = "vendor/sabr-rs" }
+tokio = { version = "1", features = ["rt-multi-thread", "time"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+dirs = "6"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

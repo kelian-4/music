@@ -1,0 +1,79 @@
+name: Build desktop Rust
+
+on:
+  push:
+    branches: ['feat/desktop']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: build-desktop-rs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[rust]')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop-rs
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update && sudo apt-get install -y libasound2-dev libssl-dev protobuf-compiler mesa-vulkan-drivers ;;
+            macOS) brew install protobuf ;;
+            Windows) choco install protoc -y ;;
+          esac
+
+      - run: rustup update stable && rustup default stable
+
+      - run: cargo build --release
+      - run: cargo test --release
+
+      - name: Screenshots
+        if: runner.os == 'Linux'
+        run: ./target/release/amber --screenshots shots
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: amber-rust-screenshots
+          path: desktop-rs/shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amber-rust-${{ runner.os }}
+          path: |
+            desktop-rs/target/release/amber
+            desktop-rs/target/release/amber.exe
+
+      - name: Live test against YouTube Music
+        continue-on-error: true
+        run: ./target/release/amber --smoke
+
+  report:
+    name: Report
+    needs: build
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[rust]')) }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the result to the ci-status branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STATUS_FILE: ci-status-desktop-rs.md
+          STATUS_OK_TAIL_LINES: 60
+        run: bash .github/scripts/ci-status.sh
