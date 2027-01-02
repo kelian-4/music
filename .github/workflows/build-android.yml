@@ -39,6 +39,20 @@ jobs:
 
       - run: chmod +x gradlew
 
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: amber-debug-keystore-v1
+
+      - name: Keep the same debug signature from one build to the next
+        run: |
+          store="$HOME/.android/debug.keystore"
+          if [ ! -f "$store" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -keystore "$store" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -keystore "$store" -storepass android | grep -i "fingerprint"
+
       # One Gradle run, :app only (the --tests filter would fail in modules
       # that have no such test). Each feature lists its own unit tests in
       # .github/fork-tests.d/<feature>.txt (one file per feature, so branches
@@ -54,15 +68,21 @@ jobs:
             done < "$f"
           done
           if [ -n "$args" ]; then
-            ./gradlew :app:testDevDebugUnitTest $args :app:assembleDevDebug -PamberAbi=arm64-v8a,x86_64 --stacktrace
+            ./gradlew :app:testDevDebugUnitTest $args :app:assembleDevDebug -PamberAbi=arm64-v8a,armeabi-v7a,x86_64 --stacktrace
           else
-            ./gradlew :app:assembleDevDebug -PamberAbi=arm64-v8a,x86_64 --stacktrace
+            ./gradlew :app:assembleDevDebug -PamberAbi=arm64-v8a,armeabi-v7a,x86_64 --stacktrace
           fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: amber-android-arm64
           path: app/build/outputs/apk/dev/debug/*arm64-v8a*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amber-android-armv7
+          path: app/build/outputs/apk/dev/debug/*armeabi-v7a*.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
