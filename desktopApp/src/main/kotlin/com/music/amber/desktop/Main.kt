@@ -19,7 +19,9 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import amber.desktopapp.generated.resources.Res
-import amber.desktopapp.generated.resources.logo
+import amber.desktopapp.generated.resources.window_dark
+import amber.desktopapp.generated.resources.window_light
+import androidx.compose.foundation.isSystemInDarkTheme
 import java.awt.Dimension
 import java.awt.Rectangle
 import java.awt.Toolkit
@@ -96,7 +98,7 @@ private fun desktopMain() = application {
         onCloseRequest = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
         visible = visible,
         title = "Amber",
-        icon = painterResource(Res.drawable.logo),
+        icon = painterResource(if (isSystemInDarkTheme()) Res.drawable.window_dark else Res.drawable.window_light),
         state = state,
         // No system title bar on Windows, where the application draws its own instead — see
         // [DesktopWindowChrome].
